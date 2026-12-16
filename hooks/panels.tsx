@@ -314,10 +314,11 @@ const RULE = '─'.repeat(200)
 
 const paneWidth = (e: any): number => Math.max(24, Number(e?.props?.bodyColumns) || 40)
 
-// The labels for LEVELS, so the two lists cannot drift apart. Said as what happens to the
-// user's work, not in git's words: a beginner does not know what "Push" or "Merge" does.
+// The labels for LEVELS, so the two lists cannot drift apart. In git's own words, as the
+// user asked in 1.8.0: the words a tutorial or an error message uses are the ones to learn,
+// and the line under the setting says in plain words what each does.
 const LEVEL_LABELS: Record<string, string> = {
-  off: 'Ask me first', commit: 'Save a version', push: 'Save and upload', pr: 'Upload for review', merge: 'Add to main version',
+  off: 'Off', commit: 'Commit', push: 'Commit + push', pr: 'Commit + push + PR', merge: 'Commit + push + merge',
 }
 const LEVEL_OPTIONS = LEVELS.map((value) => ({ value, label: LEVEL_LABELS[value] ?? value }))
 
@@ -336,22 +337,29 @@ const createRepo = async ($: any) => {
 // what they do. Shown all the time, they made a long panel, so a wide pane sets the buttons
 // two to a row, and "Hide descriptions" at the bottom takes the lines away for someone who
 // knows the buttons.
-const AUTOSHIP_NAME = 'When a task is done'
-// What the picked level does, said as what happens to the user's work.
+const AUTOSHIP_NAME = 'Autoship'
+// What the picked level does once a task is finished and its checks pass, in plain words,
+// and in fine print what it needs (commands/autoship.md checks each before it is set).
 const LEVEL_NOTES: Record<string, string> = {
-  off: 'Claude asks you before it saves anything',
-  commit: 'Once checks pass, Claude saves a version by itself. Uploading waits for you',
-  push: 'Once checks pass, Claude saves and uploads by itself',
-  pr: 'Once checks pass, Claude saves, uploads and opens it for review',
-  merge: 'Once checks pass, Claude saves it and adds it to the main version',
+  off: 'When a task is done, Claude asks before it commits anything',
+  commit: 'When a task is done and its checks pass, Claude saves it as a commit on a work branch. Nothing leaves your computer',
+  push: 'When a task is done and its checks pass, Claude commits it and uploads the branch',
+  pr: 'When a task is done and its checks pass, Claude commits, uploads and opens a pull request for review',
+  merge: 'When a task is done and its checks pass, Claude commits, uploads, opens a pull request and merges it into main once CI passes',
 }
-const NO_GIT_NOTE = 'Versions are off. Turn them on to save your work and go back to any version. Nothing is uploaded'
-const CHEAP_NOTE = 'Shorter replies and fewer checks, for this session. Costs less'
-const PLAIN_NOTE = 'Replies without file names or technical words'
+const LEVEL_NEEDS: Record<string, string> = {
+  push: 'Needs a remote, such as a GitHub repository you can push to',
+  pr: 'Needs GitHub access: the gh CLI, signed in',
+  merge: 'Needs GitHub access (the gh CLI, signed in) and write access to main',
+}
+const NO_GIT_NOTE = 'No git repository yet, so nothing can be committed or undone'
+const NO_GIT_NEEDS = 'git init starts one in this folder. Nothing is uploaded'
+const CHEAP_NOTE = 'Fewer tokens for this session: shorter replies and fewer checks'
+const PLAIN_NOTE = 'Replies without code terms or file paths'
 const SAVE_NOTE = (autoship: string, git: boolean): string =>
-  !git ? 'Turn on versions first, under Settings'
-    : ['push', 'pr', 'merge'].includes(autoship) ? 'Checks your work, saves it, then uploads it'
-      : 'Checks your work and saves it. Asks before uploading'
+  !git ? 'Needs a git repository first: git init, under Settings'
+    : ['push', 'pr', 'merge'].includes(autoship) ? 'Runs the checks, commits the work, then pushes it'
+      : 'Runs the checks and commits the work. Asks before pushing'
 
 // A card is a Button that holds its name and its line as one control. Claude Code draws one
 // from 2.1.337; an older one refuses the tree, and the whole panel would go blank. VS Code
@@ -744,12 +752,15 @@ export const register: Register = (on) => {
       </Box>
     )
     const line = (text: string) => <Text size="footnote" color="subtle" wrap="wrap">{text}</Text>
+    // Fine print: what a control needs before it can work, such as GitHub access.
+    const fine = (text: string) => <Text size="caption" color="subtle" italic wrap="wrap">{`ⓘ ${text}`}</Text>
     // A setting's row: its name and what it does on the left, its control on the right.
-    const row = (key: string, name: string, note: string | null, control: any) => (
+    const row = (key: string, name: string, note: string | null, control: any, needs?: string | null) => (
       <Box key={key} justifyContent="space-between" alignItems="center" gap={1}>
         <Box flexDirection="column" flexShrink={1}>
           <Text weight="medium">{name}</Text>
           {note && line(note)}
+          {note && needs && fine(needs)}
         </Box>
         {control}
       </Box>
@@ -762,7 +773,7 @@ export const register: Register = (on) => {
           : <Button key={onKey} label="Turn on" onPress={turnOn} />}
       </Box>
     )
-    type Action = { key: string; label: string; note: string; onPress: () => void; primary?: boolean }
+    type Action = { key: string; label: string; note: string; needs?: string | null; onPress: () => void; primary?: boolean }
     const variant = (a: Action) => (a.primary ? 'primary' : 'secondary')
     const plainButton = (a: Action) => (
       <Button key={a.key} label={withIcon(a.key, a.label)} variant={variant(a)} onPress={a.onPress} />
@@ -774,6 +785,7 @@ export const register: Register = (on) => {
           <Box flexDirection="column">
             <Text weight="semibold" color={a.primary ? 'suggestion' : 'text'} wrap="truncate">{withIcon(a.key, a.label)}</Text>
             {line(a.note)}
+            {a.needs && fine(a.needs)}
           </Box>
         </Button>
       )
@@ -781,6 +793,7 @@ export const register: Register = (on) => {
         <Box key={`${a.key}-item`} flexDirection="column" alignItems="flex-start">
           {plainButton(a)}
           {line(a.note)}
+          {a.needs && fine(a.needs)}
         </Box>
       )
     // With the descriptions hidden, the buttons sit side by side and wrap, as before 1.8.0.
@@ -808,7 +821,7 @@ export const register: Register = (on) => {
       )
     }
     const level = !s.git
-      ? <Button key="create-repo" variant="primary" label="Turn on versions" onPress={() => createRepo($)} />
+      ? <Button key="create-repo" variant="primary" label="git init" onPress={() => createRepo($)} />
       : Select
         ? <Select key="autoship" options={LEVEL_OPTIONS} value={s.autoship}
             onSelect={(v: string) => press($, 'autoship', `${AUTOSHIP_NAME}: ${LEVEL_LABELS[v] ?? v}`, () => run($, 'mellu:autoship', v))} />
@@ -847,7 +860,7 @@ export const register: Register = (on) => {
     )
     const conversation = (
       <Box key="conversation" flexDirection="column" gap={1}>
-        {heading('conversation-heading', 'Conversation',
+        {heading('conversation-heading', 'Context window',
           <Text color={percent !== null && percent >= 50 ? fill : 'subtle'} tabular wrap="truncate">
             {percent === null ? 'size not known yet' : `${Math.round(percent)}% full · ${tokens(u.contextTokens)} of ${tokens(u.contextWindow)}`}
           </Text>)}
@@ -859,7 +872,7 @@ export const register: Register = (on) => {
           ? (
             <Box flexDirection="column" borderStyle="round" borderColor="warning" paddingX={1}>
               <Text weight="semibold" wrap="wrap">Start a fresh conversation?</Text>
-              {line('Claude forgets this chat. Your files and your plan stay.')}
+              {line('/clear empties the context: Claude forgets this chat. Your files and your plan stay.')}
               <Box gap={1}>
                 <Button key="clear-yes" variant="primary" label="Yes, clear"
                   onPress={() => { void update($, clearAsk, () => false); void press($, 'clear', 'Clear', () => run($, 'clear')) }} />
@@ -868,9 +881,9 @@ export const register: Register = (on) => {
             </Box>
           )
           : group([
-            { key: 'compact', label: 'Compact', note: 'Shrinks the chat to a summary to make room. Claude keeps the gist',
-              onPress: command('compact', 'Compact', 'compact') },
-            { key: 'clear', label: 'Clear', note: 'Starts a new chat. Your files stay. Asks you first',
+            { key: 'compact', label: '/compact', note: 'Replaces the chat with a summary to free context. Claude keeps the gist',
+              onPress: command('compact', '/compact', 'compact') },
+            { key: 'clear', label: '/clear', note: 'Starts with an empty context. Your files stay. Asks you first',
               onPress: () => update($, clearAsk, () => true) },
           ])}
       </Box>
@@ -890,24 +903,26 @@ export const register: Register = (on) => {
         {!s.setUp && (
           <Box flexDirection="column" borderStyle="round" borderColor="suggestion" paddingX={1}>
             <Text weight="semibold">Set up this project</Text>
-            {line('Mellu.mate then remembers it between sessions and runs its checks after each change.')}
+            {line('Writes docs/STATE.md, the checks and the rules, so Mellu.mate remembers the project between sessions and runs its checks after each change.')}
             <Box><Button key="setup" variant="primary" label="Set up" onPress={command('setup', 'Set up', 'mellu:start')} /></Box>
           </Box>
         )}
         <Box key="build" flexDirection="column" gap={1}>
           {heading('build-heading', 'Build')}
           {group([
-            { key: 'continue', label: 'Build next step', primary: s.setUp, onPress: ask('continue', 'Build next step', 'keep going'),
-              note: s.setUp ? 'Claude works on the next task in your plan' : 'Claude carries on with what it was doing' },
-            { key: 'ship', label: 'Save a version', note: SAVE_NOTE(s.autoship, s.git), onPress: ask('ship', 'Save a version', 'ship it') },
-            { key: 'undo', label: 'Undo last change', note: 'Claude shows what it would undo, then waits for your OK',
-              onPress: ask('undo', 'Undo last change', 'I want to undo the last change. Tell me what you would restore before you change anything.') },
+            { key: 'continue', label: 'Next task', primary: s.setUp, onPress: ask('continue', 'Next task', 'keep going'),
+              note: s.setUp ? 'Claude builds the next task in your plan (docs/STATE.md) and runs the checks' : 'Claude carries on with what it was doing' },
+            { key: 'ship', label: 'Ship', note: SAVE_NOTE(s.autoship, s.git), onPress: ask('ship', 'Ship', 'ship it'),
+              needs: s.git && ['push', 'pr', 'merge'].includes(s.autoship) ? LEVEL_NEEDS[s.autoship] : null },
+            { key: 'undo', label: 'Undo', note: 'Restores files from git. Claude shows what it would restore, then waits for your OK',
+              onPress: ask('undo', 'Undo', 'I want to undo the last change. Tell me what you would restore before you change anything.') },
           ], true)}
         </Box>
         <Box key="settings" flexDirection="column" gap={1}>
           {heading('settings-heading', 'Settings')}
           {/* With no git, the row says so even with the descriptions hidden: the button alone does not say why. */}
-          {row('autoship-row', AUTOSHIP_NAME, !s.git ? NO_GIT_NOTE : brief ? null : LEVEL_NOTES[s.autoship] ?? null, level)}
+          {row('autoship-row', AUTOSHIP_NAME, !s.git ? NO_GIT_NOTE : brief ? null : LEVEL_NOTES[s.autoship] ?? null, level,
+            !s.git ? NO_GIT_NEEDS : LEVEL_NEEDS[s.autoship])}
           {row('cheap-row', 'Cheap mode', brief ? null : CHEAP_NOTE, toggle(s.cheap, 'cheap-on', 'cheap-off',
             command('cheap-on', 'Cheap mode on', 'mellu:cheap-session'), command('cheap-off', 'Cheap mode off', 'mellu:full')))}
           {row('plain-row', 'Plain answers', brief ? null : PLAIN_NOTE, toggle(s.plain, 'plain', 'plain',
@@ -915,25 +930,26 @@ export const register: Register = (on) => {
         </Box>
         <Box key="views" flexDirection="column" gap={1}>
           {/* What these open is only to look at: the heading says so once for all three. */}
-          {heading('views-heading', 'Open beside the chat')}
+          {heading('views-heading', 'Panels')}
           {group([
-            { key: 'features', label: 'Your app', note: 'What your app does, feature by feature, and what changed lately',
-              onPress: command('features', 'Your app', FEATURES) },
-            { key: 'filetree', label: 'Project files', note: 'Your files, and which ones Claude reads and changes',
-              onPress: command('filetree', 'Project files', 'filetree') },
-            { key: 'helpers', label: 'Progress', note: 'Each step of your request, and the helpers Claude started',
+            { key: 'features', label: 'Features', note: 'Your app, feature by feature, and what changed lately. Opens beside the chat',
+              onPress: command('features', 'Features', FEATURES) },
+            { key: 'filetree', label: 'File tree', note: 'Files Claude reads and edits, with each diff since the last commit',
+              onPress: command('filetree', 'File tree', 'filetree') },
+            { key: 'helpers', label: 'Progress', note: 'Each step of the request and every subagent, with its cost and time',
               onPress: command('helpers', 'Progress', 'mellu-helpers') },
           ])}
         </Box>
         <Box key="tools" flexDirection="column" gap={1}>
           {heading('tools-heading', 'Tools')}
           {group([
-            { key: 'security', label: 'Check security', note: 'Looks for passwords and keys left in your files. Changes nothing',
-              onPress: command('security', 'Check security', 'mellu:security-check') },
-            { key: 'skills', label: 'Find skills', note: 'Suggests add-ons for this project. Installs only the ones you pick',
+            { key: 'security', label: 'Secret scan', note: 'Looks for leaked API keys, tokens and passwords. Changes nothing',
+              onPress: command('security', 'Secret scan', 'mellu:security-check') },
+            { key: 'skills', label: 'Find skills', note: 'Suggests skills and plugins for this project. Installs only the ones you pick',
               onPress: command('skills', 'Find skills', 'mellu:skills') },
-            { key: 'connect', label: 'Connect services', note: 'Advanced. Adds outside services and AI providers with an API key',
-              onPress: command('connect', 'Connect services', 'mellu:connect') },
+            { key: 'connect', label: 'Connect MCP', note: 'Adds MCP servers and AI providers from one API-key form',
+              needs: 'Advanced. Each service needs its own API key',
+              onPress: command('connect', 'Connect MCP', 'mellu:connect') },
           ])}
         </Box>
         {conversation}

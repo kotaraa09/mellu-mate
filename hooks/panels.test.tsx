@@ -533,10 +533,12 @@ describe('the panels, drawn', () => {
       const ship = await ui.find({ key: 'ship' })
       expect(ship).toBeDefined()
       expect(await ui.find({ key: 'autoship' })).toBeDefined()
-      expect(await ui.find({ type: 'Text', text: /^When a task is done/ })).toBeDefined()
-      // The level picked says what it does: at Save and upload, saving uploads too.
-      expect(await ui.find({ type: 'Text', text: /saves and uploads by itself/ })).toBeDefined()
-      expect(await ui.find({ type: 'Text', text: 'Checks your work, saves it, then uploads it' })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /^Autoship/ })).toBeDefined()
+      // The level picked says what it does, and in fine print what it needs: at push, a
+      // ship pushes too.
+      expect(await ui.find({ type: 'Text', text: /commits it and uploads the branch/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: 'Runs the checks, commits the work, then pushes it' })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /Needs a remote/ })).toBeDefined()
       expect(await ui.find({ type: 'Text', text: /Changes nothing/ })).toBeDefined()
       expect(await ui.find({ key: 'setup' })).toBeDefined()
       expect(await ui.find({ key: 'create-repo' })).toBeUndefined()
@@ -550,7 +552,8 @@ describe('the panels, drawn', () => {
     const short = await $.ui.mount({ plugin: 'mellu', surface: 'terminal', ...pane('mellu-controls') })
     expect(await short.find({ key: 'ship' })).toBeDefined()
     expect(await short.find({ key: 'autoship' })).toBeDefined()
-    expect(await short.find({ type: 'Text', text: /saves and uploads by itself/ })).toBeUndefined()
+    expect(await short.find({ type: 'Text', text: /commits it and uploads the branch/ })).toBeUndefined()
+    expect(await short.find({ type: 'Text', text: /Needs a remote/ })).toBeUndefined()
     expect(await short.find({ type: 'Text', text: /Changes nothing/ })).toBeUndefined()
     await short.unmount()
   })
@@ -566,7 +569,7 @@ describe('the panels, drawn', () => {
     await ui.press({ key: 'continue' })
     await ui.press({ key: 'continue' })
     expect(sent).toEqual(['keep going'])
-    expect(await ui.find({ type: 'Text', text: /Sent: Build next step/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /Sent: Next task/ })).toBeDefined()
     await ui.unmount()
   })
 
@@ -628,7 +631,7 @@ describe('the panels, drawn', () => {
     for (const surface of SURFACES) {
       const ui = await $.ui.mount({ plugin: 'mellu', surface, ...pane('mellu-controls') })
       expect(await ui.find({ key: 'autoship' })).toBeUndefined()
-      expect(await ui.find({ type: 'Text', text: /Versions are off/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /No git repository yet/ })).toBeDefined()
       await ui.press({ key: 'create-repo' })
       await ui.unmount()
     }
