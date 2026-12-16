@@ -16,17 +16,20 @@ const SURFACES = ['terminal', 'desktop'] as const
 let contextTokens = 50_000
 // The /context breakdown the engine hands back when asked; none unless a test sets one.
 let breakdown: any = undefined
-const project = (on: On, files: Record<string, string>, { git = true } = {}) => {
+const project = (on: On, files: Record<string, string>, { git = true, engineBand = false } = {}) => {
   contextTokens = 50_000
   breakdown = undefined
   const clock = mock.clock(on, { now: 1_000_000 })
   on('fs.exists', async (_$, e: any) => ({ value: git && /[\\/]\.git$/.test(String(e.path)) }) as any)
   on('session.root', async () => ({ value: '/p' }) as any)
-  // What the band shows with nothing of Mellu.mate's: the engine draws it in a session.
-  on('ui.render', { component: 'AbovePrompt' }, async ($, e) => {
-    const { Box } = $.ui.resolve(e)
-    return <Box />
-  })
+  // What the band shows with nothing of Mellu.mate's: the engine draws it in a session. With
+  // `engineBand`, the test engine's own placeholder is left in its place.
+  if (!engineBand) {
+    on('ui.render', { component: 'AbovePrompt' }, async ($, e) => {
+      const { Box } = $.ui.resolve(e)
+      return <Box />
+    })
+  }
   on('session.usage', async (_$, e: any) => ({ value: { startedAt: 0, rateLimits: [], cost: { usd: 0.5 },
     context: { tokens: contextTokens, window: 200_000, percent: 25, ...(e?.breakdown && breakdown ? { breakdown } : {}) } } }) as any)
   on('fs.read', async (_$, e: any) => {
@@ -287,6 +290,20 @@ describe('the panels, drawn', () => {
         expect(await ui.find({ type: 'Text', text: '1/2 steps' })).toBeDefined()
       }
       expect(await ui.find({ key: 'mellu-dismiss' })).toBeDefined()
+      await ui.unmount()
+    }
+  })
+
+  test("the bar never wraps Claude Code's own placeholder, which the desktop would drop with it", async ($, on) => {
+    project(on, {}, { engineBand: true })
+    on('prompt.submit', async (_$, e: any) => ({ text: e.text }) as any)
+    on('tool.call', async () => ({ result: {} }) as any)
+    await $.prompt.submit({ text: 'fix the footer' } as any)
+    await $.tool.call({ tool: 'Read', file_path: '/p/index.html' } as any)
+    for (const surface of SURFACES) {
+      const ui = await $.ui.mount({ plugin: 'mellu', surface, ...band() })
+      expect(await ui.find({ key: 'mellu-dismiss' })).toBeDefined()
+      expect(await ui.findAll({ type: 'engine' } as any)).toEqual([])
       await ui.unmount()
     }
   })
