@@ -13,7 +13,7 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
 import type { Request, Step, Usage, Waiting } from '../types'
-import { adviceAt, clearHeld, clearHistory, clearOnStart, clearOnTurnEnd, holdText } from './clear-reminder'
+import { adviceFor, clearHeld, clearHistory, clearOnStart, clearOnTurnEnd, holdText } from './clear-reminder'
 import { afterFigures, moneyRange } from './estimate'
 import { atEnd, atSubmit, cancelDraft, draftChanged } from './estimate-hooks'
 import { FEATURES, FEATURES_DESCRIPTION } from './features'
@@ -530,7 +530,7 @@ const refresh = async ($: any, atStart: boolean) => {
   const r = await read($, request)
   if (!r) return
   // The conversation's size once a request has ended: the /clear reminder's measure.
-  if (r.endedAt !== null) clearOnTurnEnd(u.contextTokens)
+  if (r.endedAt !== null) clearOnTurnEnd(u.contextTokens, u.contextWindow)
   const spent = u.costUsd !== null && r.costAtStart !== null ? u.costUsd - r.costAtStart : null
   const waiting = r.waiting?.length ?? 0
   // The estimate shown before the request rides beside its cost (hooks/estimate.ts).
@@ -886,7 +886,8 @@ export const register: Register = (on) => {
     // width like "19.53%" was refused, and the whole panel went blank.)
     // The red line: past it, Mellu.mate's /clear reminder starts holding messages, and
     // /compact or /clear makes each message cheaper (clear-reminder.ts).
-    const mark = u.contextWindow ? Math.min(100, (adviceAt() / u.contextWindow) * 100) : null
+    const markAt = adviceFor(u.contextWindow)
+    const mark = u.contextWindow ? Math.min(100, (markAt / u.contextWindow) * 100) : null
     const pastMark = mark !== null && percent !== null && percent >= mark
     const free = Math.max(0, 100 - split.reduce((n, p) => n + p.percent, 0))
     // The line is a layer laid over the bar, placed by shares of the row as the bar's parts
@@ -932,7 +933,7 @@ export const register: Register = (on) => {
         {mark !== null && mark < 100 && (
           <Box key="part-mark" gap={1}>
             <Text color="error">┃</Text>
-            <Text size="footnote" color="subtle">{`/compact or /clear past ${tokens(adviceAt())}`}</Text>
+            <Text size="footnote" color="subtle">{`/compact or /clear past ${tokens(markAt)}`}</Text>
           </Box>
         )}
       </Box>

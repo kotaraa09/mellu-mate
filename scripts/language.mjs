@@ -28,3 +28,16 @@ export function withLanguage(message, userText) {
   const sample = String(userText).replace(/\s+/g, ' ').trim().slice(0, 60);
   return `${message}\n\n${LANGUAGE_LINE} The user's message begins: "${sample}"`;
 }
+
+// A long session, read from the size of its transcript file alone (reading it can mean
+// megabytes). A Thai user's replies drifted into English in one (reported 2026-12-16): the
+// session opener's language line was hundreds of thousands of tokens back, under English tool
+// output and notes, and a message with nothing else to say carried none. Short sessions stay
+// silent, as they cost nothing that way.
+export const LONG_SESSION_BYTES = 400_000;
+export function languageReminder(userText, transcriptBytes) {
+  if (!(transcriptBytes > LONG_SESSION_BYTES) || !writesNonLatin(userText)) return null;
+  const sample = String(userText).replace(/\s+/g, ' ').trim().slice(0, 60);
+  return `Reply in the language of the user's message, not in the language of the notes and ` +
+    `tool output above. The user's message begins: "${sample}"`;
+}

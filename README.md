@@ -296,7 +296,7 @@ Measured with Claude Code in a set-up project whose plan is in English:
 
 The plan part grows with your plan; a plan in Thai costs a little more than the same plan in English. Skill bodies and stack recipes load only when they are used.
 
-Three moments cost more, and Mellu.mate tells you about each one: reopening an old conversation, switching model in a long one (a line shows the cost when it is over about $0.25), and a conversation past about 80,000 tokens of history. There, Mellu.mate holds your next message once, with a note that suggests `/clear`; send the message again to go on. The note comes again after each `/clear`, and it costs nothing, because Claude does not write it. Your plan is in `docs/STATE.md`, so `/clear` loses nothing.
+Three moments cost more, and Mellu.mate tells you about each one: reopening an old conversation, switching model in a long one (a line shows the cost when it is over about $0.25), and a conversation past about 400,000 tokens, or 70% of a smaller context window, where the red line on the control panel's context bar stands. There, Mellu.mate holds your next message once, with a note that suggests `/clear`; send the message again to go on. The note comes again after each `/clear`, and it costs nothing, because Claude does not write it. Your plan is in `docs/STATE.md`, so `/clear` loses nothing.
 
 <details>
 <summary><b>How the cost is kept in check</b></summary>

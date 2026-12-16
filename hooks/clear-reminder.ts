@@ -18,9 +18,13 @@ import type { Register } from 'claude-code'
 
 import { type Os, toolsNote } from './tools-check'
 
-// History, in tokens, beyond what a fresh conversation carries. Same figure as
-// prompt-check.mjs used for its advice.
-export const ADVICE_LIMIT = 80_000
+// Where a conversation counts as long: 400k tokens, or 70% of a window too small for that.
+// Until 1.8.0 it was 80k of history, prompt-check.mjs's figure for cost; in a 1M window
+// that held a message at 11% full and had the user compacting all the time (2026-12-16).
+export const ADVICE_AT = 400_000
+export const ADVICE_SHARE = 0.7
+export const adviceFor = (window: number | null | undefined): number =>
+  window ? Math.min(ADVICE_AT, Math.round(window * ADVICE_SHARE)) : ADVICE_AT
 // What a fresh conversation carries before any history: Claude Code's own prompt, its tools
 // and the project's files. Measured on the first model request of a fresh conversation; until
 // then, as after a resume or a reload, this guess stands in.
@@ -51,6 +55,8 @@ export type Guard = {
   // The context after the last turn, or null before one. Read when a turn ends, never when
   // a message is sent: reading the figures there held every message back by about a second.
   ctx: number | null
+  // The context window, when the figures name one: a smaller one is long sooner.
+  window: number | null
   // The context when a message was last held, or null: one hold per long stretch. Cleared
   // once the conversation shrinks to half of it, so the next long stretch gets one too.
   heldAt: number | null
@@ -61,7 +67,7 @@ export type Guard = {
 // A reload lands here too, in the middle of a conversation, so nothing is measured as the
 // floor until a fresh start says so.
 export const freshGuard = (isInteractive = true, expectFloor = false): Guard =>
-  ({ floor: null, expectFloor, ctx: null, heldAt: null, isInteractive })
+  ({ floor: null, expectFloor, ctx: null, window: null, heldAt: null, isInteractive })
 
 const floorOf = (g: Guard): number => g.floor ?? FLOOR_GUESS
 
@@ -71,7 +77,7 @@ export function shouldHold(g: Guard, text: string, fromPerson: boolean): boolean
   const ctx = g.ctx
   if (!g.isInteractive || !fromPerson || ctx === null || g.heldAt !== null) return false
   if (!text.trim() || text.trimStart().startsWith('/')) return false
-  return ctx - floorOf(g) > ADVICE_LIMIT
+  return ctx > adviceFor(g.window)
 }
 
 // One model request of the main conversation: the first of a fresh one is its floor, and no
@@ -79,11 +85,11 @@ export function shouldHold(g: Guard, text: string, fromPerson: boolean): boolean
 export const afterStep = (g: Guard, tokens: number): Guard =>
   g.expectFloor ? { ...g, floor: tokens, expectFloor: false } : { ...g, floor: Math.min(floorOf(g), tokens) }
 
-// The size after a turn of the main conversation.
-export const afterTurn = (g: Guard, ctx: number | null): Guard => {
+// The size after a turn of the main conversation, and its window when known.
+export const afterTurn = (g: Guard, ctx: number | null, window: number | null = g.window): Guard => {
   if (ctx === null) return g
   const next = g.expectFloor ? { ...g, floor: ctx, expectFloor: false } : g
-  return { ...next, ctx, heldAt: next.heldAt !== null && ctx < next.heldAt / 2 ? null : next.heldAt }
+  return { ...next, ctx, window, heldAt: next.heldAt !== null && ctx < next.heldAt / 2 ? null : next.heldAt }
 }
 
 // Module state: a reload starts it over with the guessed floor.
@@ -97,10 +103,9 @@ export const clearOnStart = (isInteractive: boolean) => { g = { ...g, isInteract
 
 export const clearOnStep = (tokens: number) => { if (tokens > 0) g = afterStep(g, tokens) }
 
-export const clearOnTurnEnd = (ctx: number | null) => { g = afterTurn(g, ctx) }
-// The size, in tokens, past which the reminder holds a message: the control panel draws its
-// red line on the context bar here, so the line and the reminder agree.
-export const adviceAt = (): number => floorOf(g) + ADVICE_LIMIT
+export const clearOnTurnEnd = (ctx: number | null, window: number | null = null) => {
+  g = afterTurn(g, ctx, window ?? g.window)
+}
 
 // The history to hold this message for, in tokens, or null to let it through. Pure, so an
 // ordinary message waits on nothing; panels.tsx reads the plan file only for a hold.

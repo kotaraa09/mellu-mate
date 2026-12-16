@@ -19,10 +19,10 @@
 // It prints nothing on every other prompt, so it costs no tokens there.
 //
 // No dependencies: node: builtins only, same rule as validate.mjs.
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { markLater } from './later-memo.mjs';
-import { writesNonLatin, withLanguage } from './language.mjs';
+import { languageReminder, writesNonLatin, withLanguage } from './language.mjs';
 import { cheapArmed } from './personal.mjs';
 import { locations } from './locations.mjs';
 import { isGo, isOpen as planningOpen, isSetup, close as closePlanning, SETUP_GO } from './plan-gate.mjs';
@@ -177,6 +177,11 @@ const LIBRARY_NUDGE = 'Mellu.mate: this asks for something free, open-source lib
 // The lines above are English. language.mjs adds the user's language to them; see there.
 export { writesNonLatin };
 
+// The transcript's size, without reading it; 0 when there is none to look at.
+const transcriptBytes = (path) => {
+  try { return path ? statSync(path).size : 0; } catch { return 0; }
+};
+
 function say(context) {
   if (context) {
     process.stdout.write(JSON.stringify({
@@ -223,7 +228,8 @@ function main() {
     // In cheap mode too: an existing library is usually the smaller change.
     asksForSolvedPiece(prompt) ? LIBRARY_NUDGE : null,
   ].filter(Boolean);
-  const nudgeText = withLanguage(nudges.join('\n\n'), prompt) || null;
+  // With nothing else to say, a long session still gets the user's language; see language.mjs.
+  const nudgeText = withLanguage(nudges.join('\n\n'), prompt) || languageReminder(prompt, transcriptBytes(payload.transcript_path));
   // Outside cheap mode there is nothing to measure, so the transcript - which can run to
   // megabytes - is not read.
   if (!cheap) return say(nudgeText);

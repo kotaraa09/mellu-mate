@@ -4,7 +4,7 @@ import { describe, expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
 import { actionLabel, addRecent, assumeCards, AVAILABLE_SKILLS, applyPlan, applyTaskUpdate, continuesRequest, contextBar, contextParts, isPlanTool, fromTodos, isDevServer, money, requestTitle, sentByPerson, settingsFrom, stepLine, waitingOn } from './panels'
-import { ADVICE_LIMIT, afterStep, afterTurn, freshGuard, holdText, shouldHold } from './clear-reminder'
+import { adviceFor, afterStep, afterTurn, freshGuard, holdText, shouldHold } from './clear-reminder'
 import { costumeOf, flowOf, label, side } from './savvy-progress/register'
 import type { Request, Step } from '../types'
 
@@ -234,10 +234,13 @@ describe('the /clear reminder', () => {
   })
 
   test('holds a message once a conversation is long, and never a command', async () => {
-    // A fresh conversation: its first model request is the floor, not the end of its first turn.
+    // A fresh conversation in a 1M window: its first model request is the floor.
     const fresh = afterStep(freshGuard(true, true), 25_000)
-    const g = afterTurn(afterTurn(fresh, 60_000), 25_000 + ADVICE_LIMIT + 1_000)
-    expect(g.floor).toBe(25_000)
+    // 150k is not long in a 1M window: /compact all the time is no help (2026-12-16).
+    const mid = afterTurn(afterTurn(fresh, 60_000, 1_000_000), 150_000, 1_000_000)
+    expect(mid.floor).toBe(25_000)
+    expect(shouldHold(mid, 'add a footer', true)).toBe(false)
+    const g = afterTurn(mid, 410_000, 1_000_000)
     expect(shouldHold(g, 'add a footer', true)).toBe(true)
     expect(shouldHold(g, '/clear', true)).toBe(false)
     expect(shouldHold(g, '', true)).toBe(false)
@@ -248,12 +251,21 @@ describe('the /clear reminder', () => {
     const held = afterTurn({ ...g, heldAt: g.ctx }, g.ctx! + 20_000)
     expect(shouldHold(held, 'add a footer', true)).toBe(false)
     // Shrunk to half (/compact, say) and long again: a new stretch, held once more.
-    const again = afterTurn(afterTurn(held, 40_000), 25_000 + ADVICE_LIMIT + 5_000)
+    const again = afterTurn(afterTurn(held, 40_000), 405_000)
     expect(shouldHold(again, 'add a footer', true)).toBe(true)
   })
 
+  test('the point to clear is 400k, or 70% of a window too small for that', async () => {
+    expect(adviceFor(1_000_000)).toBe(400_000)
+    expect(adviceFor(200_000)).toBe(140_000)
+    expect(adviceFor(null)).toBe(400_000)
+    // A 200k window holds at 145k, where a 1M one would not.
+    const small = afterTurn(afterStep(freshGuard(true, true), 25_000), 145_000, 200_000)
+    expect(shouldHold(small, 'add a footer', true)).toBe(true)
+  })
+
   test('after a reload or a resume the floor is the guess, never the size of the conversation', async () => {
-    const reloaded = afterTurn(freshGuard(), 150_000)
+    const reloaded = afterTurn(freshGuard(), 450_000)
     expect(reloaded.floor).toBe(null)
     expect(shouldHold(reloaded, 'add a footer', true)).toBe(true)
     // A smaller request than the guess lowers it; a larger one never raises it.
@@ -630,11 +642,11 @@ describe('the panels, drawn', () => {
       { name: 'Messages', tokens: 40_000, color: 'permission', isDeferred: false, kind: 'used' },
       { name: 'Free space', tokens: 160_000, color: 'subtle', isDeferred: false, kind: 'free' },
     ] }
-    // 30k for a fresh chat and 80k more, in a 200k window: drawn over the bar, on every surface.
+    // 70% of a 200k window, too small for 400k: drawn over the bar, on every surface.
     for (const surface of SURFACES) {
       const ui = await $.ui.mount({ plugin: 'mellu', surface, ...pane('mellu-controls') })
       expect(await ui.find({ key: 'bar-mark' })).toBeDefined()
-      expect(await ui.find({ type: 'Text', text: /\/compact or \/clear past 110k/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /\/compact or \/clear past 140k/ })).toBeDefined()
       await ui.unmount()
     }
   })

@@ -5,7 +5,7 @@
 // machinery kept breaking without anyone seeing it.
 import { test, assert, assertMatch, run, repoRoot, projectDir } from './harness.mjs';
 import { readEnv } from '../scripts/env.mjs';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, appendFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -1035,6 +1035,20 @@ test('prompt hook: a Thai bug report gets the language line, an English one does
   const { writesNonLatin } = await import('../scripts/prompt-check.mjs');
   assert(writesNonLatin('เปลี่ยนชื่อร้านจาก Plant Corner เป็น Green Corner'), 'Thai naming English words');
   assert(!writesNonLatin('Megjavítottam a hibát a pénztárban'), 'accented Latin is still Latin');
+});
+
+// A Thai user's replies drifted into English in a long session (reported 2026-12-16): the
+// opener's language line was hundreds of thousands of tokens back, under English tool output
+// and notes, and a message with no other line got none. A long session gets it every time.
+test('prompt hook: a Thai message in a long session gets the language line on its own', async () => {
+  const { dir, file } = transcript([30_000, 31_000]);
+  // Long: the session's file is past the size the hook reads as a long session.
+  appendFileSync(file, `${JSON.stringify({ type: 'user', message: { content: 'x'.repeat(600_000) } })}\n`);
+  const th = await promptHook(dir, file, 'เปลี่ยนชื่อร้านเป็น Green Corner');
+  assertMatch(th.out, /language of the user's message/, 'a long Thai session must be reminded of the language.');
+  assertMatch(th.out, /เปลี่ยนชื่อร้าน/, 'the reminder quotes the message, so the language is in front of Claude.');
+  const en = await promptHook(dir, file, 'rename the shop to Green Corner');
+  assert(!en.out.trim(), `an English message stays silent, long session or not:\n${en.out}`);
 });
 
 test('prompt hook: cheap mode gets no debug line', async () => {
