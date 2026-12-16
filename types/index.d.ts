@@ -148,6 +148,8 @@ declare module 'claude-code' {
       agentsNow: number
       // The control panel leaves out the line under each control that says what it does.
       controlsBrief: boolean
+      // Whether the control panel's "Available skills" list is open.
+      skillsShown: boolean
       // The control panel button pressed last, until its request is on its way: the panel
       // says so at once, and a second press of it does nothing. Null when none is.
       pressed: Pressed | null

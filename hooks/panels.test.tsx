@@ -3,7 +3,7 @@
 import { describe, expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
-import { actionLabel, addRecent, assumeCards, markedBar, SKILLS_YOU_CALL, applyPlan, applyTaskUpdate, continuesRequest, contextBar, contextParts, isPlanTool, fromTodos, isDevServer, money, requestTitle, sentByPerson, settingsFrom, stepLine, waitingOn } from './panels'
+import { actionLabel, addRecent, assumeCards, AVAILABLE_SKILLS, applyPlan, applyTaskUpdate, continuesRequest, contextBar, contextParts, isPlanTool, fromTodos, isDevServer, money, requestTitle, sentByPerson, settingsFrom, stepLine, waitingOn } from './panels'
 import { ADVICE_LIMIT, afterStep, afterTurn, freshGuard, holdText, shouldHold } from './clear-reminder'
 import { costumeOf, flowOf, label, side } from './savvy-progress/register'
 import type { Request, Step } from '../types'
@@ -539,7 +539,7 @@ describe('the panels, drawn', () => {
       expect(await ui.find({ type: 'Text', text: /commits it and uploads the branch/ })).toBeDefined()
       expect(await ui.find({ type: 'Text', text: 'Runs the checks, commits the work, then pushes it' })).toBeDefined()
       expect(await ui.find({ type: 'Text', text: /Needs a remote/ })).toBeDefined()
-      expect(await ui.find({ type: 'Text', text: /Changes nothing/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /Installs only the ones you pick/ })).toBeDefined()
       expect(await ui.find({ key: 'setup' })).toBeDefined()
       expect(await ui.find({ key: 'create-repo' })).toBeUndefined()
       await ui.unmount()
@@ -554,7 +554,7 @@ describe('the panels, drawn', () => {
     expect(await short.find({ key: 'autoship' })).toBeDefined()
     expect(await short.find({ type: 'Text', text: /commits it and uploads the branch/ })).toBeUndefined()
     expect(await short.find({ type: 'Text', text: /Needs a remote/ })).toBeUndefined()
-    expect(await short.find({ type: 'Text', text: /Changes nothing/ })).toBeUndefined()
+    expect(await short.find({ type: 'Text', text: /Installs only the ones you pick/ })).toBeUndefined()
     await short.unmount()
   })
 
@@ -624,44 +624,36 @@ describe('the panels, drawn', () => {
     expect(contextBar(null, 4)).toBe('░░░░')
   })
 
-  test('the red line cuts the bar where the /clear reminder starts', async ($, on) => {
-    const parts = [{ name: 'Messages', percent: 40, color: 'permission' }, { name: 'System prompt', percent: 10, color: 'promptBorder' }]
-    // At 25%, inside Messages: Messages is cut in two around the line, and free space stays last.
-    expect(markedBar(parts, 25)).toEqual([
-      { key: 'Messages-a', share: 25, color: 'permission' }, { key: 'mark' },
-      { key: 'Messages-b', share: 15, color: 'permission' },
-      { key: 'System prompt', share: 10, color: 'promptBorder' },
-      { key: 'free', share: 50, color: 'inactive' },
-    ])
-    // In free space, past what is used.
-    expect(markedBar(parts, 80).map((p) => p.key)).toEqual(['Messages', 'System prompt', 'free-a', 'mark', 'free-b'])
-    // No window known, or a line past the end: no line.
-    expect(markedBar(parts, null).some((p) => p.key === 'mark')).toBe(false)
-    expect(markedBar(parts, 100).some((p) => p.key === 'mark')).toBe(false)
-    // Drawn, with its meaning in the legend: 30k for a fresh chat and 80k more, in 200k.
+  test('the red line marks where the /clear reminder starts', async ($, on) => {
     project(on, { 'docs/STATE.md': '# State\n' })
     breakdown = { rawMaxTokens: 200_000, categories: [
       { name: 'Messages', tokens: 40_000, color: 'permission', isDeferred: false, kind: 'used' },
       { name: 'Free space', tokens: 160_000, color: 'subtle', isDeferred: false, kind: 'free' },
     ] }
-    const ui = await $.ui.mount({ plugin: 'mellu', surface: 'terminal', ...pane('mellu-controls') })
-    expect(await ui.find({ key: 'bar-mark' })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /\/compact or \/clear past 110k/ })).toBeDefined()
-    await ui.unmount()
+    // 30k for a fresh chat and 80k more, in a 200k window: drawn over the bar, on every surface.
+    for (const surface of SURFACES) {
+      const ui = await $.ui.mount({ plugin: 'mellu', surface, ...pane('mellu-controls') })
+      expect(await ui.find({ key: 'bar-mark' })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /\/compact or \/clear past 110k/ })).toBeDefined()
+      await ui.unmount()
+    }
   })
 
-  test('a skill you call is listed, and a press puts its command in the message box', async ($, on) => {
+  test('the skills list is one row until opened, then names each skill and what it does', async ($, on) => {
     project(on, { 'docs/STATE.md': '# State\n' })
-    const filled: string[] = []
-    on('prompt.read' as any, async () => ({ value: { text: 'make the hero bolder', cursor: 0 } }) as any)
-    on('prompt.fill' as any, async (_$: any, e: any) => { filled.push(e.text); return { isFilled: true, text: e.text, cursor: 0 } as any })
     const ui = await $.ui.mount({ plugin: 'mellu', surface: 'terminal', ...pane('mellu-controls') })
-    for (const k of SKILLS_YOU_CALL) expect(await ui.find({ key: `skill-${k.name}` })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /award-winning/ })).toBeDefined()
-    await ui.press({ key: 'skill-phenomenal' })
+    expect(await ui.find({ type: 'Text', text: 'Phenomenal' })).toBeUndefined()
+    await ui.press({ key: 'skills-list' })
     await ui.unmount()
-    // What was typed stays, after the command.
-    expect(filled).toEqual(['/mellu:phenomenal make the hero bolder'])
+    const open = await $.ui.mount({ plugin: 'mellu', surface: 'terminal', ...pane('mellu-controls') })
+    for (const k of AVAILABLE_SKILLS.filter((k) => !k.companion)) {
+      expect(await open.find({ key: `skill-${k.name}` })).toBeDefined()
+    }
+    expect(await open.find({ type: 'Text', text: /award-winning/ })).toBeDefined()
+    expect(await open.find({ type: 'Text', text: /Use the humanizer skill/ })).toBeDefined()
+    // Not installed here, so not offered.
+    expect(await open.find({ key: 'skill-impeccable' })).toBeUndefined()
+    await open.unmount()
   })
 
   test('with no git, the level is a Create repo button that asks Claude to start one', async ($, on) => {

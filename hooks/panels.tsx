@@ -35,6 +35,8 @@ const helpers = atom({ plugin: 'mellu', key: 'agents' } as const, [])
 const helpersNow = atom({ plugin: 'mellu', key: 'agentsNow' } as const, 0)
 // Whether the control panel leaves out the line under each control. Off: each says what it does.
 const controlsBrief = atom({ plugin: 'mellu', key: 'controlsBrief' } as const, false)
+// Whether the control panel's "Available skills" list is open. Closed: one row.
+const skillsShown = atom({ plugin: 'mellu', key: 'skillsShown' } as const, false)
 // The button pressed last, while its note shows (see press), and the /clear question.
 const pressed = atom({ plugin: 'mellu', key: 'pressed' } as const, null)
 const clearAsk = atom({ plugin: 'mellu', key: 'clearAsk' } as const, false)
@@ -69,30 +71,6 @@ export function contextParts(b: { rawMaxTokens?: number; categories?: ReadonlyAr
 export const share = (percent: number): string => (percent < 1 ? '<1%' : `${Math.round(percent)}%`)
 
 // How full the conversation is, as a bar of `width` cells.
-// The bar's parts as shares of the row, with the red line put in at `mark` percent: the part
-// it falls in is cut in two around it. Free space is the last part. No mark past the end.
-export type BarPart = { key: string; share: number; color: string } | { key: 'mark' }
-export const markedBar = (parts: { name: string; percent: number; color: string }[], mark: number | null): BarPart[] => {
-  const used = parts.reduce((n, p) => n + p.percent, 0)
-  const all = [...parts.map((p) => ({ key: p.name, share: p.percent, color: p.color })),
-    ...(used < 100 ? [{ key: 'free', share: 100 - used, color: 'inactive' }] : [])]
-  if (mark === null || !(mark > 0 && mark < 100)) return all
-  const out: BarPart[] = []
-  let at = 0
-  let placed = false
-  for (const p of all) {
-    if (!placed && at + p.share >= mark) {
-      const before = mark - at
-      if (before > 0) out.push({ ...p, key: `${p.key}-a`, share: before })
-      out.push({ key: 'mark' })
-      if (p.share - before > 0) out.push({ ...p, key: `${p.key}-b`, share: p.share - before })
-      placed = true
-    } else out.push(p)
-    at += p.share
-  }
-  return out
-}
-
 export const contextBar = (percent: number | null, width: number): string => {
   const full = percent === null ? 0 : Math.max(0, Math.min(width, Math.round((percent / 100) * width)))
   return '█'.repeat(full) + '░'.repeat(width - full)
@@ -398,33 +376,42 @@ const engineDrawsCards = ($: any): Promise<boolean> =>
 // buttons alone. null asks the engine again.
 export const assumeCards = (yes: boolean | null) => { cardsKnown = yes === null ? null : Promise.resolve(yes) }
 
-// The skills a person calls by name: those Claude never starts by itself (they set
-// disable-model-invocation in their SKILL.md), and humanizer, which mostly runs when asked.
-// Shown so a user learns what Mellu.mate can do beyond what it does on its own. A press puts
-// the command in the message box, for the user to say what they want before sending it.
-// scripts/validate.mjs holds this list to skills/: a new manual skill must be added here.
-export const SKILLS_YOU_CALL: { name: string; note: string; needs?: string }[] = [
-  { name: 'phenomenal', note: 'Designs a site or UI to an award-winning standard: one strong idea, motion and custom details' },
-  { name: 'humanizer', note: 'Rewrites text that sounds like AI so it reads like you, without changing what it says' },
-  { name: 'deploy', note: 'Puts your project online the first time, or ships an update. Says the host and cost first',
-    needs: 'Needs an account with a host, such as Vercel or Netlify' },
-  { name: 'generate-asset', note: 'Makes images, video, audio or 3D models for the project',
-    needs: 'Needs an AI provider\'s API key: Connect MCP' },
-  { name: 'pick-library', note: 'Finds a well-kept library for a job and checks its health before installing it' },
-  { name: 'write-tests', note: 'Starts a test suite, or adds tests to code that has none' },
-  { name: 'security-check', note: 'Scans for leaked keys, open endpoints and vulnerable dependencies. Changes nothing' },
+// The skills a person asks for in a prompt ("use the phenomenal skill to ..."), which no
+// button of the panel runs: listed under "Available skills" so a user learns they exist.
+// `companion` marks one Mellu.mate suggests (reference/skills-catalogue.md) but does not
+// ship: shown only where it is installed. scripts/validate.mjs holds the list to skills/ and
+// to the catalogue.
+export const AVAILABLE_SKILLS: { name: string; title: string; note: string; ask: string; companion?: true }[] = [
+  { name: 'phenomenal', title: 'Phenomenal',
+    note: 'Designs a website or UI to an award-winning standard: one strong idea, a signature moment, motion and custom details',
+    ask: 'Use the phenomenal skill to design the landing page' },
+  { name: 'humanizer', title: 'Humanizer',
+    note: 'Rewrites text that sounds like AI so it reads like a person wrote it, without changing what it says',
+    ask: 'Use the humanizer skill to reword the About page' },
+  { name: 'impeccable', title: 'Impeccable', companion: true,
+    note: 'Designs, critiques and polishes an interface: it opens a browser, looks at what it built and fixes what looks off',
+    ask: 'Use the impeccable skill to polish the settings screen' },
 ]
-// Puts `/mellu:<name> ` before whatever the user has typed, the caret after it.
-const fillSkill = async ($: any, name: string) => {
-  const command = `/mellu:${name} `
-  try {
-    const box = await $.prompt.read().catch(() => ({ text: '' }))
-    const rest = String(box?.text ?? '').replace(/^\/mellu:[\w-]+\s*/, '').trimStart()
-    const filled = await $.prompt.fill({ text: command + rest, cursor: command.length })
-    if (filled?.isFilled === false) throw new Error('no message box')
-  } catch {
-    $.ui.toast(`Type ${command.trim()} in the message box, then what you want`)
+// Whether a companion skill is installed: as a plugin, or as a skill of the user's or the
+// project's own. Asked once a session, when the list is first opened.
+const companionsFound = new Map<string, Promise<boolean>>()
+const companionInstalled = ($: any, name: string): Promise<boolean> => {
+  let known = companionsFound.get(name)
+  if (!known) {
+    known = (async () => {
+      const [configDir, home, profile, root] = await Promise.all([
+        $.env.get('CLAUDE_CONFIG_DIR'), $.env.get('HOME'), $.env.get('USERPROFILE'), $.session.root().catch(() => null),
+      ])
+      const dir = configDir || `${home || profile || ''}/.claude`
+      const plugins = String(await $.fs.read(`${dir}/plugins/installed_plugins.json`).catch(() => ''))
+      if (plugins.includes(`"${name}@`)) return true
+      const places = [`${dir}/skills/${name}/SKILL.md`, ...(root ? [`${root}/.claude/skills/${name}/SKILL.md`] : [])]
+      const found = await Promise.all(places.map((p) => $.fs.exists(p).then(Boolean, () => false)))
+      return found.some(Boolean)
+    })().catch(() => false)
+    companionsFound.set(name, known)
   }
+  return known
 }
 const CREATE_REPO = 'This folder has no git repository yet. Start one here with git init, add a .gitignore ' +
   'that keeps out .env and installed packages if there is none, and tell me in one plain line what you did. ' +
@@ -753,11 +740,16 @@ export const register: Register = (on) => {
     // Read side by side, and the figures fresh: the panel shows how full the conversation is
     // now, not as it was at the end of the last request.
     // The split is /context's own `summary` count: estimated here, with no request to the API.
-    const [s, kept, live, brief, last, asking, now, split, upd, engineCards] = await Promise.all([
+    const [s, kept, live, brief, last, asking, now, split, upd, engineCards, showSkills] = await Promise.all([
       readSettings($), read($, usage), readUsage($), read($, controlsBrief), read($, pressed), read($, clearAsk), $.clock.now(),
       $.session.usage({ breakdown: 'summary' }).then((x: any) => contextParts(x?.context?.breakdown), () => [] as ContextPart[]),
-      read($, updateInfo), engineDrawsCards($),
+      read($, updateInfo), engineDrawsCards($), read($, skillsShown),
     ])
+    // A companion skill shows only where it is installed, looked for once the list opens.
+    const skillsListed = showSkills
+      ? (await Promise.all(AVAILABLE_SKILLS.map(async (k) => (!k.companion || await companionInstalled($, k.name) ? k : null))))
+        .filter((k): k is typeof AVAILABLE_SKILLS[number] => k !== null)
+      : []
     if (!updateChecked) { updateChecked = true; void checkForUpdate($).catch(() => undefined) }
     const { Link } = table
     const hasUpdate = upd.current !== null && upd.latest !== null && newer(upd.latest, upd.current)
@@ -896,12 +888,30 @@ export const register: Register = (on) => {
     // /compact or /clear makes each message cheaper (clear-reminder.ts).
     const mark = u.contextWindow ? Math.min(100, (adviceAt() / u.contextWindow) * 100) : null
     const pastMark = mark !== null && percent !== null && percent >= mark
+    const free = Math.max(0, 100 - split.reduce((n, p) => n + p.percent, 0))
+    // The line is a layer laid over the bar, placed by shares of the row as the bar's parts
+    // are, so the bar under it keeps its full width. Where the surface draws an Svg it is a
+    // thin tick that stands out above and below the bar; the terminal draws a ┃ in the cell.
+    const { Svg } = table
+    const tick = Svg && e.surface !== 'terminal'
+    const markLayer = mark !== null && mark < 100 && (
+      <Box key="bar-mark" position="absolute" left={0} right={0} top={tick ? -0.3 : 0} flexDirection="row">
+        <Box key="mark-before" width={0} flexGrow={mark} />
+        {tick
+          ? <Svg key="mark-tick" width={3} height={26} alt="Red line: past here, /compact or /clear"
+              source={'<svg xmlns="http://www.w3.org/2000/svg" width="3" height="26" viewBox="0 0 3 26"><rect width="3" height="26" rx="1.5" fill="#e5484d"/></svg>'} />
+          : <Text key="mark-glyph" color="error">┃</Text>}
+        <Box key="mark-after" width={0} flexGrow={100 - mark} />
+      </Box>
+    )
     const bar = split.length
       ? (
-        <Box key="context-bar" flexDirection="row" width="100%" height={1} overflow="hidden">
-          {markedBar(split, mark).map((p) => 'share' in p
-            ? <Box key={`bar-${p.key}`} width={0} flexGrow={p.share} height={1} backgroundColor={p.color} />
-            : <Box key="bar-mark" width={1} flexShrink={0} height={1} backgroundColor="error" />)}
+        <Box key="context-bar-wrap" width="100%" height={1}>
+          <Box key="context-bar" flexDirection="row" width="100%" height={1} overflow="hidden">
+            {split.map((p) => <Box key={`bar-${p.name}`} width={0} flexGrow={p.percent} height={1} backgroundColor={p.color} />)}
+            {free > 0 && <Box key="bar-free" width={0} flexGrow={free} height={1} backgroundColor="inactive" />}
+          </Box>
+          {markLayer}
         </Box>
       )
       : (() => {
@@ -909,7 +919,7 @@ export const register: Register = (on) => {
         const at = mark === null || mark >= 100 ? -1 : Math.min(cells - 1, Math.round((mark / 100) * cells))
         return at < 0
           ? <Text color={fill} wrap="truncate">{text}</Text>
-          : <Text color={fill} wrap="truncate">{text.slice(0, at)}<Text color="error">│</Text>{text.slice(at + 1)}</Text>
+          : <Text color={fill} wrap="truncate">{text.slice(0, at)}<Text color="error">┃</Text>{text.slice(at + 1)}</Text>
       })()
     const legend = (split.length > 0 || mark !== null) && (
       <Box key="context-parts" flexDirection="row" flexWrap="wrap" columnGap={2}>
@@ -921,7 +931,7 @@ export const register: Register = (on) => {
         ))}
         {mark !== null && mark < 100 && (
           <Box key="part-mark" gap={1}>
-            <Text color="error">│</Text>
+            <Text color="error">┃</Text>
             <Text size="footnote" color="subtle">{`/compact or /clear past ${tokens(adviceAt())}`}</Text>
           </Box>
         )}
@@ -1024,13 +1034,27 @@ export const register: Register = (on) => {
               onPress: command('connect', 'Connect MCP', 'mellu:connect') },
           ])}
         </Box>
-        <Box key="skills-you-call" flexDirection="column" gap={1}>
-          {heading('skills-heading', 'Skills you call')}
-          {!brief && fine('Press one to put it in your message box, then add what you want and send it')}
-          {group(SKILLS_YOU_CALL.map((k) => ({
-            key: `skill-${k.name}`, label: `/mellu:${k.name}`, note: k.note, needs: k.needs ?? null,
-            onPress: () => { void fillSkill($, k.name) },
-          })))}
+        <Box key="available-skills" flexDirection="column" gap={1}>
+          {/* Closed by default: one row that says the list is there. Nothing in it is pressed;
+              a skill is asked for in a message, as the example under each says. */}
+          {heading('skills-heading', 'Available skills',
+            <Button key="skills-list" plain dimColor label={showSkills ? 'Hide' : `Show ${AVAILABLE_SKILLS.length}`}
+              onPress={() => update($, skillsShown, (shown) => !shown)} />)}
+          {showSkills && (
+            <Box key="skills-items" flexDirection="column" gap={1}>
+              {fine('Ask for one by name in your message, as in each example')}
+              {skillsListed.map((k) => (
+                <Box key={`skill-${k.name}`} flexDirection="column">
+                  <Text weight="bold" wrap="wrap">
+                    {k.title}
+                    {k.companion && <Text size="caption" weight="regular" color="subtle">{'  · installed separately'}</Text>}
+                  </Text>
+                  {line(k.note)}
+                  <Text size="caption" color="subtle" italic wrap="wrap">{`Try: "${k.ask}"`}</Text>
+                </Box>
+              ))}
+            </Box>
+          )}
         </Box>
         {conversation}
         <Text color="promptBorder" wrap="truncate">{RULE}</Text>

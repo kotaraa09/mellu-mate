@@ -1007,25 +1007,26 @@ if (stopHook && budgetInScript) {
     'warn before a fast tier outlives the Stop hook that runs it');
 }
 
-// --- 12c. the control panel lists every skill a person must call by name ---------
-// Its "Skills you call" section is where a user learns that /mellu:phenomenal or
-// /mellu:deploy exist at all: Claude never starts them. A manual skill left off the list is
-// one nobody finds; a name on it with no skill is a button that fills in a dead command.
+// --- 12c. the control panel's skill list names real skills ----------------------
+// "Available skills" tells a user which skills to ask for by name. A name there with no
+// skill behind it sends them asking for one that does not exist. A companion (one
+// Mellu.mate suggests but does not ship) must be one the skills catalogue describes.
 {
   const panel = readFileSync(join(root, 'hooks', 'panels.tsx'), 'utf8');
-  const block = panel.match(/SKILLS_YOU_CALL[^=]*=\s*\[([\s\S]*?)\n\]/);
+  const block = panel.match(/AVAILABLE_SKILLS[^=]*=\s*\[([\s\S]*?)\n\]/);
   if (!block) {
-    err('hooks/panels.tsx', 'SKILLS_YOU_CALL is gone - update section 12c of scripts/validate.mjs');
+    err('hooks/panels.tsx', 'AVAILABLE_SKILLS is gone - update section 12c of scripts/validate.mjs');
   } else {
-    const listed = new Set([...block[1].matchAll(/name: '([\w-]+)'/g)].map((m) => m[1]));
-    for (const d of skillNames) {
-      const fm = parseFrontmatter(readFileSync(join(skillsDir, d, 'SKILL.md'), 'utf8'), `skills/${d}`);
-      if (String(fm?.['disable-model-invocation']).toLowerCase() === 'true' && !listed.has(d)) {
-        err('hooks/panels.tsx', `skills/${d} can only be called by name, but SKILLS_YOU_CALL does not list it`);
+    const catalogue = readFileSync(join(root, 'reference', 'skills-catalogue.md'), 'utf8');
+    for (const m of block[1].matchAll(/\{ name: '([\w-]+)'([^\n]*)/g)) {
+      const [, name, rest] = m;
+      if (/companion: true/.test(rest)) {
+        if (!catalogue.split('\n').map((l) => l.trimEnd()).some((l) => l === `### ${name}` || l.startsWith(`### ${name} `))) {
+          err('hooks/panels.tsx', `AVAILABLE_SKILLS lists the companion "${name}", but reference/skills-catalogue.md does not describe it`);
+        }
+      } else if (!skillNames.includes(name)) {
+        err('hooks/panels.tsx', `AVAILABLE_SKILLS lists "${name}", but skills/${name} does not exist`);
       }
-    }
-    for (const name of listed) {
-      if (!skillNames.includes(name)) err('hooks/panels.tsx', `SKILLS_YOU_CALL lists "${name}", but skills/${name} does not exist`);
     }
   }
 }
