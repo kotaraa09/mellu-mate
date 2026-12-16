@@ -1007,6 +1007,30 @@ if (stopHook && budgetInScript) {
     'warn before a fast tier outlives the Stop hook that runs it');
 }
 
+// --- 12c. the control panel's skill list names real skills ----------------------
+// "Available skills" tells a user which skills to ask for by name. A name there with no
+// skill behind it sends them asking for one that does not exist. A companion (one
+// Mellu.mate suggests but does not ship) must be one the skills catalogue describes.
+{
+  const panel = readFileSync(join(root, 'hooks', 'panels.tsx'), 'utf8');
+  const block = panel.match(/AVAILABLE_SKILLS[^=]*=\s*\[([\s\S]*?)\n\]/);
+  if (!block) {
+    err('hooks/panels.tsx', 'AVAILABLE_SKILLS is gone - update section 12c of scripts/validate.mjs');
+  } else {
+    const catalogue = readFileSync(join(root, 'reference', 'skills-catalogue.md'), 'utf8');
+    for (const m of block[1].matchAll(/\{ name: '([\w-]+)'([^\n]*)/g)) {
+      const [, name, rest] = m;
+      if (/companion: true/.test(rest)) {
+        if (!catalogue.split('\n').map((l) => l.trimEnd()).some((l) => l === `### ${name}` || l.startsWith(`### ${name} `))) {
+          err('hooks/panels.tsx', `AVAILABLE_SKILLS lists the companion "${name}", but reference/skills-catalogue.md does not describe it`);
+        }
+      } else if (!skillNames.includes(name)) {
+        err('hooks/panels.tsx', `AVAILABLE_SKILLS lists "${name}", but skills/${name} does not exist`);
+      }
+    }
+  }
+}
+
 // --- 13. one security policy, two copies, no drift ---------------------------
 // rules/permissions.json is what kickoff merges into a project. template/.claude/
 // settings.json is what anyone forking the template gets. They are the same policy

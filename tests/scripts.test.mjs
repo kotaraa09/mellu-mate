@@ -5,7 +5,7 @@
 // machinery kept breaking without anyone seeing it.
 import { test, assert, assertMatch, run, repoRoot, projectDir } from './harness.mjs';
 import { readEnv } from '../scripts/env.mjs';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, appendFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -1037,6 +1037,20 @@ test('prompt hook: a Thai bug report gets the language line, an English one does
   assert(!writesNonLatin('Megjavítottam a hibát a pénztárban'), 'accented Latin is still Latin');
 });
 
+// A Thai user's replies drifted into English in a long session (reported 2026-12-16): the
+// opener's language line was hundreds of thousands of tokens back, under English tool output
+// and notes, and a message with no other line got none. A long session gets it every time.
+test('prompt hook: a Thai message in a long session gets the language line on its own', async () => {
+  const { dir, file } = transcript([30_000, 31_000]);
+  // Long: the session's file is past the size the hook reads as a long session.
+  appendFileSync(file, `${JSON.stringify({ type: 'user', message: { content: 'x'.repeat(600_000) } })}\n`);
+  const th = await promptHook(dir, file, 'เปลี่ยนชื่อร้านเป็น Green Corner');
+  assertMatch(th.out, /language of the user's message/, 'a long Thai session must be reminded of the language.');
+  assertMatch(th.out, /เปลี่ยนชื่อร้าน/, 'the reminder quotes the message, so the language is in front of Claude.');
+  const en = await promptHook(dir, file, 'rename the shop to Green Corner');
+  assert(!en.out.trim(), `an English message stays silent, long session or not:\n${en.out}`);
+});
+
 test('prompt hook: cheap mode gets no debug line', async () => {
   const { dir, file } = transcript([30_000, 31_000]);
   const r = await promptHook(dir, file, '/mellu:cheap the checkout breaks');
@@ -1264,6 +1278,24 @@ test('planning gate: only the first option of Ready? opens the build, in any lan
   assert(go.code === 0, go.out);
   assertMatch(go.out, /skills/, 'the go that ends setup must bring back the skill offer.');
   assert((await edit(dir, 'Write', { file_path: join(dir, 'index.html') })).code === 0, 'the first option must open the build.');
+});
+
+// Every round ended with Ready?, and the form holds four questions: a user who did not know
+// whether Claude had more to ask picked "sure", and the build started with questions still
+// open (2026-12-16). Ready? now comes only once nothing is left to ask, and says so.
+test('planning gate: Ready? is asked only once nothing is left, everywhere it is described', async () => {
+  const { HOLD } = await import('../scripts/plan-gate.mjs');
+  const texts = {
+    'the hold': HOLD,
+    kickoff: readFileSync(join(repoRoot, 'skills', 'kickoff', 'SKILL.md'), 'utf8'),
+    'plan-feature': readFileSync(join(repoRoot, 'skills', 'plan-feature', 'SKILL.md'), 'utf8'),
+  };
+  for (const [where, text] of Object.entries(texts)) {
+    assertMatch(text, /nothing\s+(is\s+)?left\s+to\s+ask/i, `${where} must ask Ready? only once nothing is left to ask.`);
+    assertMatch(text, /no\s+Ready\?\s+question|without\s+(the\s+|a\s+)?Ready\?\s+question/i,
+      `${where} must say a round with more to come has no Ready? question.`);
+    assert(!/Every form ends with the ready question/i.test(text), `${where} still ends every form with Ready?.`);
+  }
 });
 
 test('planning gate: a form with no Ready? question changes nothing', async () => {

@@ -671,7 +671,10 @@ async function togglePane($: EngineInterface): Promise<boolean> {
   }
   const at = await $.clock.now()
   await update($, now, () => at)
-  await $.ui.open({ id: PANE, title: tr().pane })
+  // Not awaited, as the control panel's /mellu-panels: the open can wait for a surface to
+  // seat the pane, and awaited it ran past the time Claude Code gives a command, which then
+  // said "no answer came back" (seen in the desktop app, 2026-12-16).
+  void $.ui.open({ id: PANE, title: tr().pane }).catch(() => undefined)
   return true
 }
 

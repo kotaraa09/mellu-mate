@@ -3,8 +3,8 @@
 import { describe, expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
-import { actionLabel, addRecent, applyPlan, applyTaskUpdate, continuesRequest, contextBar, contextParts, isPlanTool, fromTodos, isDevServer, money, requestTitle, sentByPerson, settingsFrom, stepLine, waitingOn } from './panels'
-import { ADVICE_LIMIT, afterStep, afterTurn, freshGuard, holdText, shouldHold } from './clear-reminder'
+import { actionLabel, addRecent, assumeCards, AVAILABLE_SKILLS, applyPlan, applyTaskUpdate, continuesRequest, contextBar, contextParts, isPlanTool, fromTodos, isDevServer, money, requestTitle, sentByPerson, settingsFrom, stepLine, waitingOn } from './panels'
+import { adviceFor, afterStep, afterTurn, freshGuard, holdText, shouldHold } from './clear-reminder'
 import { costumeOf, flowOf, label, side } from './savvy-progress/register'
 import type { Request, Step } from '../types'
 
@@ -234,10 +234,13 @@ describe('the /clear reminder', () => {
   })
 
   test('holds a message once a conversation is long, and never a command', async () => {
-    // A fresh conversation: its first model request is the floor, not the end of its first turn.
+    // A fresh conversation in a 1M window: its first model request is the floor.
     const fresh = afterStep(freshGuard(true, true), 25_000)
-    const g = afterTurn(afterTurn(fresh, 60_000), 25_000 + ADVICE_LIMIT + 1_000)
-    expect(g.floor).toBe(25_000)
+    // 150k is not long in a 1M window: /compact all the time is no help (2026-12-16).
+    const mid = afterTurn(afterTurn(fresh, 60_000, 1_000_000), 150_000, 1_000_000)
+    expect(mid.floor).toBe(25_000)
+    expect(shouldHold(mid, 'add a footer', true)).toBe(false)
+    const g = afterTurn(mid, 410_000, 1_000_000)
     expect(shouldHold(g, 'add a footer', true)).toBe(true)
     expect(shouldHold(g, '/clear', true)).toBe(false)
     expect(shouldHold(g, '', true)).toBe(false)
@@ -248,12 +251,21 @@ describe('the /clear reminder', () => {
     const held = afterTurn({ ...g, heldAt: g.ctx }, g.ctx! + 20_000)
     expect(shouldHold(held, 'add a footer', true)).toBe(false)
     // Shrunk to half (/compact, say) and long again: a new stretch, held once more.
-    const again = afterTurn(afterTurn(held, 40_000), 25_000 + ADVICE_LIMIT + 5_000)
+    const again = afterTurn(afterTurn(held, 40_000), 405_000)
     expect(shouldHold(again, 'add a footer', true)).toBe(true)
   })
 
+  test('the point to clear is 400k, or 70% of a window too small for that', async () => {
+    expect(adviceFor(1_000_000)).toBe(400_000)
+    expect(adviceFor(200_000)).toBe(140_000)
+    expect(adviceFor(null)).toBe(400_000)
+    // A 200k window holds at 145k, where a 1M one would not.
+    const small = afterTurn(afterStep(freshGuard(true, true), 25_000), 145_000, 200_000)
+    expect(shouldHold(small, 'add a footer', true)).toBe(true)
+  })
+
   test('after a reload or a resume the floor is the guess, never the size of the conversation', async () => {
-    const reloaded = afterTurn(freshGuard(), 150_000)
+    const reloaded = afterTurn(freshGuard(), 450_000)
     expect(reloaded.floor).toBe(null)
     expect(shouldHold(reloaded, 'add a footer', true)).toBe(true)
     // A smaller request than the guess lowers it; a larger one never raises it.
@@ -523,24 +535,39 @@ describe('the panels, drawn', () => {
     expect(ran).toEqual(['mellu:autoship pr', 'mellu:skills', 'mellu:autoship pr', 'mellu:skills'])
   })
 
-  test('the control panel shows the level the project has, explains it on request, and offers setup only before it', async ($, on) => {
+  test('the control panel says what each control does, hides the lines on request, and offers setup only before it', async ($, on) => {
     project(on, { '.claude/autoship.json': JSON.stringify({ enabled: true, through: 'push' }) })
+    // Every surface says it: as a card on the terminal and the desktop app, and as a line
+    // under a plain button where a card would show its label alone or the engine is older.
+    for (const [surface, cards] of [['terminal', true], ['desktop', true], ['terminal', false], ['vscode', true]] as const) {
+      assumeCards(cards)
+      const ui = await $.ui.mount({ plugin: 'mellu', surface, ...pane('mellu-controls') })
+      const ship = await ui.find({ key: 'ship' })
+      expect(ship).toBeDefined()
+      expect(await ui.find({ key: 'autoship' })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /^When a task is done/ })).toBeDefined()
+      // The level picked says what it does, and in fine print what it needs: at push, a
+      // ship pushes too.
+      expect(await ui.find({ type: 'Text', text: /commits it and uploads the branch/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: 'Runs the checks, commits the work, then pushes it' })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /Needs a remote/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /Installs only the ones you pick/ })).toBeDefined()
+      expect(await ui.find({ key: 'setup' })).toBeDefined()
+      expect(await ui.find({ key: 'create-repo' })).toBeUndefined()
+      await ui.unmount()
+    }
+    assumeCards(null)
+    const full = await $.ui.mount({ plugin: 'mellu', surface: 'terminal', ...pane('mellu-controls') })
+    await full.press({ key: 'descriptions' })
+    await full.unmount()
+    // Hidden: the buttons and settings stay, the lines go.
     const short = await $.ui.mount({ plugin: 'mellu', surface: 'terminal', ...pane('mellu-controls') })
-    expect(await short.find({ type: 'Text', text: /^When a task is done/ })).toBeDefined()
-    // Short by default: the buttons and settings, and no notes.
-    expect(await short.find({ type: 'Text', text: /does this much by itself/ })).toBeUndefined()
-    expect(await short.find({ type: 'Text', text: /Changes nothing/ })).toBeUndefined()
-    await short.press({ key: 'controls-help' })
+    expect(await short.find({ key: 'ship' })).toBeDefined()
+    expect(await short.find({ key: 'autoship' })).toBeDefined()
+    expect(await short.find({ type: 'Text', text: /commits it and uploads the branch/ })).toBeUndefined()
+    expect(await short.find({ type: 'Text', text: /Needs a remote/ })).toBeUndefined()
+    expect(await short.find({ type: 'Text', text: /Installs only the ones you pick/ })).toBeUndefined()
     await short.unmount()
-    const ui = await $.ui.mount({ plugin: 'mellu', surface: 'terminal', ...pane('mellu-controls') })
-    expect(await ui.find({ key: 'autoship' })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /does this much by itself/ })).toBeDefined()
-    // Each button says what it does beside it: at Save and upload, saving uploads too.
-    expect(await ui.find({ type: 'Text', text: 'Runs the checks, saves, then uploads it' })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /Changes nothing/ })).toBeDefined()
-    expect(await ui.find({ key: 'setup' })).toBeDefined()
-    expect(await ui.find({ key: 'create-repo' })).toBeUndefined()
-    await ui.unmount()
   })
 
   // A user pressed a button, saw nothing happen, and pressed it again: the panel must answer
@@ -554,7 +581,7 @@ describe('the panels, drawn', () => {
     await ui.press({ key: 'continue' })
     await ui.press({ key: 'continue' })
     expect(sent).toEqual(['keep going'])
-    expect(await ui.find({ type: 'Text', text: /Sent: Build next step/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /Sent: Next task/ })).toBeDefined()
     await ui.unmount()
   })
 
@@ -609,6 +636,38 @@ describe('the panels, drawn', () => {
     expect(contextBar(null, 4)).toBe('░░░░')
   })
 
+  test('the red line marks where the /clear reminder starts', async ($, on) => {
+    project(on, { 'docs/STATE.md': '# State\n' })
+    breakdown = { rawMaxTokens: 200_000, categories: [
+      { name: 'Messages', tokens: 40_000, color: 'permission', isDeferred: false, kind: 'used' },
+      { name: 'Free space', tokens: 160_000, color: 'subtle', isDeferred: false, kind: 'free' },
+    ] }
+    // 70% of a 200k window, too small for 400k: drawn over the bar, on every surface.
+    for (const surface of SURFACES) {
+      const ui = await $.ui.mount({ plugin: 'mellu', surface, ...pane('mellu-controls') })
+      expect(await ui.find({ key: 'bar-mark' })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /\/compact or \/clear past 140k/ })).toBeDefined()
+      await ui.unmount()
+    }
+  })
+
+  test('the skills list is one row until opened, then names each skill and what it does', async ($, on) => {
+    project(on, { 'docs/STATE.md': '# State\n' })
+    const ui = await $.ui.mount({ plugin: 'mellu', surface: 'terminal', ...pane('mellu-controls') })
+    expect(await ui.find({ type: 'Text', text: 'Phenomenal' })).toBeUndefined()
+    await ui.press({ key: 'skills-list' })
+    await ui.unmount()
+    const open = await $.ui.mount({ plugin: 'mellu', surface: 'terminal', ...pane('mellu-controls') })
+    for (const k of AVAILABLE_SKILLS.filter((k) => !k.companion)) {
+      expect(await open.find({ key: `skill-${k.name}` })).toBeDefined()
+    }
+    expect(await open.find({ type: 'Text', text: /award-winning/ })).toBeDefined()
+    expect(await open.find({ type: 'Text', text: /Use the humanizer skill/ })).toBeDefined()
+    // Not installed here, so not offered.
+    expect(await open.find({ key: 'skill-impeccable' })).toBeUndefined()
+    await open.unmount()
+  })
+
   test('with no git, the level is a Create repo button that asks Claude to start one', async ($, on) => {
     project(on, { 'docs/STATE.md': '# State\n' }, { git: false })
     const sent: string[] = []
@@ -616,7 +675,7 @@ describe('the panels, drawn', () => {
     for (const surface of SURFACES) {
       const ui = await $.ui.mount({ plugin: 'mellu', surface, ...pane('mellu-controls') })
       expect(await ui.find({ key: 'autoship' })).toBeUndefined()
-      expect(await ui.find({ type: 'Text', text: /Saved versions are not set up yet/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /No git repository yet/ })).toBeDefined()
       await ui.press({ key: 'create-repo' })
       await ui.unmount()
     }

@@ -645,6 +645,14 @@ test('robustness: the validator runs from a directory that is not the repo', asy
 // The case that ends the loop. Every numbered check in validate.mjs must have at least one
 // mutation test proving it fires. Adding check 16 with no test fails here, and so does
 // deleting the last test for check 8.
+breaks('the control panel naming a skill that does not exist', '12c',
+  (d) => editText(d, 'hooks/panels.tsx', (t) => t.replace("{ name: 'humanizer',", "{ name: 'humaniser',")),
+  /AVAILABLE_SKILLS lists "humaniser", but skills\/humaniser does not exist/);
+
+breaks('a companion skill the catalogue does not describe', '12c',
+  (d) => editText(d, 'reference/skills-catalogue.md', (t) => t.replace(/^### impeccable\b/m, '### impeccable-gone')),
+  /AVAILABLE_SKILLS lists the companion "impeccable", but reference\/skills-catalogue.md does not describe it/);
+
 test('coverage: every check in validate.mjs has a mutation test', () => {
   const source = readFileSync(join(repoRoot, 'scripts', 'validate.mjs'), 'utf8');
   const ids = [...source.matchAll(/^\/\/ --- (\d+[a-z]?)\. (.+?) -*$/gm)].map((m) => [m[1], m[2].trim()]);

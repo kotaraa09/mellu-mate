@@ -69,12 +69,15 @@ you want." More than four lines go in two questions. Skip this question for a re
 already lists what it must do. A line the user does not tick goes under **Not doing**; a line
 they add through "Other" is agreed like the rest.
 
-**Every form ends with the ready question**, header exactly `Ready?` in English: is the plan
-clear enough to start building? First option "yes, start", second "not yet, I have more to
-say", in the user's language. Only the user ends the questions, with that first option. On any
-other answer Mellu.mate holds every change outside `docs/` and `.claude/`; take what they said
-and show a new form with what is still open. If the form cannot be shown, ask in chat and end
-with the same question in words.
+**Ask in rounds of up to four questions, and the ready question only once nothing is left to
+ask.** While you still have questions, use every slot for them: no Ready? question in that
+round, and the next round follows. The ready question, header exactly `Ready?` in English,
+says you have nothing more to ask, sums the plan up in one line, and asks whether to start
+building. First option "yes, start", second "not yet, I have more to say", in the user's
+language. Only the user ends the questions, with that first option, or by typing "start
+building". On any other answer Mellu.mate holds every change outside `docs/` and `.claude/`;
+take what they said and ask about what it opened. If the form cannot be shown, ask in chat and,
+once nothing is left, end with the same question in words.
 
 **A detailed request** already answers most of that. Ask at most two questions, and only where
 two readings lead to materially different builds. Pick sensible defaults for everything else and
