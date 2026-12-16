@@ -7,6 +7,9 @@
   },
   "homepage": "https://github.com/kotaraa09/mellu-mate",
   "license": "MIT",
+  "engines": {
+    "claude-code": ">=2.1.312"
+  },
   "keywords": [
     "workflow",
     "guardrails",

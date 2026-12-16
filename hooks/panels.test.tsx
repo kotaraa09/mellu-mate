@@ -3,7 +3,7 @@
 import { describe, expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
-import { actionLabel, addRecent, applyPlan, applyTaskUpdate, continuesRequest, contextBar, contextParts, isPlanTool, fromTodos, isDevServer, money, requestTitle, settingsFrom, stepLine, waitingOn } from './panels'
+import { actionLabel, addRecent, applyPlan, applyTaskUpdate, continuesRequest, contextBar, contextParts, isPlanTool, fromTodos, isDevServer, money, requestTitle, sentByPerson, settingsFrom, stepLine, waitingOn } from './panels'
 import { ADVICE_LIMIT, afterStep, afterTurn, freshGuard, holdText, shouldHold } from './clear-reminder'
 import { costumeOf, flowOf, label, side } from './savvy-progress/register'
 import type { Request, Step } from '../types'
@@ -214,6 +214,22 @@ describe('the uniforms of the helpers', () => {
 })
 
 describe('the /clear reminder', () => {
+  test('takes Claude Code\'s word for who sent a message, where it gives one', async () => {
+    // Claude Code 2.1.333 and later.
+    expect(sentByPerson({ kind: 'composer' }, { isByPerson: true })).toBe(true)
+    expect(sentByPerson({ kind: 'scheduled-trigger' }, { isByPerson: false })).toBe(false)
+    // A person, in a way the old list did not know (the desktop app, say).
+    expect(sentByPerson({ kind: 'unclassified' }, { isByPerson: true })).toBe(true)
+    // A plugin's button pressed by a person: theirs, but not held.
+    expect(sentByPerson({ kind: 'plugin' }, { isByPerson: true })).toBe(false)
+    // Older versions: only the prompt box and Remote Control are a person's.
+    expect(sentByPerson({ kind: 'composer' }, undefined)).toBe(true)
+    expect(sentByPerson({ kind: 'bridge' }, {})).toBe(true)
+    expect(sentByPerson({ kind: 'task-notification' }, undefined)).toBe(false)
+    expect(sentByPerson({ kind: 'plugin' }, undefined)).toBe(false)
+    expect(sentByPerson(undefined, undefined)).toBe(true)
+  })
+
   test('holds a message once a conversation is long, and never a command', async () => {
     // A fresh conversation: its first model request is the floor, not the end of its first turn.
     const fresh = afterStep(freshGuard(true, true), 25_000)

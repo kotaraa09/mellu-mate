@@ -529,6 +529,21 @@ const recordTool = async ($: any, input: any, result: any) => {
 export const continuesRequest = (origin: { kind?: string } | undefined, text: string): boolean =>
   origin?.kind === 'task-notification' || /^\s*<task-notification>/.test(text)
 
+type PromptFrom = { kind?: string; isByPerson?: boolean } | undefined
+
+// Whether a person sent this message themselves, so it can be held and sent again: not a
+// helper's report or a scheduled prompt. Claude Code 2.1.333 and later say so in
+// `next.origin.isByPerson`. A prompt that a plugin sends when someone presses its button
+// counts as theirs there too, but it is not held: the "Make the list" button ignores a second
+// press for a minute, so holding it would swallow the press. Older versions only name where
+// the message came from, and only the prompt box and Remote Control are a person's.
+// A test's submission carries no origin.
+export const sentByPerson = (origin: PromptFrom, call: PromptFrom): boolean => {
+  const byPerson = call?.isByPerson ?? origin?.isByPerson
+  if (typeof byPerson === 'boolean') return byPerson && origin?.kind !== 'plugin'
+  return !origin || origin.kind === 'composer' || origin.kind === 'bridge'
+}
+
 // The request runs again, under the title the user gave it. With none, it gets a plain one.
 const resumeRequest = async ($: any) => {
   if (!(await read($, request))) return startRequest($, 'Background work')
@@ -607,8 +622,8 @@ export const register: Register = (on) => {
     cancelDraft()
     const text = typeof e.text === 'string' ? e.text : ''
     // Only a person's own message is held: a helper's report or a scheduled prompt cannot be
-    // sent again. A test's submission carries no origin.
-    const fromPerson = !e.origin || e.origin.kind === 'composer' || e.origin.kind === 'bridge'
+    // sent again.
+    const fromPerson = sentByPerson(e.origin, (next as any).origin)
     const history = clearHistory(text, fromPerson)
     if (history !== null) {
       const { plan, cheap } = await planAndCheap($)
