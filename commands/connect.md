@@ -21,12 +21,13 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/connect.mjs --list
 
 Four groups come back, and the difference matters:
 
-- **no key needed** — goes into `.mcp.json`, committed, shared with anyone who clones
+- **no key needed** — goes into `.mcp.json`, committed, shared with anyone who clones. Each has
+  a `CONNECT_<NAME>=` line in the form; it is added only when the user writes `yes` there.
 - **needs a key** — goes into `~/.claude.json`, outside the repo, private to this user
 - **browser sign-in only** — Figma, Notion, Linear, Slack and friends. **No script can set
   these up.** They need the interactive `/mcp` flow. Say that plainly instead of trying.
   Where the list prints an add command under a name (Higgsfield does), give the user that
-  exact command, then `/mcp` to sign in. For Higgsfield, say in the same line that every
+  exact command, then `/mcp` to sign in, and only for a service they say they use. For Higgsfield, say in the same line that every
   generation spends credits on their account. Do not run the command for them.
 - **key only, nothing wired** — Jev. The form holds the key for the project's own code to
   read. No MCP server is added, because no official one exists. If the user asks you to
@@ -48,17 +49,18 @@ This step is not optional and it comes first. Everything below asks the user to 
 credentials into a file in their repo; doing that in a repo that would commit the file is
 how keys reach GitHub. If the project has no `.gitignore` at all, create one.
 
-Append the connector block if it is not already there. **You cannot read `.env.example`** — the
-deny rule covers `.env.*`, which includes the example. So test for the block with `grep`
-rather than opening the file, and never append twice:
+Then add the connector form. **You cannot read `.env.example`** — the deny rule covers
+`.env.*`, which includes the example — so let the script do it. It adds the block when there is
+none, and to an older block only the lines it lacks:
 
 ```bash
-grep -q 'Mellu.mate connectors' .env.example 2>/dev/null || node ${CLAUDE_PLUGIN_ROOT}/scripts/connect.mjs --form >> .env.example
+node ${CLAUDE_PLUGIN_ROOT}/scripts/connect.mjs --write-form
 ```
 
-Then tell them: copy `.env.example` to `.env`, fill in **only** what they already have, and
-leave the rest blank. A blank line is a connector that stays switched off — there is nothing
-to uninstall later.
+Then tell them: copy `.env.example` to `.env` (or, if `.env` exists, copy the new lines into
+it), fill in a key **only** for what they already have, write `yes` after the `CONNECT_` line
+of each no-key connector they want, and leave the rest blank. Nothing is added that they did
+not fill in, and a blank line is a connector that stays switched off.
 
 **You cannot check their work.** `.env` — and every `.env.*`, the example included — is in
 `permissions.deny` for both read and edit, so you cannot open it. That is deliberate: the script reads the file itself and reports only
@@ -85,7 +87,8 @@ say so rather than guessing at a cause.
 node ${CLAUDE_PLUGIN_ROOT}/scripts/connect.mjs --apply --dry-run
 ```
 
-Show that output, get a yes, then run it without `--dry-run`. Adding a server changes what
+Show that output, get a yes, then run it without `--dry-run`. It adds only what the user filled
+in; never add a connector they left blank, and never run `claude mcp add` for one yourself. Adding a server changes what
 runs on their machine, so it gets a confirmation like any other install.
 
 ## 5. Explain the approval gate rather than removing it

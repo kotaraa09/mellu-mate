@@ -112,6 +112,44 @@ test('connect: a key for a removed connector is named with the way to take it ou
   assert(!/postgres/.test(quiet.out), `with no DATABASE_URL there is nothing to say:\n${quiet.out}`);
 });
 
+// --- only what the form asks for is added --------------------------------------
+// Until 1.8.0 --apply added every connector with no key at once, so filling in one key also
+// brought Playwright, inspo and graft into the project, with their tools in every turn.
+test('connect: --apply adds only the connectors filled in .env', async () => {
+  const dir = projectDir();
+  const would = async () => (await run(script('connect.mjs'), { cwd: dir, args: ['--apply', '--dry-run'] })).out;
+  writeFileSync(join(dir, '.env'), '');
+  let out = await would();
+  assert(!/would add/.test(out), `a blank form must add nothing:\n${out}`);
+  writeFileSync(join(dir, '.env'), 'CONNECT_PLAYWRIGHT=yes\nCONNECT_INSPO=no\nCONNECT_GRAFT=\nCONTEXT7_API_KEY=abc\n');
+  out = await would();
+  assertMatch(out, /would add playwright/, 'yes after CONNECT_PLAYWRIGHT= asks for it.');
+  assertMatch(out, /would add context7/, 'a filled key asks for its connector.');
+  assert(!/would add (inspo|graft|github)/.test(out), `"no", a blank switch and a blank key ask for nothing:\n${out}`);
+  const status = (await run(script('connect.mjs'), { cwd: dir, args: ['--status'] })).out;
+  assertMatch(status, /graft\s+off \(write yes after CONNECT_GRAFT=/, '--status says how to switch one on.');
+});
+
+// Claude cannot read .env.example, so the script adds the form, or the lines an older form
+// lacks, and adds nothing twice.
+test('connect: --write-form adds the lines an older form lacks, once', async () => {
+  const dir = projectDir();
+  const path = join(dir, '.env.example');
+  writeFileSync(path, 'PORT=3000\n\n# --- Mellu.mate connectors ---\nCONTEXT7_API_KEY=\n');
+  const first = await run(script('connect.mjs'), { cwd: dir, args: ['--write-form'] });
+  assert(first.code === 0, first.out);
+  const text = readFileSync(path, 'utf8');
+  assertMatch(text, /^CONNECT_PLAYWRIGHT=$/m, 'the switch lines are added to an older form.');
+  assert(text.match(/^CONTEXT7_API_KEY=/gm).length === 1, 'a line the form has is not added again.');
+  assert(text.startsWith('PORT=3000\n'), 'what was in the file stays.');
+  await run(script('connect.mjs'), { cwd: dir, args: ['--write-form'] });
+  assert(readFileSync(path, 'utf8') === text, 'a second run changes nothing.');
+  const fresh = projectDir();
+  await run(script('connect.mjs'), { cwd: fresh, args: ['--write-form'] });
+  assertMatch(readFileSync(join(fresh, '.env.example'), 'utf8'), /--- Mellu\.mate connectors[\s\S]*CONNECT_GRAFT=/,
+    'with no .env.example, the whole form is written.');
+});
+
 // --- a connector's one-time local step is actually shown ----------------------
 // graft is wired as an MCP server, but its tools return nothing until its `build` has
 // run once in the project. That step lives in the catalog as `note`. A note nobody prints
@@ -120,7 +158,10 @@ test('connect: a key for a removed connector is named with the way to take it ou
 // place it is wired say the step out loud.
 for (const args of [['--list'], ['--apply', '--dry-run']]) {
   test(`connect: ${args.join(' ')} prints the one-time step a connector needs`, async () => {
-    const r = await run(script('connect.mjs'), { cwd: repoRoot, args });
+    // Switched on in .env: --apply adds nothing the form does not ask for.
+    const dir = projectDir();
+    writeFileSync(join(dir, '.env'), 'CONNECT_GRAFT=yes\nCONNECT_INSPO=yes\n');
+    const r = await run(script('connect.mjs'), { cwd: args[0] === '--list' ? repoRoot : dir, args });
     assert(r.code === 0, `connect.mjs ${args.join(' ')} exited ${r.code}:
 ${r.out}`);
     assertMatch(r.stdout, /trail-code@[\d.]+ build/,

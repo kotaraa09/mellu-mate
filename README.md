@@ -206,7 +206,7 @@ So far only Replicate images were tested end to end. `node scripts/gen/generate.
 
 <br>
 
-`/mellu:connect` adds MCP servers from a form in `.env`. Three need no key: **playwright** (a real browser), **inspo** (design examples from real sites) and **graft** (a map of your own code). Keys stay in `.env`, which Claude cannot read, and never appear in a command line. Nothing is connected by default, because each server adds its tool list to every turn.
+`/mellu:connect` adds MCP servers from a form in `.env`. Three need no key: **playwright** (a real browser), **inspo** (design examples from real sites) and **graft** (a map of your own code). Only what you fill in is added: a key, or `yes` after a no-key server's `CONNECT_` line. Keys stay in `.env`, which Claude cannot read, and never appear in a command line. Nothing is connected by default, because each server adds its tool list to every turn.
 
 </details>
 
