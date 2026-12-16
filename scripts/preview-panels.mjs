@@ -128,14 +128,19 @@ const copyPlugin = (plugin, to) => cpSync(join(root, 'plugins', plugin), join(ta
 copyPlugin('blast-radius', 'blast-radius');
 const TREE = 'filetree-preview';
 copyPlugin('filetree', TREE);
+const storeSwap = [/plugin: 'filetree'/g, `plugin: '${TREE}'`];
 const treeSwaps = {
   'hooks/register.tsx': [
-    [/plugin: 'filetree'/g, `plugin: '${TREE}'`],
+    storeSwap,
     [/const PANE = 'filetree'/g, `const PANE = '${TREE}'`],
-    [/const TITLE = '▤'/g, "const TITLE = '▤ P'"],
     [/name: 'filetree'/g, `name: '${TREE}'`],
     [/command: 'filetree'/g, `command: '${TREE}'`],
   ],
+  'hooks/consts.ts': [[/const PANE = 'filetree'/g, `const PANE = '${TREE}'`]],
+  'hooks/store.ts': [storeSwap],
+  'hooks/root.ts': [storeSwap],
+  'hooks/jump.ts': [storeSwap],
+  'hooks/util.ts': [[/title: `Files: /g, 'title: `Preview files: ']],
   'types/index.d.ts': [[/^(\s*)filetree: \{/m, `$1'${TREE}': {`]],
   '.claude-plugin/plugin.json': [[/"name": "filetree"/, `"name": "${TREE}"`]],
 };

@@ -35,8 +35,14 @@ export type FileTree = {
   cursor: string
   selected: string
   query: string
+  searchCase: boolean
+  searchRegex: boolean
+  searchContent: boolean
+  searchScope: string
+  sortCol: '' | 'name' | 'git' | 'metric'
+  sortDir: 'desc' | 'asc'
   showHidden: boolean
-  showSize: boolean
+  column: 'date' | 'size' | 'loc' | 'files'
   dirSizes: Record<string, number>
   git: Record<string, string>
   diff: Record<string, [number, number]>
@@ -51,6 +57,9 @@ export type FileTree = {
   flashOn: boolean
   flashTones: Record<string, string>
   scroll: number | null
+  preview: string
+  previewTop: number
+  split: boolean
 }
 
 export type Theme = {
@@ -62,25 +71,23 @@ export type Theme = {
   bg: string
 }
 
-// One file's changes since the last save to git, shown under the tree.
-export type Changes = {
-  path: string
-  // The hunks to draw, or '' when there is nothing to draw and `note` says why.
-  diff: string
-  added: number
-  removed: number
-  note: string
-  // The hunk the view starts at; the arrows step through them.
-  hunk: number
+export type RootMode = 'cwd' | 'pinned' | 'hand'
+
+export type RootState = {
+  root: string
+  mode: RootMode
+  pin: string
+  warned: string
 }
 
 declare module 'claude-code' {
   interface PluginState {
     filetree: {
       tree: FileTree
+      root: RootState
       theme: Theme
       activity: Activity[]
-      changes: Changes | null
+      visits: Record<string, { n: number; at: number }>
     }
   }
 }
