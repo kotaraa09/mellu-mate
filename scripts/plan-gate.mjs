@@ -2,6 +2,7 @@
 // The planning gate: no building until the user says "start building".
 //
 //   node plan-gate.mjs --answer   PostToolUse hook on AskUserQuestion: opens or closes it
+//   node plan-gate.mjs --skill    PostToolUse hook on Skill: a planning skill opens it
 //   node plan-gate.mjs --edit     PreToolUse hook on edits and shell commands: holds a build
 //
 // A user testing 1.1.2 in a new folder answered setup's questions for three replies and more.
@@ -16,7 +17,14 @@
 // Until 1.8.0 every round ended with Ready?, and the form holds four questions: a user who
 // could not tell whether Claude had more to ask picked "sure", and the build started with
 // questions still open (2026-12-16). A round with more to come now has no Ready? question,
-// and the user can still type "start building" to stop early. A new folder opens it at
+// and the user can still type "start building" to stop early.
+//
+// With no Ready? in the early rounds, a "not yet" no longer opened the gate while they went
+// on, and a feature planned in an existing project had nothing holding the build. So the gate
+// opens when a planning skill starts: Claude loading plan-feature or kickoff, or the user
+// typing one (prompt-check.mjs). A gate a feature plan opened belongs to that session: a
+// "not yet" left behind once held the next day's quick fix. A new project's setup gate is
+// the folder's, and outlives a /clear or a resume. A new folder opens it at
 // the start of the session. While it is open, writes outside the planning notes and
 // commands that create or install a project are held, with a reason that says to ask.
 //
@@ -56,13 +64,25 @@ const memo = (root, now) => {
 const write = (root, m) => {
   try { writeFileSync(memoPath(root), JSON.stringify(m)); } catch { /* fails open */ }
 };
-export const isOpen = (root, now = Date.now()) => memo(root, now)?.open === true;
 export const isSetup = (root, now = Date.now()) => Boolean(memo(root, now)?.setup);
+// Open for this session: a setup gate holds in any, a feature plan's only in the session
+// that opened it, and one opened with no session named holds in any.
+export const isOpen = (root, now = Date.now(), session = null) => {
+  const m = memo(root, now);
+  if (m?.open !== true) return false;
+  return Boolean(m.setup) || !m.session || !session || m.session === session;
+};
 // `setup`: opened for a new project, so the go is also the end of setup's questions.
 // A later "not yet" keeps the flag of the gate it reopens.
-export function open(root, { now = Date.now(), setup = false } = {}) {
-  write(root, { open: true, at: now, setup: setup || isSetup(root, now) });
+export function open(root, { now = Date.now(), setup = false, session = null } = {}) {
+  const wasSetup = isSetup(root, now);
+  write(root, { open: true, at: now, setup: setup || wasSetup, session: setup || wasSetup ? null : session });
 }
+// The skills that plan with the user: loading one opens the gate.
+const PLANNING_SKILLS = /(?:^|:)(plan-feature|kickoff)$/;
+export const isPlanningSkill = (name) => PLANNING_SKILLS.test(String(name ?? '').trim());
+// Typed by the user: "/mellu:plan-feature ..." never passes through the Skill tool.
+export const typesPlanningSkill = (text) => /^\s*\/(?:mellu:)?(plan-feature|kickoff)\b/.test(String(text ?? ''));
 // Only where the user has not answered yet. A session started again in a folder that still
 // has no code - a resume, or a /clear - must not take back the go they gave.
 export function openForNewProject(root, now = Date.now()) {
@@ -178,8 +198,9 @@ if (process.argv[1]?.endsWith('plan-gate.mjs')) {
   const root = process.env.CLAUDE_PROJECT_DIR || payload.cwd || process.cwd();
   if (process.argv.includes('--answer')) {
     const a = readyAnswer(payload);
-    if (a === 'wait') open(root);
-    if (a === 'unread' && isOpen(root)) context(UNREAD);
+    const session = payload.session_id ?? null;
+    if (a === 'wait') open(root, { session });
+    if (a === 'unread' && isOpen(root, Date.now(), session)) context(UNREAD);
     if (a === 'start') {
       const setup = isSetup(root);
       close(root);
@@ -188,9 +209,16 @@ if (process.argv[1]?.endsWith('plan-gate.mjs')) {
     }
     process.exit(0);
   }
+  if (process.argv.includes('--skill')) {
+    const name = payload.tool_input?.skill ?? payload.tool_input?.name;
+    if (isPlanningSkill(name) && !isOpen(root, Date.now(), payload.session_id ?? null)) {
+      open(root, { session: payload.session_id ?? null });
+    }
+    process.exit(0);
+  }
   if (process.argv.includes('--edit')) {
     // A helper agent works for the main conversation, so it is held the same way.
-    if (!isOpen(root)) process.exit(0);
+    if (!isOpen(root, Date.now(), payload.session_id ?? null)) process.exit(0);
     const input = payload.tool_input ?? {};
     const shell = payload.tool_name === 'Bash' || payload.tool_name === 'PowerShell';
     let held = false;

@@ -235,7 +235,7 @@ async function readText($: any, root: string, rel: string): Promise<string | nul
   try { return String(await $.fs.read(`${root}/${rel}`)) } catch { return null }
 }
 
-export type Settings = { autoship: string; cheap: boolean; plain: boolean; setUp: boolean; git: boolean }
+export type Settings = { autoship: string; cheap: boolean; cheapSince: string | null; plain: boolean; setUp: boolean; git: boolean }
 
 // `git` unknown counts as present: a wrong "Create repo" offer is worse than a missing one.
 export function settingsFrom(files: { autoship: string | null; cheap: string | null; local: string | null; state: string | null; git?: boolean }): Settings {
@@ -248,7 +248,9 @@ export function settingsFrom(files: { autoship: string | null; cheap: string | n
   } catch { /* a broken file arms nothing; the command reports it */ }
   let plain = false
   try { plain = JSON.parse(files.local ?? 'null')?.outputStyle === 'mellu:plain' } catch { /* not plain */ }
-  return { autoship, cheap: files.cheap !== null, plain, setUp: files.state !== null && !files.state.includes('easyclaude:not-kicked-off'), git: files.git ?? true }
+  // /mellu:cheap-session writes the day it was turned on into its file.
+  const cheapSince = files.cheap?.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? null
+  return { autoship, cheap: files.cheap !== null, cheapSince, plain, setUp: files.state !== null && !files.state.includes('easyclaude:not-kicked-off'), git: files.git ?? true }
 }
 
 // The project folder and each folder above it, nearest first.
@@ -356,7 +358,9 @@ const LEVEL_NEEDS: Record<string, string> = {
 }
 const NO_GIT_NOTE = 'No git repository yet, so nothing can be committed or undone'
 const NO_GIT_NEEDS = 'git init starts one in this folder. Nothing is uploaded'
-const CHEAP_NOTE = 'Fewer tokens for this session: shorter replies and fewer checks'
+// Not "for this session": /mellu:cheap-session's file is read by every session until /mellu:full
+// clears it, and a user who forgot it was on got told to /clear in each one (2026-12-16).
+const CHEAP_NOTE = 'Fewer tokens: shorter replies and fewer checks. Stays on in every session until you turn it off'
 const PLAIN_NOTE = 'Replies without code terms or file paths'
 const SAVE_NOTE = (autoship: string, git: boolean): string =>
   !git ? 'Needs a git repository first: git init, under Settings'
@@ -413,9 +417,11 @@ const companionInstalled = ($: any, name: string): Promise<boolean> => {
   }
   return known
 }
-const CREATE_REPO = 'This folder has no git repository yet. Start one here with git init, add a .gitignore ' +
-  'that keeps out .env and installed packages if there is none, and tell me in one plain line what you did. ' +
-  'Do not commit anything.'
+// Worded so prompt-check.mjs reads no request into it: "add a .gitignore" read as a feature
+// request. tests/scripts.test.mjs runs every button's message through it.
+const CREATE_REPO = 'This folder has no git repository yet. Start one here with git init, and if there is ' +
+  'no .gitignore, write one that keeps out .env and installed packages. Then tell me in one plain line ' +
+  'what you did. Do not commit anything.'
 
 // --- what a button does ---------------------------------------------------------------
 // Each one runs what the user would otherwise type, so it costs the same as typing it.
@@ -1009,7 +1015,8 @@ export const register: Register = (on) => {
           {row('autoship-row', AUTOSHIP_NAME, !s.git ? NO_GIT_NOTE : brief ? null : LEVEL_NOTES[s.autoship] ?? null, level,
             !s.git ? NO_GIT_NEEDS : LEVEL_NEEDS[s.autoship])}
           {row('cheap-row', 'Cheap mode', brief ? null : CHEAP_NOTE, toggle(s.cheap, 'cheap-on', 'cheap-off',
-            command('cheap-on', 'Cheap mode on', 'mellu:cheap-session'), command('cheap-off', 'Cheap mode off', 'mellu:full')))}
+            command('cheap-on', 'Cheap mode on', 'mellu:cheap-session'), command('cheap-off', 'Cheap mode off', 'mellu:full')),
+            s.cheap && s.cheapSince ? `On since ${s.cheapSince}` : null)}
           {row('plain-row', 'Plain answers', brief ? null : PLAIN_NOTE, toggle(s.plain, 'plain', 'plain',
             command('plain', 'Plain answers on', 'mellu:plain', 'on'), command('plain', 'Plain answers off', 'mellu:plain', 'off')))}
         </Box>

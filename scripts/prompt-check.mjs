@@ -25,7 +25,7 @@ import { markLater } from './later-memo.mjs';
 import { languageReminder, writesNonLatin, withLanguage } from './language.mjs';
 import { cheapArmed } from './personal.mjs';
 import { locations } from './locations.mjs';
-import { isGo, isOpen as planningOpen, isSetup, close as closePlanning, SETUP_GO } from './plan-gate.mjs';
+import { isGo, isOpen as planningOpen, isSetup, close as closePlanning, open as openPlanning, typesPlanningSkill, SETUP_GO } from './plan-gate.mjs';
 
 // History, in tokens, beyond what the session's first request carried. That first request
 // is Claude Code's own prompt, tools and project files - a floor no /clear removes - so it
@@ -59,7 +59,11 @@ export function historyTokens(transcriptPath) {
 // words - "fails", "finish the rest" - told Claude that the user had reported a bug and
 // asked for several tasks. The user had written neither. Every matcher below reads only
 // what is left.
-const WRAPPED = /<(system-reminder|task-notification|agent-message)\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
+// The desktop app wraps its own requests the same way, under names of its own:
+// <create-pr-command>, <ci-monitor-event>, <side-sessions-event>. Read as the user's words,
+// "Create a pull request" was taken for a feature request (2026-12-16), so any tag ending in
+// -command or -event goes too. <command-name>, a slash command the user typed, stays.
+const WRAPPED = /<(system-reminder|task-notification|agent-message|local-command-[a-z]+|[a-z][a-z-]*-(?:command|event))\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
 export const userWords = (prompt) => String(prompt ?? '').replace(WRAPPED, ' ').trim();
 
 // A bug report in plain words. The outcome benchmark (scripts/bench.mjs) found that with
@@ -90,9 +94,11 @@ const ASKS_FOR_ERROR = new RegExp([
   /(?:^|[.!?\n])\s*(?:(?:also|and|then|please|let's|can you|could you|would you|i want you to|i'd like you to)\s+)*(?:add|show|display|create|write|handle|return|throw|raise|log)\s+(?:(?:a|an|the|some|any|more|better|clear|clearer|friendly|helpful|proper|nice|nicer|custom|inline|validation)\s+){0,3}errors?(?![a-z])[^.!?\n]*/.source,
   /^\s*(?:ช่วย|รบกวน)?\s*(?:เพิ่ม|ใส่|ให้แสดง|ทำให้แสดง)[^.!?\n]*?(?:errors?|ผิดพลาด)[^.!?\n]*/.source,
 ].join('|'), 'gi');
+// Said not to be a bug: "I wouldn't call it bug" got the debug line (2026-12-16).
+const NOT_A_BUG = /(?<![a-z])(?:not|isn'?t|is not|wouldn'?t call (?:it|this|that)|would not call (?:it|this|that)|no)\s+(?:a\s+|an\s+|really\s+a\s+)?bugs?(?![a-z])|ไม่ใช่บั๊ก|ไม่ได้เป็นบั๊ก/gi;
 export const looksLikeBug = (prompt) => {
   const words = userWords(prompt);
-  return !/^\s*\//.test(words) && BUG_REPORT.test(words.replace(ASKS_FOR_ERROR, ' '));
+  return !/^\s*\//.test(words) && BUG_REPORT.test(words.replace(NOT_A_BUG, ' ').replace(ASKS_FOR_ERROR, ' '));
 };
 // "Run it once before the fix" is Superpowers' red step: a test written after the fix can
 // pass with or without it, and then it protects nothing.
@@ -107,7 +113,9 @@ const BUG_NUDGE = 'Mellu.mate: this reads like a bug report. Use the debug skill
 // is that question, from Feature Dev's clarifying phase, sent with the message: a rule in
 // a skill did not change behaviour in earlier tests, and a line here did.
 const FEATURE = new RegExp([
-  /(?<![a-z])(add|adding|build|create|implement|support|allow|enable|let (me|users?|shoppers?|customers?|people|visitors?)|i (want|need|would like|'d like)|we need|can you make|could you make)(?![a-z])/.source,
+  // "I want you to read..." or "I want to undo..." asks for work, not a feature: the verb
+  // after it decides, and the words above catch the ones that build (2026-12-16).
+  /(?<![a-z])(add|adding|build|create|implement|support|allow|enable|let (me|users?|shoppers?|customers?|people|visitors?)|i (want|need|would like|'d like)(?! (you )?to(?![a-z]))|we need(?! (you )?to(?![a-z]))|can you make|could you make)(?![a-z])/.source,
   'เพิ่ม', 'อยากให้มี', 'อยากได้', 'ทำระบบ', 'สร้าง',
 ].join('|'), 'i');
 // "Add a test" or "add a comment" is not a feature with consequences elsewhere.
@@ -203,7 +211,11 @@ function main() {
   // See plan-gate.mjs.
   // The go that ends setup brings back its skill offer, as the form's go does.
   let go = null;
-  if (isGo(prompt) && planningOpen(root)) {
+  // A planning skill the user typed holds the build until their Ready?, as one Claude loads.
+  if (typesPlanningSkill(prompt) && !planningOpen(root, Date.now(), payload.session_id ?? null)) {
+    openPlanning(root, { session: payload.session_id ?? null });
+  }
+  if (isGo(prompt) && planningOpen(root, Date.now(), payload.session_id ?? null)) {
     go = isSetup(root) ? SETUP_GO : null;
     closePlanning(root);
   }
