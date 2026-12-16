@@ -81,6 +81,17 @@ const BUG_REPORT = new RegExp([
   // ค้าง is "it hangs", but also "still to do": งานที่ค้าง is the pending work, and asking
   // for it read as a bug report. Those two senses are told apart by the word before it.
   /(?<!งาน|ที่|เรื่อง)ค้าง(?!ไว้|คา)/.source,
+  // Slow, frozen, gone: common ways to say it is broken that went unread (2026-12-16 audit).
+  // "slow down the animation" and "slow-motion" ask for a change; ช้าๆ is "slowly".
+  /(?<![a-z])(?:is|are|so|too|very|really|super|got|gets|getting|runs?|loads?)\s+(?:\w+\s+)?slow(?![a-z-])|(?<![a-z])slow to (?:load|open|start|respond)|(?<![a-z])(?:freez(?:es|ing)|frozen|unresponsive|laggy|lags)(?![a-z])/.source,
+  /(?:โหลด|เปิด|ทำงาน|ตอบสนอง|รัน|แสดงผล|เว็บ|แอป)\S{0,6}ช้า(?!ๆ)|ช้ามาก|ช้าเกินไป/.source,
+  // ไม่ขึ้น / ไม่แสดง: "doesn't show up", but not after ให้ ("make it not show": a request)
+  // and not ไม่ขึ้นอยู่กับ ("doesn't depend on").
+  /(?<!ให้[^\s]{0,20})ไม่(?:ขึ้น(?!อยู่กับ)|แสดง|ตอบสนอง)/.source,
+  // "Can't get into / press / open / pay ...", with what it is on between, as Thai writes it;
+  // not after ให้: ทำให้ซื้อไม่ได้ตอนสินค้าหมด asks for a change.
+  /(?<!ให้[^\s]{0,20})(?:เข้า|เปิด|กด|ล็อกอิน|โหลด|จ่าย|ซื้อ|สมัคร|บันทึก|ส่ง|อัปโหลด|ดาวน์โหลด)[^\s]{0,20}ไม่ได้/.source,
+  'แครช', 'เด้งออก',
 ].join('|'), 'i');
 // An error the user asks to add or show is a feature, not one they hit: "add an error
 // message when the email is empty" got the debug line. A sentence is dropped only when it
@@ -134,13 +145,29 @@ const FEATURE_NUDGE = 'Mellu.mate: this asks for a feature. Before you build it,
 // docs/STATE.md is gone. In the two-session benchmark a beginner asked for five changes
 // and "just the first one today"; one run of three wrote the other four nowhere, and the
 // two that did put them below older tasks, where the next session never reached them.
+//
+// Only work left for Claude counts: the word alone took "I'll check the preview later" for a
+// task, wrote it into the plan, and sent the turn back once (2026-12-16). So a time word
+// counts beside "the rest", a verb of work, or "leave/save ... for", and what the user says
+// they will do themselves ("I'll...", "let me...", ผม/ฉัน...) is dropped first.
+const WHEN = '(?:tomorrow|later|next time|another day|next week|some other time)';
 const LATER = new RegExp([
-  /(?<![a-z])(tomorrow|later|next time|another day|next week|some other time)(?![a-z])/.source,
-  'พรุ่งนี้', 'ทีหลัง', 'ไว้ก่อน', 'คราวหน้า', 'วันหลัง', 'ครั้งหน้า',
+  `(?<![a-z])(?:the rest|the others|everything else|remaining)(?![a-z])[^.?!\\n]{0,40}(?<![a-z])${WHEN}(?![a-z])`,
+  `(?<![a-z])${WHEN}(?![a-z])[^.?!\\n]{0,40}(?<![a-z])(?:the rest|the others|everything else|remaining)(?![a-z])`,
+  `(?<![a-z])(?:do|finish|build|make|fix|add|continue|complete|handle|tackle|implement|work on)(?![a-z])[^.?!\\n]{0,40}(?<![a-z])${WHEN}(?![a-z])`,
+  `(?<![a-z])(?:leave|save|keep|park|push)(?![a-z])[^.?!\\n]{0,40}(?<![a-z])(?:for|till|until) ${WHEN}(?![a-z])`,
+  // Thai: the rest, or a verb of work, beside a time word, either way round.
+  '(?:ที่เหลือ|อันอื่น|ทำ|แก้|สร้าง|เพิ่ม|ต่อ)[^\\n]{0,20}(?:พรุ่งนี้|ทีหลัง|คราวหน้า|วันหลัง|ครั้งหน้า)',
+  '(?:พรุ่งนี้|ทีหลัง|คราวหน้า|วันหลัง|ครั้งหน้า)[^\\n]{0,20}(?:ที่เหลือ|ค่อยทำ|ทำต่อ)',
 ].join('|'), 'i');
+// What the user will do themselves: from "I'll" (or "I will", "let me", ผม/ฉัน/หนู) to the
+// end of its clause.
+// end of its clause. Not a clause that asks something of Claude: "I'll need you to finish
+// the rest tomorrow", ผมอยากให้ทำที่เหลือพรุ่งนี้.
+const OWN_WORK = /(?<![a-z])(?:i'll|i will|i might|i'm going to|i am going to|let me)(?![a-z])(?![^.?!,;\n]*(?<![a-z])you(?![a-z]))[^.?!,;\n]*|(?:เดี๋ยว)?(?:ผม|ฉัน|หนู|ดิฉัน)(?![^\n]{0,8}ให้)(?:จะ)?[^\n]{0,30}?(?:เอง|ทีหลัง|พรุ่งนี้|คราวหน้า|$)/gi;
 export const leavesWorkForLater = (prompt) => {
   const words = userWords(prompt);
-  return !/^\s*\//.test(words) && LATER.test(words);
+  return !/^\s*\//.test(words) && LATER.test(words.replace(OWN_WORK, ' '));
 };
 const laterNudge = (date, plan) => 'Mellu.mate: the user is leaving part of this for another ' +
   `session, and that session will not see this conversation - only ${plan} carries ` +
