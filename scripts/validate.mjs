@@ -59,6 +59,8 @@ const walkOnce = (dir, out) => {
     // Run output, git-ignored. A benchmark run saves each workspace Claude left there,
     // package.json and all, and none of it is this plugin's source.
     if (p === join(root, 'evals', 'results')) continue;
+    // Local research notes, never committed: they quote other projects' hook names.
+    if (p === join(root, 'research')) continue;
     statSync(p).isDirectory() ? walkOnce(p, out) : out.push(p);
   }
   return out;

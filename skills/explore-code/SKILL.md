@@ -12,7 +12,7 @@ Reading a file is the most expensive way to learn anything about it. It is also 
 
 ## 0. Use an index if the project has one
 
-If `mcp__graft__*` tools are available, use them first and skip to step 5. They answer these questions from a prebuilt graph, which is cheaper and more accurate than anything below.
+If `mcp__graft__*` tools are available, use them first and skip to step 5. They answer these questions from a prebuilt graph, which is cheaper and more accurate than anything below. They appear only once the project has a map. If one answers that no graph was found, go on with step 1, and tell the user once that `npx -y @trailhq/trail-code@0.30.5 build` makes the map.
 
 Everything after this assumes no index exists. That is the normal case.
 

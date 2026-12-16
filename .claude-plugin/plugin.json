@@ -17,5 +17,28 @@
     "state",
     "scaffolding"
   ],
-  "types": "./types/index.d.ts"
+  "types": "./types/index.d.ts",
+  "mcpServers": {
+    "playwright": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/scripts/mcp-run.mjs",
+        "playwright"
+      ]
+    },
+    "inspo": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/scripts/mcp-run.mjs",
+        "inspo"
+      ]
+    },
+    "graft": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/scripts/mcp-run.mjs",
+        "graft"
+      ]
+    }
+  }
 }

@@ -206,7 +206,7 @@ So far only Replicate images were tested end to end. `node scripts/gen/generate.
 
 <br>
 
-`/mellu:connect` adds MCP servers from a form in `.env`. Three need no key: **playwright** (a real browser), **inspo** (design examples from real sites) and **graft** (a map of your own code). Keys stay in `.env`, which Claude cannot read, and never appear in a command line. Nothing is connected by default, because each server adds its tool list to every turn.
+Three MCP servers come with Mellu.mate: **playwright** (a real browser), **inspo** (design examples from real sites) and **graft** (a map of your own code, once `npx -y @trailhq/trail-code@0.30.5 build` has made one in the project). Claude Code loads a server's tool details only when a tool is needed, so they cost little until used, and `/mcp` switches any of them off. graft runs with its usage reporting off. `/mellu:connect` adds the servers that need a key, from a form in `.env`, and only the ones you fill in. Keys stay in `.env`, which Claude cannot read, and never appear in a command line. Nothing is connected by default, because each server adds its tool list to every turn.
 
 </details>
 
@@ -305,7 +305,7 @@ Three moments cost more, and Mellu.mate tells you about each one: reopening an o
 
 `node scripts/measure-cost.mjs` measures the figures above (about $1 a run), and CI fails if this page quotes different ones. CI also estimates the plugin's own share on every push, from the size of its files: <!--cost:871,322,493,56-->**~871 tokens per turn**: ~322 of rules, ~493 of skill descriptions, ~56 of agent descriptions. `skills/registry.json` sets a ceiling of 1,400, and the build fails above it.
 
-<!--always-on:8-->Eight skills stay loaded so plain sentences reach them. Seven are the steps in the table under "Just say what you want", plus setup. The eighth is humanizer, which rewrites text that reads as AI-written. The six occasional skills load only when typed, so they cost nothing per turn. One read-only agent, the diff reviewer that `ship` uses, costs ~56. `.mcp.json` ships empty, because MCP tool lists are usually the largest cost of all and this ceiling cannot count them.
+<!--always-on:8-->Eight skills stay loaded so plain sentences reach them. Seven are the steps in the table under "Just say what you want", plus setup. The eighth is humanizer, which rewrites text that reads as AI-written. The six occasional skills load only when typed, so they cost nothing per turn. One read-only agent, the diff reviewer that `ship` uses, costs ~56. This ceiling cannot count MCP tools. The three bundled servers are loaded by name only until a tool is needed, and graft lists no tools in a project without a map.
 
 </details>
 

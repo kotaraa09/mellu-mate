@@ -4,7 +4,7 @@ import { describe, expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
 import { actionLabel, addRecent, assumeCards, AVAILABLE_SKILLS, applyPlan, applyTaskUpdate, continuesRequest, contextBar, contextParts, isPlanTool, fromTodos, isDevServer, money, requestTitle, sentByPerson, settingsFrom, stepLine, waitingOn } from './panels'
-import { adviceFor, afterStep, afterTurn, freshGuard, holdText, shouldHold } from './clear-reminder'
+import { adviceFor, compactWindowOf, afterStep, afterTurn, freshGuard, holdText, shouldHold } from './clear-reminder'
 import { costumeOf, flowOf, label, side } from './savvy-progress/register'
 import type { Request, Step } from '../types'
 
@@ -649,6 +649,23 @@ describe('the panels, drawn', () => {
       expect(await ui.find({ type: 'Text', text: /\/compact or \/clear past 140k/ })).toBeDefined()
       await ui.unmount()
     }
+  })
+
+  // Someone who kept Claude Code's own setting compacts near 400k of a 1M window; a line at
+  // 400k came after that and never showed (2026-12-16).
+  test('the red line sits at 70% of a smaller auto-compact window', async ($, on) => {
+    expect(adviceFor(compactWindowOf({ isAutoCompactEnabled: true, rawMaxTokens: 400_000 }, 1_000_000) ?? 1_000_000)).toBe(280_000)
+    expect(compactWindowOf({ isAutoCompactEnabled: true, rawMaxTokens: 1_000_000 }, 1_000_000)).toBeNull()
+    expect(compactWindowOf({ isAutoCompactEnabled: false, rawMaxTokens: 400_000 }, 1_000_000)).toBeNull()
+    expect(compactWindowOf(undefined, 1_000_000)).toBeNull()
+    project(on, { 'docs/STATE.md': '# State\n' })
+    breakdown = { rawMaxTokens: 100_000, isAutoCompactEnabled: true, categories: [
+      { name: 'Messages', tokens: 40_000, color: 'permission', isDeferred: false, kind: 'used' },
+      { name: 'Free space', tokens: 60_000, color: 'subtle', isDeferred: false, kind: 'free' },
+    ] }
+    const ui = await $.ui.mount({ plugin: 'mellu', surface: 'terminal', ...pane('mellu-controls') })
+    expect(await ui.find({ type: 'Text', text: /\/compact or \/clear past 70k · Claude Code compacts by itself near 100k/ })).toBeDefined()
+    await ui.unmount()
   })
 
   test('the skills list is one row until opened, then names each skill and what it does', async ($, on) => {

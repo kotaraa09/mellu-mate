@@ -13,7 +13,7 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
 import type { Request, Step, Usage, Waiting } from '../types'
-import { adviceFor, clearHeld, clearHistory, clearOnStart, clearOnTurnEnd, holdText } from './clear-reminder'
+import { adviceFor, compactWindowOf, clearHeld, clearHistory, clearOnStart, clearOnTurnEnd, holdText } from './clear-reminder'
 import { afterFigures, moneyRange } from './estimate'
 import { atEnd, atSubmit, cancelDraft, draftChanged } from './estimate-hooks'
 import { FEATURES, FEATURES_DESCRIPTION } from './features'
@@ -536,7 +536,12 @@ const refresh = async ($: any, atStart: boolean) => {
   const r = await read($, request)
   if (!r) return
   // The conversation's size once a request has ended: the /clear reminder's measure.
-  if (r.endedAt !== null) clearOnTurnEnd(u.contextTokens, u.contextWindow)
+  // Measured against the auto-compaction window where that is smaller (compactWindowOf).
+  if (r.endedAt !== null) {
+    const compact = await $.session.usage({ breakdown: 'summary' })
+      .then((x: any) => compactWindowOf(x?.context?.breakdown, u.contextWindow), () => null)
+    clearOnTurnEnd(u.contextTokens, compact ?? u.contextWindow)
+  }
   const spent = u.costUsd !== null && r.costAtStart !== null ? u.costUsd - r.costAtStart : null
   const waiting = r.waiting?.length ?? 0
   // The estimate shown before the request rides beside its cost (hooks/estimate.ts).
@@ -746,9 +751,9 @@ export const register: Register = (on) => {
     // Read side by side, and the figures fresh: the panel shows how full the conversation is
     // now, not as it was at the end of the last request.
     // The split is /context's own `summary` count: estimated here, with no request to the API.
-    const [s, kept, live, brief, last, asking, now, split, upd, engineCards, showSkills] = await Promise.all([
+    const [s, kept, live, brief, last, asking, now, context, upd, engineCards, showSkills] = await Promise.all([
       readSettings($), read($, usage), readUsage($), read($, controlsBrief), read($, pressed), read($, clearAsk), $.clock.now(),
-      $.session.usage({ breakdown: 'summary' }).then((x: any) => contextParts(x?.context?.breakdown), () => [] as ContextPart[]),
+      $.session.usage({ breakdown: 'summary' }).then((x: any) => x?.context, () => null),
       read($, updateInfo), engineDrawsCards($), read($, skillsShown),
     ])
     // A companion skill shows only where it is installed, looked for once the list opens.
@@ -787,6 +792,8 @@ export const register: Register = (on) => {
       </Box>
     )
     const u = live.contextTokens !== null ? live : kept
+    const split = contextParts(context?.breakdown)
+    const compactAt = compactWindowOf(context?.breakdown, u.contextWindow)
     const width = paneWidth(e)
     const note = last && now - last.at < NOTE_MS ? pressedNote(last) : null
     // A button that sends Claude a message, and one that runs a command.
@@ -892,7 +899,8 @@ export const register: Register = (on) => {
     // width like "19.53%" was refused, and the whole panel went blank.)
     // The red line: past it, Mellu.mate's /clear reminder starts holding messages, and
     // /compact or /clear makes each message cheaper (clear-reminder.ts).
-    const markAt = adviceFor(u.contextWindow)
+    // Where Claude Code compacts on its own sooner, 70% of that window (compactWindowOf).
+    const markAt = adviceFor(compactAt ?? u.contextWindow)
     const mark = u.contextWindow ? Math.min(100, (markAt / u.contextWindow) * 100) : null
     const pastMark = mark !== null && percent !== null && percent >= mark
     const free = Math.max(0, 100 - split.reduce((n, p) => n + p.percent, 0))
@@ -939,7 +947,7 @@ export const register: Register = (on) => {
         {mark !== null && mark < 100 && (
           <Box key="part-mark" gap={1}>
             <Text color="error">┃</Text>
-            <Text size="footnote" color="subtle">{`/compact or /clear past ${tokens(markAt)}`}</Text>
+            <Text size="footnote" color="subtle">{`/compact or /clear past ${tokens(markAt)}${compactAt ? ` · Claude Code compacts by itself near ${tokens(compactAt)}` : ''}`}</Text>
           </Box>
         )}
       </Box>
@@ -1037,8 +1045,8 @@ export const register: Register = (on) => {
           {group([
             { key: 'skills', label: 'Find skills', note: 'Suggests skills and plugins for this project. Installs only the ones you pick',
               onPress: command('skills', 'Find skills', 'mellu:skills') },
-            { key: 'connect', label: 'Connect MCP', note: 'Adds MCP servers and AI providers from one API-key form',
-              needs: 'Advanced. Each service needs its own API key',
+            { key: 'connect', label: 'Connect MCP', note: 'Adds the MCP servers whose key you fill in .env',
+              needs: 'Advanced. Playwright, inspo and graft are already included',
               onPress: command('connect', 'Connect MCP', 'mellu:connect') },
           ])}
         </Box>

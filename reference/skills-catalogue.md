@@ -108,7 +108,7 @@ design conventions.
 ### UX/UI pro max - for people who want all of it
 
 hallmark plus impeccable plus emilkowalski/skills, with the `inspo` and `playwright` MCP
-servers from `/mellu:connect` underneath them.
+servers that come with Mellu.mate underneath them.
 
 Say this part out loud before anyone agrees to it. Two design skills with near-identical
 descriptions will compete for the same turn, and the wrong one will win some of them.

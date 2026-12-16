@@ -25,6 +25,16 @@ export const ADVICE_AT = 400_000
 export const ADVICE_SHARE = 0.7
 export const adviceFor = (window: number | null | undefined): number =>
   window ? Math.min(ADVICE_AT, Math.round(window * ADVICE_SHARE)) : ADVICE_AT
+// The window Claude Code's own auto-compaction measures against, when it is smaller than the
+// model's, read from /context's breakdown (rawMaxTokens). Since 2.1.334 that is near 400k on
+// most 1M models unless the person chose otherwise in /config, and compaction there came
+// before a 400k line: anyone who kept that setting never saw the reminder. So the line goes
+// to 70% of whichever window is smaller. Null when auto-compaction is off or uses the whole
+// window.
+export const compactWindowOf = (breakdown: any, window: number | null): number | null => {
+  const raw = breakdown?.isAutoCompactEnabled ? breakdown.rawMaxTokens : null
+  return typeof raw === 'number' && raw > 0 && (!window || raw < window) ? raw : null
+}
 // What a fresh conversation carries before any history: Claude Code's own prompt, its tools
 // and the project's files. Measured on the first model request of a fresh conversation; until
 // then, as after a resume or a reload, this guess stands in.
