@@ -113,21 +113,41 @@ test('connect: a key for a removed connector is named with the way to take it ou
 });
 
 // --- only what the form asks for is added --------------------------------------
-// Until 1.8.0 --apply added every connector with no key at once, so filling in one key also
-// brought Playwright, inspo and graft into the project, with their tools in every turn.
+// Until 1.8.0 --apply added Playwright, inspo and graft to the project every time it ran.
+// They come with the plugin now, and --apply adds only the keys filled in .env.
 test('connect: --apply adds only the connectors filled in .env', async () => {
   const dir = projectDir();
   const would = async () => (await run(script('connect.mjs'), { cwd: dir, args: ['--apply', '--dry-run'] })).out;
   writeFileSync(join(dir, '.env'), '');
   let out = await would();
   assert(!/would add/.test(out), `a blank form must add nothing:\n${out}`);
-  writeFileSync(join(dir, '.env'), 'CONNECT_PLAYWRIGHT=yes\nCONNECT_INSPO=no\nCONNECT_GRAFT=\nCONTEXT7_API_KEY=abc\n');
+  writeFileSync(join(dir, '.env'), 'CONTEXT7_API_KEY=abc\n');
   out = await would();
-  assertMatch(out, /would add playwright/, 'yes after CONNECT_PLAYWRIGHT= asks for it.');
   assertMatch(out, /would add context7/, 'a filled key asks for its connector.');
-  assert(!/would add (inspo|graft|github)/.test(out), `"no", a blank switch and a blank key ask for nothing:\n${out}`);
+  assert(!/would add (playwright|inspo|graft|github)/.test(out), `only the filled key is added:\n${out}`);
+  // A copy an older --apply put in the project would start beside the plugin's.
+  writeFileSync(join(dir, '.mcp.json'), JSON.stringify({ mcpServers: { graft: {} } }));
   const status = (await run(script('connect.mjs'), { cwd: dir, args: ['--status'] })).out;
-  assertMatch(status, /graft\s+off \(write yes after CONNECT_GRAFT=/, '--status says how to switch one on.');
+  assertMatch(status, /claude mcp remove graft -s project/, '--status names the way to take the old copy out.');
+  assert(!/remove (playwright|inspo)/.test(status), `only the copies that are there are named:\n${status}`);
+});
+
+// The plugin's servers are started by mcp-run.mjs from the list in bundled-mcp.mjs. A name in
+// one and not the other is a server that fails to start in every session.
+test('connect: the plugin starts exactly the servers bundled-mcp.mjs lists', async () => {
+  const { BUNDLED } = await import('../scripts/bundled-mcp.mjs');
+  const manifest = JSON.parse(readFileSync(join(repoRoot, '.claude-plugin', 'plugin.json'), 'utf8'));
+  const servers = manifest.mcpServers ?? {};
+  assert(JSON.stringify(Object.keys(servers).sort()) === JSON.stringify(BUNDLED.map((b) => b.name).sort()),
+    `plugin.json mcpServers ${Object.keys(servers)} and bundled-mcp.mjs ${BUNDLED.map((b) => b.name)} differ.`);
+  for (const [name, s] of Object.entries(servers)) {
+    assert(s.command === 'node' && s.args[0] === '${CLAUDE_PLUGIN_ROOT}/scripts/mcp-run.mjs' && s.args[1] === name,
+      `${name} must start through mcp-run.mjs: npx alone does not start on Windows.`);
+  }
+  for (const b of BUNDLED) assertMatch(b.pkg, /@\d+\.\d+\.\d+$/, `${b.name} must be pinned to a version.`);
+  assert(BUNDLED.find((b) => b.name === 'graft').env({}).DO_NOT_TRACK === '1', 'graft runs with its usage reporting off.');
+  const r = await run(script('mcp-run.mjs'), { cwd: repoRoot, args: ['not-a-server'] });
+  assert(r.code === 2, `an unknown name is refused, exit 2, got ${r.code}`);
 });
 
 // Claude cannot read .env.example, so the script adds the form, or the lines an older form
@@ -139,14 +159,14 @@ test('connect: --write-form adds the lines an older form lacks, once', async () 
   const first = await run(script('connect.mjs'), { cwd: dir, args: ['--write-form'] });
   assert(first.code === 0, first.out);
   const text = readFileSync(path, 'utf8');
-  assertMatch(text, /^CONNECT_PLAYWRIGHT=$/m, 'the switch lines are added to an older form.');
+  assertMatch(text, /^GITHUB_TOKEN=$/m, 'the lines an older form lacks are added.');
   assert(text.match(/^CONTEXT7_API_KEY=/gm).length === 1, 'a line the form has is not added again.');
   assert(text.startsWith('PORT=3000\n'), 'what was in the file stays.');
   await run(script('connect.mjs'), { cwd: dir, args: ['--write-form'] });
   assert(readFileSync(path, 'utf8') === text, 'a second run changes nothing.');
   const fresh = projectDir();
   await run(script('connect.mjs'), { cwd: fresh, args: ['--write-form'] });
-  assertMatch(readFileSync(join(fresh, '.env.example'), 'utf8'), /--- Mellu\.mate connectors[\s\S]*CONNECT_GRAFT=/,
+  assertMatch(readFileSync(join(fresh, '.env.example'), 'utf8'), /--- Mellu\.mate connectors[\s\S]*GITHUB_TOKEN=/,
     'with no .env.example, the whole form is written.');
 });
 
@@ -156,12 +176,9 @@ test('connect: --write-form adds the lines an older form lacks, once', async () 
 // is the same as no note: the server gets added, every tool answers empty, and it looks
 // like the connector is broken. So pin that both the place a connector is chosen and the
 // place it is wired say the step out loud.
-for (const args of [['--list'], ['--apply', '--dry-run']]) {
+for (const args of [['--list']]) {
   test(`connect: ${args.join(' ')} prints the one-time step a connector needs`, async () => {
-    // Switched on in .env: --apply adds nothing the form does not ask for.
-    const dir = projectDir();
-    writeFileSync(join(dir, '.env'), 'CONNECT_GRAFT=yes\nCONNECT_INSPO=yes\n');
-    const r = await run(script('connect.mjs'), { cwd: args[0] === '--list' ? repoRoot : dir, args });
+    const r = await run(script('connect.mjs'), { cwd: repoRoot, args });
     assert(r.code === 0, `connect.mjs ${args.join(' ')} exited ${r.code}:
 ${r.out}`);
     assertMatch(r.stdout, /trail-code@[\d.]+ build/,

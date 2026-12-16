@@ -21,9 +21,11 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/connect.mjs --list
 
 Four groups come back, and the difference matters:
 
-- **no key needed** — goes into `.mcp.json`, committed, shared with anyone who clones. Each has
-  a `CONNECT_<NAME>=` line in the form; it is added only when the user writes `yes` there.
-- **needs a key** — goes into `~/.claude.json`, outside the repo, private to this user
+- **included with Mellu.mate** — playwright, inspo and graft. They come with the plugin and
+  start in every project; there is nothing to add. One can be switched off in `/mcp`. graft
+  shows no tools until the project has a map: give the user the build command the list prints.
+- **needs a key** — goes into `~/.claude.json`, outside the repo, private to this user. Added
+  only when its key is filled in.
 - **browser sign-in only** — Figma, Notion, Linear, Slack and friends. **No script can set
   these up.** They need the interactive `/mcp` flow. Say that plainly instead of trying.
   Where the list prints an add command under a name (Higgsfield does), give the user that
@@ -58,9 +60,8 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/connect.mjs --write-form
 ```
 
 Then tell them: copy `.env.example` to `.env` (or, if `.env` exists, copy the new lines into
-it), fill in a key **only** for what they already have, write `yes` after the `CONNECT_` line
-of each no-key connector they want, and leave the rest blank. Nothing is added that they did
-not fill in, and a blank line is a connector that stays switched off.
+it), fill in a key **only** for what they already have, and leave the rest blank. Nothing is
+added that they did not fill in, and a blank line is a connector that stays switched off.
 
 **You cannot check their work.** `.env` — and every `.env.*`, the example included — is in
 `permissions.deny` for both read and edit, so you cannot open it. That is deliberate: the script reads the file itself and reports only
@@ -91,11 +92,11 @@ Show that output, get a yes, then run it without `--dry-run`. It adds only what 
 in; never add a connector they left blank, and never run `claude mcp add` for one yourself. Adding a server changes what
 runs on their machine, so it gets a confirmation like any other install.
 
-## 5. Explain the approval gate rather than removing it
+## 5. Leave the approval gate alone
 
-Project-scope servers land in `.mcp.json` and sit at **pending approval** until the user
-accepts them on the next start. Tell them to expect the prompt. `claude mcp reset-project-choices`
-re-asks if they change their mind.
+Connect adds nothing to the project's `.mcp.json`. If `--status` or `--apply` says the project
+still has its own copy of a server that now comes with Mellu.mate, give the user the remove
+command it prints, so the server does not start twice.
 
 **Never set `enableAllProjectMcpServers: true`,** and never suggest it. It auto-approves every
 server in a committed `.mcp.json` — so cloning a repo would silently run whatever a stranger
@@ -103,6 +104,6 @@ put there. The gate existing is the reason a committed `.mcp.json` is safe to sh
 
 ## 6. Close
 
-One line per connector configured, one line naming any that need `/mcp` by hand, and stop.
-Do not start using a newly added server in the same turn — it isn't connected until the
-session restarts and the user approves it.
+One line per connector configured, and stop. Name a browser sign-in service only if the user
+said they use it. Do not start using a newly added server in the same turn — it isn't
+connected until the session restarts.

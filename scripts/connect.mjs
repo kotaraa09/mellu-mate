@@ -10,11 +10,9 @@
 // through argv, which is world-readable to this user's processes, so a single-use
 // placeholder is passed instead and the real value is written into the config afterwards.
 //
-// Scope is chosen per connector and is not negotiable:
-//   no secret  -> project scope (.mcp.json). Committed, teammates get it, and Claude Code
-//                 holds each server at "pending approval" until a human says yes.
-//   needs key  -> local scope (~/.claude.json, outside the repo entirely), so a key cannot
-//                 be committed by accident.
+// Every connector here needs a key, and goes to local scope (~/.claude.json, outside the
+// repo entirely), so a key cannot be committed by accident. The ones with no key come with
+// the plugin (bundled-mcp.mjs).
 //
 // OAuth servers cannot be scripted at all. They need the interactive /mcp flow. This says
 // so rather than pretending otherwise.
@@ -25,10 +23,9 @@
 //   node scripts/connect.mjs --status
 //   node scripts/connect.mjs --apply [--dry-run]
 //
-// Nothing is added that the user did not ask for in .env. A connector with a key is asked
-// for by filling the key in; one with no key has a CONNECT_<NAME>= line that takes "yes".
-// Until 1.8.0 --apply added every no-key connector at once, so asking for Context7 also
-// brought Playwright, inspo and graft, each with its tool schemas in every conversation.
+// Nothing is added that the user did not fill in .env. Playwright, inspo and graft, which
+// need no key, come with the plugin itself (bundled-mcp.mjs) and are only named here. Until
+// 1.8.0 --apply added them to each project's .mcp.json, every time it ran.
 
 // The key handling lives in connect-core.mjs. This file is a command-line script - it reads
 // process.argv and exits the moment it loads - so nothing could import it, and the function
@@ -40,6 +37,7 @@ import { resolve } from 'node:path';
 import { PROVIDERS as GEN } from './gen/providers.mjs';
 import { readEnv } from './env.mjs';
 import { placeholder, writeSecret, runClaude } from './connect-core.mjs';
+import { BUNDLED, GRAFT_BUILD } from './bundled-mcp.mjs';
 
 // Every entry below was verified to exist before it shipped: npm packages via
 // `npm view <pkg> time.modified`, remote endpoints by an unauthenticated request
@@ -53,54 +51,6 @@ import { placeholder, writeSecret, runClaude } from './connect-core.mjs';
 // `claude mcp add`. When a maintained server takes the URL from the environment, it can
 // come back here.
 const CONNECTORS = [
-  {
-    name: 'playwright', key: null, pick: 'CONNECT_PLAYWRIGHT',
-    what: 'drive a real browser - click through the app, screenshot it, check it works',
-    // Pinned like the others. It tracked "latest" until 1.8.0, the one connector that did.
-    add: () => ['-s', 'project', 'playwright', '--', 'npx', '-y', '@playwright/mcp@0.0.87'],
-  },
-  {
-    name: 'inspo', key: null, pick: 'CONNECT_INSPO',
-    what: 'real sites worth copying from - search 800+ of them for design references',
-    // Pinned, for the reason graft is pinned: a connector tracking "latest" is unreviewed
-    // third-party code arriving on the user's machine between one session and the next.
-    //
-    // The profile is the interesting choice. Inspo's full tool set is 15 schemas, which
-    // would be the largest standing context cost this catalog can add - bigger than graft's
-    // six, which measure ~1,095 tokens on their own, in a framework that ships .mcp.json
-    // empty precisely to avoid that. 'lite' is 9 tools covering search, one screen, its
-    // design system, reference components and the filter list: the whole read-a-reference
-    // path. The note says how to get the other six back, so this is a default, not a cap.
-    note: [
-      'inspo needs no key and no account. It reads only; nothing is sent about your code.',
-      'It is wired to its 9-tool profile, because 15 tool schemas would be the largest',
-      'always-on cost in this catalog. For the full set, remove the server and re-add it',
-      'with INSPO_PROFILE=full. Add INSPO_IMAGES=none to drop screenshots from results.',
-    ],
-    add: () => ['-s', 'project', 'inspo', '-e', 'INSPO_PROFILE=lite', '--', 'npx', '-y', 'inspo-mcp@0.2.0'],
-  },
-  {
-    name: 'graft', key: null, pick: 'CONNECT_GRAFT',
-    what: 'a map of your own codebase - find code and trace callers without reading files',
-    // Wired as an MCP server and nothing else. `graft init`, which its own README leads
-    // with, also installs a statusline, a PostToolUse hook and a .claude/skills/graft/
-    // SKILL.md into the project. All three collide with what Mellu.mate already owns: the
-    // hook set in hooks/hooks.json, and a token budget that CI fails on. The MCP server is
-    // the part that carries the benefit, and it costs nothing until a tool is called.
-    //
-    // graft now ships as Trail, from the same repository (trailhq/Trail-Code): the old
-    // @nanonets/graft package stopped at 0.30.1. The server keeps the name graft here, so a
-    // project that added it before keeps its tool names (mcp__graft__*), which explore-code
-    // looks for, and its map still lives in graft/.
-    note: [
-      'graft (now published as Trail) needs a map before its tools return anything. In the project, run:',
-      '  npx -y @trailhq/trail-code@0.30.5 build',
-      'Add graft/ to .gitignore, and run build again after a large change.',
-      'It sends anonymous usage events to its makers once a day, one more when it installs,',
-      'and checks npm for a new version. Set DO_NOT_TRACK=1 to switch these off.',
-    ],
-    add: () => ['-s', 'project', 'graft', '--', 'npx', '-y', '@trailhq/trail-code@0.30.5', 'mcp'],
-  },
   {
     name: 'context7', key: 'CONTEXT7_API_KEY',
     what: 'current library docs, so it stops guessing at APIs that changed',
@@ -116,6 +66,36 @@ const CONNECTORS = [
   },
 ];
 
+// What each server that comes with the plugin needs said where it is listed.
+const BUNDLED_NOTES = {
+  inspo: [
+    'Reads only; nothing is sent about your code. It uses its 9-tool set; for all 15, set',
+    'INSPO_PROFILE=full before starting Claude Code. INSPO_IMAGES=none drops screenshots.',
+  ],
+  graft: [
+    'Shows no tools until the project has a map. In the project, run once:',
+    `  ${GRAFT_BUILD}`,
+    'and again after a large change. Its usage reporting is off (DO_NOT_TRACK=1).',
+  ],
+};
+const bundledLines = (pad) => BUNDLED.flatMap((b) => [
+  `${pad}${b.name.padEnd(12)} ${b.what}`,
+  ...(BUNDLED_NOTES[b.name] ?? []).map((l) => `${pad}${''.padEnd(12)}   ${l}`),
+]);
+
+// A project that ran --apply before 1.8.0 has these in its own .mcp.json too. Both copies
+// would start, so say which to take out. Names only.
+const projectCopies = () => {
+  try {
+    const servers = JSON.parse(readFileSync(resolve(process.cwd(), '.mcp.json'), 'utf8')).mcpServers ?? {};
+    return BUNDLED.map((b) => b.name).filter((n) => n in servers);
+  } catch { return []; }
+};
+const copyNotes = () => projectCopies().flatMap((n) => [
+  `  ${n} now comes with Mellu.mate, and this project's .mcp.json still has its own copy.`,
+  `  Take that copy out with: claude mcp remove ${n} -s project`,
+]);
+
 // These authenticate through a browser. No key exists to put in a form, so no script can
 // set them up - saying "run /mcp" is the honest answer, not a limitation to work around.
 const OAUTH_ONLY = ['figma', 'notion', 'linear', 'slack', 'atlassian', 'sentry', 'higgsfield'];
@@ -125,9 +105,8 @@ const OAUTH_ONLY = ['figma', 'notion', 'linear', 'slack', 'atlassian', 'sentry',
 // same bar as the list above - print the exact command that adds it. The others stay
 // name-only until someone checks theirs.
 //
-// Higgsfield sits here and not in CONNECTORS on purpose. --apply wires every no-key entry
-// in CONNECTORS at once, into a committed .mcp.json. A generation service that bills per
-// call does not belong in a batch nobody picked it out of, or in a file teammates inherit.
+// Higgsfield sits here and is never added by a script: a generation service that bills per
+// call is added only by someone who typed the command for it.
 // `claude mcp add` defaults to local scope, so this lands private to the one account that
 // pays for it.
 //
@@ -188,10 +167,7 @@ const die = (m) => { console.error(`error: ${m}`); process.exit(1); };
 // do with a trailing comment. One reader cannot drift from itself.
 const readForm = () => readEnv(process.cwd());
 
-// A switch is on when something is written after it, unless that says no. A blank line,
-// or "no", "off", "false" or "0", leaves the connector out.
-const switchedOn = (v) => v !== undefined && !/^(no|n|off|false|0)$/i.test(v.trim());
-const asked = (c, values) => (c.key ? values.has(c.key) : switchedOn(values.get(c.pick)));
+const asked = (c, values) => values.has(c.key);
 
 // The block a project's .env.example carries, as one entry per line to fill in. Built from
 // the catalog rather than kept by hand, so the form and the catalog cannot drift apart.
@@ -204,14 +180,12 @@ const FORM_HEAD = [
   '# Then run /mellu:connect in Claude Code to apply them.',
 ];
 const FORM_ENTRIES = [
-  ...CONNECTORS.filter((c) => !c.key).map((c) => ({
-    key: c.pick, lines: [`# ${c.what}`, '# no key needed: write yes to add it', `${c.pick}=`],
-  })),
-  ...[...CONNECTORS.filter((c) => c.key), ...PROVIDERS, ...KEY_ONLY].map((c) => ({
+  ...[...CONNECTORS, ...PROVIDERS, ...KEY_ONLY].map((c) => ({
     key: c.key, lines: [`# ${c.what}`, `# get one: ${c.where}`, `${c.key}=`],
   })),
 ];
 const FORM_TAIL = [
+  `# Already included with Mellu.mate, nothing to fill in: ${BUNDLED.map((b) => b.name).join(', ')}`,
   `# Browser sign-in only, no key to paste: ${OAUTH_ONLY.join(', ')}`,
   '# Add those with /mcp inside Claude Code.',
   ...oauthHowTo('# '),
@@ -219,9 +193,11 @@ const FORM_TAIL = [
 const formText = () => ['', ...FORM_HEAD, ...FORM_ENTRIES.flatMap((e) => ['', ...e.lines]), '', ...FORM_TAIL, ''].join('\n');
 
 if (has('list') || args.length === 0) {
-  console.log('\nConnectors. Only the ones filled in .env are added: a key, or yes after a CONNECT_ line.\n');
+  console.log('\nIncluded with Mellu.mate, nothing to add (switch one off in /mcp):\n');
+  for (const line of bundledLines('  ')) console.log(line);
+  console.log('\nConnectors with a key. Only the ones filled in .env are added:\n');
   for (const c of CONNECTORS) {
-    console.log(`  ${c.name.padEnd(12)} ${(c.key ?? `${c.pick}=yes`).padEnd(22)} ${c.what}`);
+    console.log(`  ${c.name.padEnd(12)} ${c.key.padEnd(20)} ${c.what}`);
     // A connector that needs a one-time local step says so where it is chosen, not after
     // it is already wired. Adding the server is not the same as it working.
     if (c.note) for (const line of c.note) console.log(`  ${''.padEnd(12)}   ${line}`);
@@ -283,10 +259,9 @@ const removedNotes = () => REMOVED.filter((r) => values.has(r.key)).flatMap((r) 
 if (has('status')) {
   if (!exists) console.log('\nNo .env yet. Copy .env.example to .env and fill in what you have.\n');
   console.log('\nForm status - key names only, values are never printed:\n');
+  for (const b of BUNDLED) console.log(`  ${b.name.padEnd(12)} included with Mellu.mate`);
   for (const c of CONNECTORS) {
-    const state = c.key
-      ? (values.has(c.key) ? 'key present' : 'not set')
-      : (asked(c, values) ? 'switched on' : `off (write yes after ${c.pick}= to add it)`);
+    const state = values.has(c.key) ? 'key present' : 'not set';
     console.log(`  ${c.name.padEnd(12)} ${state}`);
   }
   for (const p of [...PROVIDERS, ...KEY_ONLY]) {
@@ -294,6 +269,8 @@ if (has('status')) {
   }
   const removed = removedNotes();
   if (removed.length) console.log(['', 'Removed:', ...removed].join('\n'));
+  const copies = copyNotes();
+  if (copies.length) console.log(['', 'Two copies:', ...copies].join('\n'));
   console.log(`\nOAuth-only (use /mcp): ${OAUTH_ONLY.join(', ')}\n`);
   process.exit(0);
 }
@@ -302,10 +279,10 @@ if (!has('apply')) die('use --list, --form, --write-form, --status, or --apply')
 
 const dry = has('dry-run');
 const todo = CONNECTORS.filter((c) => asked(c, values));
-for (const line of removedNotes()) console.log(line);
+for (const line of [...removedNotes(), ...copyNotes()]) console.log(line);
 
 if (todo.length === 0) {
-  console.log('\nNothing to add: no connector is filled in .env - no key, and no CONNECT_ line set to yes.');
+  console.log(`\nNothing to add: no connector key is filled in .env. Included already: ${BUNDLED.map((b) => b.name).join(', ')}.`);
   console.log('Run --list to see what is available.\n');
   process.exit(0);
 }
@@ -370,8 +347,7 @@ for (const c of todo) {
 
 if (!dry) {
   console.log(`\n${todo.length - failed} of ${todo.length} configured.`);
-  console.log('Project-scope servers stay at "pending approval" until you accept them - that gate');
-  console.log('is deliberate, since an MCP server is third-party code with a prompt-injection surface.');
+  console.log('Each takes effect when Claude Code next starts.');
   // Named, not urged: these are for people who use the service, and --list has the commands.
   console.log(`\nNot added here, since they sign in through a browser: ${OAUTH_ONLY.join(', ')}.`);
   console.log('Only if you use one: run --list for the command that adds it, then /mcp to sign in.\n');

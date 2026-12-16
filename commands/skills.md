@@ -159,6 +159,6 @@ assume the new one replaces it.
 One line naming what is installed, one line saying it goes live on the next session start,
 and stop. Do not start using a newly installed skill in the same turn.
 
-Design references are a separate thing and are not installed here: `/mellu:connect`
-offers the **inspo** MCP server, which searches real production sites for examples, and
+Design references are a separate thing and are not installed here: Mellu.mate comes with
+the **inspo** MCP server, which searches real production sites for examples, and
 **playwright**, which drives a real browser.

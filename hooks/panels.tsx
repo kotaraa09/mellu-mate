@@ -1045,8 +1045,8 @@ export const register: Register = (on) => {
           {group([
             { key: 'skills', label: 'Find skills', note: 'Suggests skills and plugins for this project. Installs only the ones you pick',
               onPress: command('skills', 'Find skills', 'mellu:skills') },
-            { key: 'connect', label: 'Connect MCP', note: 'Adds only the MCP servers you fill in or switch on in .env',
-              needs: 'Advanced. A key for each service that needs one',
+            { key: 'connect', label: 'Connect MCP', note: 'Adds the MCP servers whose key you fill in .env',
+              needs: 'Advanced. Playwright, inspo and graft are already included',
               onPress: command('connect', 'Connect MCP', 'mellu:connect') },
           ])}
         </Box>
