@@ -70,16 +70,17 @@ anything else.
 ## 3. State the cost before the choice, not after
 
 Warning: an installed skill is not free. Claude Code loads the name and description of
-every installed skill into every turn of every session, used or not. That is roughly 25 to
-60 tokens each.
+every installed skill into every turn of every session, used or not. That averages 40 to 140
+tokens each.
 
-So a marketplace with 50 skills costs somewhere near 1,200 to 3,000 tokens on every turn,
-which can be more than this entire framework costs. Say that figure out loud whenever an entry carries
-a bold skill count.
+Many entries give a measured figure. Say that one out loud. For an entry with only a bold skill
+count, work it out from the range above. A set of 50 skills can cost more than this entire
+framework.
 
 Then give the rule that follows from it: **add the marketplace, install the plugins.**
 Adding a marketplace costs nothing and lists what is inside. Installing from it is the
-part that charges, and almost nobody needs all fifty.
+part that charges, and almost nobody needs all fifty. When a marketplace holds one plugin with
+every skill in it, use the entry's `npx skills` line and name the skills.
 
 ## 4. Ask which one, and wait for the answer
 
@@ -126,8 +127,12 @@ get a yes, then run it. Never run one to "check" what it does.
 Two install shapes appear in the catalogue:
 
 ```bash
-npx skills@latest add <owner>/<repo>
+npx skills@latest add <owner>/<repo> --skill <name> <name> -a claude-code
 ```
+
+Leave out `--skill` only for a repository with one skill. Never leave out `-a claude-code`:
+without it the skill may land in `.agents/skills/`, which Claude Code does not read. After the
+install, check that the skill is in `.claude/skills/`.
 
 For a marketplace, run Claude Code's own command line, which installs one plugin by name:
 

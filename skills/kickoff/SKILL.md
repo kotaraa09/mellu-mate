@@ -222,8 +222,8 @@ for a game.
 
 Step 2 asks this in the form. Only if no form asked it, offer them in the closing message,
 after the three lines: each by name, what it adds in one plain line, and what it costs on
-every turn from then on, as a number of tokens. Work the
-number out from the catalogue's skill count at 25 to 60 tokens a skill. "A little" is not a
+every turn from then on, as a number of tokens. Use the
+catalogue's measured figure. Where it has none, work it out at 40 to 140 tokens a skill. "A little" is not a
 cost: in testing it was the word two replies of three used, and nobody can compare it. Ask one yes-or-no question. On a
 yes, or for each skill picked in the form, follow steps 5 and 6 of `commands/skills.md` under `${CLAUDE_PLUGIN_ROOT}`: scan, then
 install. Install nothing without that yes, and nothing they did not pick. If no entry fits, say
