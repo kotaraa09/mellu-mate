@@ -67,6 +67,11 @@ reloading; check it in the desktop app and in a terminal.
   Change [README.th.md](README.th.md) when you change [README.md](README.md), or say in the
   pull request that it still needs a translation.
 - **No new dependencies.** Scripts use only Node's built-ins.
+- **Raise the Claude Code floor when you need a newer Claude Code.** `engines["claude-code"]`
+  in `.claude-plugin/plugin.json` names the oldest version the plugin works on. Claude Code
+  2.1.323 and later will not install or load the plugin below it; older versions ignore it.
+  If a change relies on something a newer Claude Code added, raise the floor to that
+  version, or keep a fallback for older ones.
 - **Third-party skills** need a `PROVENANCE.md` and their licence. See
   [`skills/humanizer/`](skills/humanizer/) for an example.
 
