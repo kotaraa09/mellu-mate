@@ -157,7 +157,7 @@ describe('in a session', () => {
     await clock.advance(SETTLE_MS)
     expect(status[status.length - 1]).toMatch(/^Mellu\.mate: bug fix, usually \$[\d.]+-[\d.]+, .*5-hour limit now 26% \(from test runs: yours after 5 bug fixes\)$/)
     // Emptied, the line goes back to what it said before.
-    await $.prompt.edit({ origin: { kind: 'composer' }, text: 'the checkout breaks when I pay', cursor: 0, start: 0, end: 30, inputText: '' })
+    await ($ as any).prompt.edit({ origin: { kind: 'composer' }, text: 'the checkout breaks when I pay', cursor: 0, start: 0, end: 30, inputText: '' })
     await clock.advance(SETTLE_MS)
     expect(status[status.length - 1]).toBe(undefined)
   })

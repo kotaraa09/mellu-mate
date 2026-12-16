@@ -7,7 +7,7 @@
 
      Every entry was checked against the GitHub API on 2026-09-19: the repository exists,
      the licence is the one GitHub reports, and the contents are what the entry claims.
-     Star counts and skill counts are from that same day and will drift.
+     Star counts and skill counts were rechecked on 2026-12-16 and will drift.
 
      Two entries are built in and the rest are not. "Already built in" below is shipped
      with this plugin and needs no decision. Everything under it is somebody else's
@@ -102,7 +102,7 @@ reviewing animations, finding animation opportunities, picking a UI library, and
 design conventions.
 
 - `npx skills@latest add emilkowalski/skills`
-- MIT. **13 skills**, so budget roughly 400 to 700 tokens per turn if you take all of them.
+- MIT. **22 skills**, so budget roughly 700 to 1,200 tokens per turn if you take all of them.
 - This is the one to add when motion is the weak part, not layout.
 
 ### UX/UI pro max - for people who want all of it
@@ -127,7 +127,7 @@ supply-chain risk auditing, insecure-default detection, variant analysis, vulner
 triage. Split into separate plugins, so you install the two or three you need.
 
 - `/plugin marketplace add trailofbits/skills`, then `/plugin` and pick from the list
-- CC-BY-SA-4.0. **44 plugins.** Do not install all of them.
+- CC-BY-SA-4.0. **51 plugins.** Do not install all of them.
 - Worth starting with: `static-analysis`, `insecure-defaults`, `supply-chain-risk-auditor`.
 - Overlap to name honestly: Mellu.mate already ships `/mellu:security-check`, which
   is a pre-release sweep. These are audit tools in a different weight class, and several
@@ -142,7 +142,7 @@ before a failing test. Also code review, bug diagnosis, domain modelling, and me
 conflict resolution.
 
 - `/plugin marketplace add mattpocock/skills`, then `/plugin` and pick from the list
-- MIT. **19 engineering skills** plus other groups. Install the ones you want, not the set.
+- MIT. **20 engineering skills** plus other groups. Install the ones you want, not the set.
 - Overlap to name honestly: Mellu.mate already ships `write-tests` and `debug`. The TDD
   skill is stricter than `write-tests` and will argue with a build-first habit, which is
   the point of it.
@@ -167,8 +167,8 @@ Fifty marketing skills: copywriting, SEO audit, pricing, CRO, cold email, launch
 positioning, analytics, ads.
 
 - `/plugin marketplace add coreyhaines31/marketingskills`, then `/plugin`
-- MIT. **50 skills.** This is the entry the cost warning above was written for. Install the
-  three or four that match the work, and leave the other forty-six out.
+- MIT. **53 skills.** This is the entry the cost warning above was written for. Install the
+  three or four that match the work, and leave the other forty-nine out.
 
 ### AgricIDaniel/claude-seo
 
@@ -178,7 +178,7 @@ SEO only, and deep: technical SEO, schema, content quality, local and internatio
 
 ### OpenClaudia/openclaudia-skills
 
-Another open marketing set, 77 skills, MIT. Smaller following than the above and installed
+Another open marketing set, 78 skills, MIT. Smaller following than the above and installed
 through its own tool rather than a marketplace. Listed for completeness.
 
 ## writing, documents and file formats
@@ -207,7 +207,7 @@ Split into one plugin per engine, so you install the one you use.
 - Add the marketplace `gamedev-skills/awesome-gamedev-agent-skills`, then install one plugin:
   `godot` (**16 skills**), `unity` (**8**), `unreal` (**6**), `web-engines` (**6**) or
   `other-engines` (**10**). `disciplines` (**15**) and `genres` (**9**) are separate.
-- Apache-2.0. Around 1,300 stars, pushed 2026-09-27.
+- Apache-2.0. Around 15,600 stars, pushed 2026-12-16.
 - Warning: the `gamedev` plugin in the same marketplace is **all 75 skills**, roughly 2,000 to
   4,500 tokens on every turn. Do not install it.
 
@@ -217,8 +217,8 @@ Godot 4 only, in depth: GDScript and C#, scenes, signals, UI, physics, shaders, 
 export, with checklists for each.
 
 - Add the marketplace `jame581/GodotPrompter`, then install `godot-prompter`.
-- MIT. Around 780 stars, pushed 2026-10-01. **56 skills in one plugin**, so roughly 1,400 to
-  3,400 tokens on every turn. Take it only if Godot is all you build.
+- MIT. Around 1,060 stars, pushed 2026-12-11. **70 skills in one plugin**, so roughly 1,750 to
+  4,250 tokens on every turn. Take it only if Godot is all you build.
 
 ### Randroids-Dojo/skills, the godot plugin - the light Godot pick
 
@@ -228,7 +228,7 @@ a test runner is the hard part.
 
 - Add the marketplace `Randroids-Dojo/skills`, then install `godot` only. The marketplace holds
   thirteen other unrelated plugins.
-- MIT. **1 skill.** Around 50 stars, pushed 2026-09-21: small and young, so scan it first.
+- MIT. **1 skill.** Around 50 stars, pushed 2026-12-14: small and young, so scan it first.
 
 ## Considered and not recommended
 
@@ -250,8 +250,8 @@ Same shape of problem, recorded in `skills/registry.json` with the full reasonin
 
 ### Donchitos/Claude-Code-Game-Studios
 
-The most-starred game-development set on GitHub (MIT, around 25,000 stars, checked 2026-10-02):
-49 agents and 72 workflow skills that model a whole game studio. Same shape of problem as
+The most-starred game-development set on GitHub (MIT, around 43,000 stars, checked 2026-12-16):
+49 agents and 78 workflow skills that model a whole game studio. Same shape of problem as
 superpowers: it is a framework with its own way of running a project, and the 72 skill
 descriptions alone cost more per turn than all of Mellu.mate. For engine knowledge without a
 second framework, take one engine plugin from the game development section above.

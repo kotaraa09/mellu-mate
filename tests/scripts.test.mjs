@@ -113,7 +113,7 @@ test('connect: a key for a removed connector is named with the way to take it ou
 });
 
 // --- a connector's one-time local step is actually shown ----------------------
-// graft is wired as an MCP server, but its tools return nothing until `graft build` has
+// graft is wired as an MCP server, but its tools return nothing until its `build` has
 // run once in the project. That step lives in the catalog as `note`. A note nobody prints
 // is the same as no note: the server gets added, every tool answers empty, and it looks
 // like the connector is broken. So pin that both the place a connector is chosen and the
@@ -123,7 +123,7 @@ for (const args of [['--list'], ['--apply', '--dry-run']]) {
     const r = await run(script('connect.mjs'), { cwd: repoRoot, args });
     assert(r.code === 0, `connect.mjs ${args.join(' ')} exited ${r.code}:
 ${r.out}`);
-    assertMatch(r.stdout, /graft@[\d.]+ build/,
+    assertMatch(r.stdout, /trail-code@[\d.]+ build/,
       'the graft entry carries a note naming the one-time build, and this output drops it.');
     assertMatch(r.stdout, /DO_NOT_TRACK/,
       'graft sends a usage ping. The catalog says so, and this output must not hide it.');
@@ -1183,6 +1183,7 @@ test('steps check: one change, a list already kept, or an older request ask noth
   for (const [why, turns] of [
     ['one change', [['fix the typo', ['Edit']]]],
     ['a list is kept', [['add a page', ['TodoWrite', 'Edit', 'Edit']]]],
+    ['the desktop app keeps the list', [['add a page', ['mcp__ccd_turn__update_plan', 'Edit', 'Edit']]]],
     ['the changes were in the last request', [['add a page', ['Edit', 'Edit']], ['thanks', []]]],
   ]) {
     const { dir, file } = stepsTranscript(turns);

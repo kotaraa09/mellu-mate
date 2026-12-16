@@ -127,8 +127,9 @@ export function applyPlan(
     const after = next.find((s) => s.status === 'pending')
     if (after) after.status = 'in_progress'
   }
-  for (const n of u.done ?? []) if (next[n - 1]) next[n - 1].status = 'completed'
-  if (typeof u.start === 'number' && next[u.start - 1]) next[u.start - 1].status = 'in_progress'
+  for (const n of u.done ?? []) { const s = next[n - 1]; if (s) s.status = 'completed' }
+  const started = typeof u.start === 'number' ? next[u.start - 1] : undefined
+  if (started) started.status = 'in_progress'
   return next
 }
 
@@ -414,7 +415,7 @@ const checkForUpdate = async ($: any) => {
 // in the background; the panel says how it went.
 const runUpdate = async ($: any) => {
   if ((await read($, updateInfo)).status === 'updating') return
-  await update($, updateInfo, (u) => ({ ...u, status: 'updating' }))
+  await update($, updateInfo, (u) => ({ ...u, status: 'updating' as const }))
   void (async () => {
     let ok = false
     try {
@@ -431,7 +432,7 @@ const runUpdate = async ($: any) => {
         if (argv === PLUGIN_STEP) ok = r?.exitCode === 0
       }
     } catch { ok = false }
-    await update($, updateInfo, (u) => ({ ...u, status: ok ? 'done' : 'failed' }))
+    await update($, updateInfo, (u) => ({ ...u, status: ok ? ('done' as const) : ('failed' as const) }))
   })()
 }
 
