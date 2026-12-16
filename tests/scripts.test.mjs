@@ -1280,6 +1280,24 @@ test('planning gate: only the first option of Ready? opens the build, in any lan
   assert((await edit(dir, 'Write', { file_path: join(dir, 'index.html') })).code === 0, 'the first option must open the build.');
 });
 
+// Every round ended with Ready?, and the form holds four questions: a user who did not know
+// whether Claude had more to ask picked "sure", and the build started with questions still
+// open (2026-12-16). Ready? now comes only once nothing is left to ask, and says so.
+test('planning gate: Ready? is asked only once nothing is left, everywhere it is described', async () => {
+  const { HOLD } = await import('../scripts/plan-gate.mjs');
+  const texts = {
+    'the hold': HOLD,
+    kickoff: readFileSync(join(repoRoot, 'skills', 'kickoff', 'SKILL.md'), 'utf8'),
+    'plan-feature': readFileSync(join(repoRoot, 'skills', 'plan-feature', 'SKILL.md'), 'utf8'),
+  };
+  for (const [where, text] of Object.entries(texts)) {
+    assertMatch(text, /nothing\s+(is\s+)?left\s+to\s+ask/i, `${where} must ask Ready? only once nothing is left to ask.`);
+    assertMatch(text, /no\s+Ready\?\s+question|without\s+(the\s+|a\s+)?Ready\?\s+question/i,
+      `${where} must say a round with more to come has no Ready? question.`);
+    assert(!/Every form ends with the ready question/i.test(text), `${where} still ends every form with Ready?.`);
+  }
+});
+
 test('planning gate: a form with no Ready? question changes nothing', async () => {
   const dir = await openedNewFolder();
   await gate(dir, ['--answer'], readyForm('Yes, start building', { header: 'Start' }));

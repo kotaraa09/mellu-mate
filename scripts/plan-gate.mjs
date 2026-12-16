@@ -10,9 +10,13 @@
 // a line Claude weighs, not a rule it cannot pass. Who decides the questions are over was
 // the fault: it was Claude. Now it is the user.
 //
-// Every round of questions goes through the question form, and every round ends with one
-// question whose header is "Ready?" and whose first option means "start building". Picking
-// that first option closes the gate. Any other answer opens it. A new folder opens it at
+// Every round of questions goes through the question form. Once Claude has nothing left to
+// ask, the round ends with one question whose header is "Ready?" and whose first option means
+// "start building". Picking that first option closes the gate. Any other answer opens it.
+// Until 1.8.0 every round ended with Ready?, and the form holds four questions: a user who
+// could not tell whether Claude had more to ask picked "sure", and the build started with
+// questions still open (2026-12-16). A round with more to come now has no Ready? question,
+// and the user can still type "start building" to stop early. A new folder opens it at
 // the start of the session. While it is open, writes outside the planning notes and
 // commands that create or install a project are held, with a reason that says to ask.
 //
@@ -145,12 +149,14 @@ export const isBuildCommand = (cmd) => BUILD_COMMAND.test(String(cmd ?? '')) || 
 
 export const HOLD = 'Mellu.mate held this: the user has not said to start building yet. You are ' +
   'still planning with them, and only they decide when the questions are over. Do not try ' +
-  'another way to make this change. Ask what is still open with the AskUserQuestion form. ' +
-  `End the form with a question whose header is exactly "${READY_HEADER}": ask whether the plan ` +
-  'is clear enough to start building. Its first option means "yes, start building" and its ' +
-  'second "not yet, I have more to say", both in the user\'s language. If the form cannot be ' +
-  'shown, ask in chat: a short reply such as "start building" from the user opens the build. ' +
-  'Planning notes under docs/ and .claude/ can still be written.';
+  'another way to make this change. Ask what is still open with the AskUserQuestion form, up ' +
+  `to four questions a round. While you still have more to ask, use every slot for them: no ${READY_HEADER} ` +
+  'question in that round, and the next round follows. Once nothing is left to ask, end the ' +
+  `form with a question whose header is exactly "${READY_HEADER}": say you have nothing more to ask, ` +
+  'sum the plan up in one line, and ask whether to start building. Its first option means ' +
+  '"yes, start building" and its second "not yet, I have more to say", both in the user\'s ' +
+  'language. If the form cannot be shown, ask in chat: a short reply such as "start building" ' +
+  'from the user opens the build. Planning notes under docs/ and .claude/ can still be written.';
 
 export const SETUP_GO = 'Mellu.mate: the user said to start. Finish setup before you build: ' +
   'if no form in this setup asked about skills and kickoff step 7 finds one that fits, ask that ' +

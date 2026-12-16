@@ -69,8 +69,15 @@ end of setup, and setup ran straight into building.
 
 In adopt mode with nothing to ask, the form holds only these and the ready question.
 
-**Every form ends with the ready question.** Its header is exactly `Ready?`, in English,
-whatever language the rest is in. The question asks whether the plan is clear enough to set
+**Ask in rounds of up to four questions, and the ready question only once nothing is left to
+ask.** While you still have questions, use every slot of the form for them: no Ready?
+question in that round, and the next round follows by itself. In the first form, one
+question's description says once that the user can type "start building" at any time to skip
+the rest. A user in testing could not tell whether Claude had more to ask, picked "sure" on a
+ready question at the end of a round, and the build started with questions still open.
+
+The ready question has the header exactly `Ready?`, in English, whatever language the rest is
+in. It says you have nothing more to ask, sums the plan up in one line, and asks whether to set
 the project up and start building. The first option means "yes, start" and the second "not
 yet, I have more to say", both in the user's language. In the first option's description, say
 that Claude Code will then ask a few times to save settings files, which hold the working
@@ -79,13 +86,13 @@ rules, the safety blocks and the list of checks, and that yes is safe.
 You never decide that the questions are over. The user does, with that first option. Until
 then Mellu.mate holds every change outside `docs/` and `.claude/`, and every command that
 creates or installs a project. When they pick "not yet" or write their own answer, take what
-they said, and show a new form with what is still open and the ready question again. A user in
-testing answered for three rounds and more, still thought the plan was unclear, and Claude
-started building anyway because it judged it had enough.
+they said, and ask about what it opened, ending with the ready question again once nothing is
+left. A user in testing answered for three rounds and more, still thought the plan was
+unclear, and Claude started building anyway because it judged it had enough.
 
-If the form cannot be shown, ask the same questions in chat, one message at a time, and end
-each with the ready question in words. A short typed "start building" or "go ahead" opens the
-gate as the first option does.
+If the form cannot be shown, ask the same questions in chat, one message at a time, and once
+nothing is left to ask, end with the ready question in words. A short typed "start building"
+or "go ahead" opens the gate as the first option does.
 
 ## 3. Detect the stack
 
