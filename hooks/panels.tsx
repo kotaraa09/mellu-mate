@@ -13,7 +13,7 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
 import type { Request, Step, Usage, Waiting } from '../types'
-import { clearHeld, clearHistory, clearOnStart, clearOnTurnEnd, holdText } from './clear-reminder'
+import { adviceAt, clearHeld, clearHistory, clearOnStart, clearOnTurnEnd, holdText } from './clear-reminder'
 import { afterFigures, moneyRange } from './estimate'
 import { atEnd, atSubmit, cancelDraft, draftChanged } from './estimate-hooks'
 import { FEATURES, FEATURES_DESCRIPTION } from './features'
@@ -69,6 +69,30 @@ export function contextParts(b: { rawMaxTokens?: number; categories?: ReadonlyAr
 export const share = (percent: number): string => (percent < 1 ? '<1%' : `${Math.round(percent)}%`)
 
 // How full the conversation is, as a bar of `width` cells.
+// The bar's parts as shares of the row, with the red line put in at `mark` percent: the part
+// it falls in is cut in two around it. Free space is the last part. No mark past the end.
+export type BarPart = { key: string; share: number; color: string } | { key: 'mark' }
+export const markedBar = (parts: { name: string; percent: number; color: string }[], mark: number | null): BarPart[] => {
+  const used = parts.reduce((n, p) => n + p.percent, 0)
+  const all = [...parts.map((p) => ({ key: p.name, share: p.percent, color: p.color })),
+    ...(used < 100 ? [{ key: 'free', share: 100 - used, color: 'inactive' }] : [])]
+  if (mark === null || !(mark > 0 && mark < 100)) return all
+  const out: BarPart[] = []
+  let at = 0
+  let placed = false
+  for (const p of all) {
+    if (!placed && at + p.share >= mark) {
+      const before = mark - at
+      if (before > 0) out.push({ ...p, key: `${p.key}-a`, share: before })
+      out.push({ key: 'mark' })
+      if (p.share - before > 0) out.push({ ...p, key: `${p.key}-b`, share: p.share - before })
+      placed = true
+    } else out.push(p)
+    at += p.share
+  }
+  return out
+}
+
 export const contextBar = (percent: number | null, width: number): string => {
   const full = percent === null ? 0 : Math.max(0, Math.min(width, Math.round((percent / 100) * width)))
   return '█'.repeat(full) + '░'.repeat(width - full)
@@ -337,7 +361,7 @@ const createRepo = async ($: any) => {
 // what they do. Shown all the time, they made a long panel, so a wide pane sets the buttons
 // two to a row, and "Hide descriptions" at the bottom takes the lines away for someone who
 // knows the buttons.
-const AUTOSHIP_NAME = 'Autoship'
+const AUTOSHIP_NAME = 'When a task is done'
 // What the picked level does once a task is finished and its checks pass, in plain words,
 // and in fine print what it needs (commands/autoship.md checks each before it is set).
 const LEVEL_NOTES: Record<string, string> = {
@@ -373,6 +397,35 @@ const engineDrawsCards = ($: any): Promise<boolean> =>
 // For the tests: the test engine answers no `$.session.version`, so it would see plain
 // buttons alone. null asks the engine again.
 export const assumeCards = (yes: boolean | null) => { cardsKnown = yes === null ? null : Promise.resolve(yes) }
+
+// The skills a person calls by name: those Claude never starts by itself (they set
+// disable-model-invocation in their SKILL.md), and humanizer, which mostly runs when asked.
+// Shown so a user learns what Mellu.mate can do beyond what it does on its own. A press puts
+// the command in the message box, for the user to say what they want before sending it.
+// scripts/validate.mjs holds this list to skills/: a new manual skill must be added here.
+export const SKILLS_YOU_CALL: { name: string; note: string; needs?: string }[] = [
+  { name: 'phenomenal', note: 'Designs a site or UI to an award-winning standard: one strong idea, motion and custom details' },
+  { name: 'humanizer', note: 'Rewrites text that sounds like AI so it reads like you, without changing what it says' },
+  { name: 'deploy', note: 'Puts your project online the first time, or ships an update. Says the host and cost first',
+    needs: 'Needs an account with a host, such as Vercel or Netlify' },
+  { name: 'generate-asset', note: 'Makes images, video, audio or 3D models for the project',
+    needs: 'Needs an AI provider\'s API key: Connect MCP' },
+  { name: 'pick-library', note: 'Finds a well-kept library for a job and checks its health before installing it' },
+  { name: 'write-tests', note: 'Starts a test suite, or adds tests to code that has none' },
+  { name: 'security-check', note: 'Scans for leaked keys, open endpoints and vulnerable dependencies. Changes nothing' },
+]
+// Puts `/mellu:<name> ` before whatever the user has typed, the caret after it.
+const fillSkill = async ($: any, name: string) => {
+  const command = `/mellu:${name} `
+  try {
+    const box = await $.prompt.read().catch(() => ({ text: '' }))
+    const rest = String(box?.text ?? '').replace(/^\/mellu:[\w-]+\s*/, '').trimStart()
+    const filled = await $.prompt.fill({ text: command + rest, cursor: command.length })
+    if (filled?.isFilled === false) throw new Error('no message box')
+  } catch {
+    $.ui.toast(`Type ${command.trim()} in the message box, then what you want`)
+  }
+}
 const CREATE_REPO = 'This folder has no git repository yet. Start one here with git init, add a .gitignore ' +
   'that keeps out .env and installed packages if there is none, and tell me in one plain line what you did. ' +
   'Do not commit anything.'
@@ -463,7 +516,7 @@ export const pressedNote = (p: { label: string; isQueued: boolean }): string =>
 // A symbol before each label, from the shapes every terminal font has. The desktop app shows
 // the same ones, so a button looks alike on both.
 const ICONS: Record<string, string> = {
-  continue: '▶', ship: '✓', undo: '↶', features: '☰', filetree: '▤', helpers: '◔', security: '◈', skills: '+', connect: '⇄',
+  continue: '▶', ship: '✓', undo: '↶', features: '☰', filetree: '▤', helpers: '◔', skills: '+', connect: '⇄',
   compact: '⇊', clear: '↺',
 }
 const withIcon = (key: string, label: string): string => (ICONS[key] ? `${ICONS[key]} ${label}` : label)
@@ -839,16 +892,26 @@ export const register: Register = (on) => {
     // rest. Blocks of text ran past the pane in the desktop app, twice: its font draws them at
     // another width than the pane's column count assumes. Shares of the row fit any font. (A
     // width like "19.53%" was refused, and the whole panel went blank.)
-    const free = Math.max(0, 100 - split.reduce((n, p) => n + p.percent, 0))
+    // The red line: past it, Mellu.mate's /clear reminder starts holding messages, and
+    // /compact or /clear makes each message cheaper (clear-reminder.ts).
+    const mark = u.contextWindow ? Math.min(100, (adviceAt() / u.contextWindow) * 100) : null
+    const pastMark = mark !== null && percent !== null && percent >= mark
     const bar = split.length
       ? (
         <Box key="context-bar" flexDirection="row" width="100%" height={1} overflow="hidden">
-          {split.map((p) => <Box key={`bar-${p.name}`} width={0} flexGrow={p.percent} height={1} backgroundColor={p.color} />)}
-          {free > 0 && <Box key="bar-free" width={0} flexGrow={free} height={1} backgroundColor="inactive" />}
+          {markedBar(split, mark).map((p) => 'share' in p
+            ? <Box key={`bar-${p.key}`} width={0} flexGrow={p.share} height={1} backgroundColor={p.color} />
+            : <Box key="bar-mark" width={1} flexShrink={0} height={1} backgroundColor="error" />)}
         </Box>
       )
-      : <Text color={fill} wrap="truncate">{contextBar(percent, cells)}</Text>
-    const legend = split.length > 0 && (
+      : (() => {
+        const text = contextBar(percent, cells)
+        const at = mark === null || mark >= 100 ? -1 : Math.min(cells - 1, Math.round((mark / 100) * cells))
+        return at < 0
+          ? <Text color={fill} wrap="truncate">{text}</Text>
+          : <Text color={fill} wrap="truncate">{text.slice(0, at)}<Text color="error">│</Text>{text.slice(at + 1)}</Text>
+      })()
+    const legend = (split.length > 0 || mark !== null) && (
       <Box key="context-parts" flexDirection="row" flexWrap="wrap" columnGap={2}>
         {split.map((p) => (
           <Box key={`part-${p.name}`} gap={1}>
@@ -856,6 +919,12 @@ export const register: Register = (on) => {
             <Text size="footnote" color="subtle">{`${p.name} ${share(p.percent)}`}</Text>
           </Box>
         ))}
+        {mark !== null && mark < 100 && (
+          <Box key="part-mark" gap={1}>
+            <Text color="error">│</Text>
+            <Text size="footnote" color="subtle">{`/compact or /clear past ${tokens(adviceAt())}`}</Text>
+          </Box>
+        )}
       </Box>
     )
     const conversation = (
@@ -867,6 +936,11 @@ export const register: Register = (on) => {
         <Box flexDirection="column">
           {bar}
           {legend}
+          {pastMark && (
+            <Text key="past-mark" size="footnote" color="error" wrap="wrap">
+              Past the red line: every message resends this whole chat. /compact or /clear makes each one cheaper.
+            </Text>
+          )}
         </Box>
         {asking
           ? (
@@ -943,14 +1017,20 @@ export const register: Register = (on) => {
         <Box key="tools" flexDirection="column" gap={1}>
           {heading('tools-heading', 'Tools')}
           {group([
-            { key: 'security', label: 'Secret scan', note: 'Looks for leaked API keys, tokens and passwords. Changes nothing',
-              onPress: command('security', 'Secret scan', 'mellu:security-check') },
             { key: 'skills', label: 'Find skills', note: 'Suggests skills and plugins for this project. Installs only the ones you pick',
               onPress: command('skills', 'Find skills', 'mellu:skills') },
             { key: 'connect', label: 'Connect MCP', note: 'Adds MCP servers and AI providers from one API-key form',
               needs: 'Advanced. Each service needs its own API key',
               onPress: command('connect', 'Connect MCP', 'mellu:connect') },
           ])}
+        </Box>
+        <Box key="skills-you-call" flexDirection="column" gap={1}>
+          {heading('skills-heading', 'Skills you call')}
+          {!brief && fine('Press one to put it in your message box, then add what you want and send it')}
+          {group(SKILLS_YOU_CALL.map((k) => ({
+            key: `skill-${k.name}`, label: `/mellu:${k.name}`, note: k.note, needs: k.needs ?? null,
+            onPress: () => { void fillSkill($, k.name) },
+          })))}
         </Box>
         {conversation}
         <Text color="promptBorder" wrap="truncate">{RULE}</Text>

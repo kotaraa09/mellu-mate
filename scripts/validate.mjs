@@ -1007,6 +1007,29 @@ if (stopHook && budgetInScript) {
     'warn before a fast tier outlives the Stop hook that runs it');
 }
 
+// --- 12c. the control panel lists every skill a person must call by name ---------
+// Its "Skills you call" section is where a user learns that /mellu:phenomenal or
+// /mellu:deploy exist at all: Claude never starts them. A manual skill left off the list is
+// one nobody finds; a name on it with no skill is a button that fills in a dead command.
+{
+  const panel = readFileSync(join(root, 'hooks', 'panels.tsx'), 'utf8');
+  const block = panel.match(/SKILLS_YOU_CALL[^=]*=\s*\[([\s\S]*?)\n\]/);
+  if (!block) {
+    err('hooks/panels.tsx', 'SKILLS_YOU_CALL is gone - update section 12c of scripts/validate.mjs');
+  } else {
+    const listed = new Set([...block[1].matchAll(/name: '([\w-]+)'/g)].map((m) => m[1]));
+    for (const d of skillNames) {
+      const fm = parseFrontmatter(readFileSync(join(skillsDir, d, 'SKILL.md'), 'utf8'), `skills/${d}`);
+      if (String(fm?.['disable-model-invocation']).toLowerCase() === 'true' && !listed.has(d)) {
+        err('hooks/panels.tsx', `skills/${d} can only be called by name, but SKILLS_YOU_CALL does not list it`);
+      }
+    }
+    for (const name of listed) {
+      if (!skillNames.includes(name)) err('hooks/panels.tsx', `SKILLS_YOU_CALL lists "${name}", but skills/${name} does not exist`);
+    }
+  }
+}
+
 // --- 13. one security policy, two copies, no drift ---------------------------
 // rules/permissions.json is what kickoff merges into a project. template/.claude/
 // settings.json is what anyone forking the template gets. They are the same policy

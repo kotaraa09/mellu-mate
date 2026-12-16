@@ -98,6 +98,9 @@ export const clearOnStart = (isInteractive: boolean) => { g = { ...g, isInteract
 export const clearOnStep = (tokens: number) => { if (tokens > 0) g = afterStep(g, tokens) }
 
 export const clearOnTurnEnd = (ctx: number | null) => { g = afterTurn(g, ctx) }
+// The size, in tokens, past which the reminder holds a message: the control panel draws its
+// red line on the context bar here, so the line and the reminder agree.
+export const adviceAt = (): number => floorOf(g) + ADVICE_LIMIT
 
 // The history to hold this message for, in tokens, or null to let it through. Pure, so an
 // ordinary message waits on nothing; panels.tsx reads the plan file only for a hold.

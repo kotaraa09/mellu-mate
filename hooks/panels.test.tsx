@@ -3,7 +3,7 @@
 import { describe, expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
-import { actionLabel, addRecent, assumeCards, applyPlan, applyTaskUpdate, continuesRequest, contextBar, contextParts, isPlanTool, fromTodos, isDevServer, money, requestTitle, sentByPerson, settingsFrom, stepLine, waitingOn } from './panels'
+import { actionLabel, addRecent, assumeCards, markedBar, SKILLS_YOU_CALL, applyPlan, applyTaskUpdate, continuesRequest, contextBar, contextParts, isPlanTool, fromTodos, isDevServer, money, requestTitle, sentByPerson, settingsFrom, stepLine, waitingOn } from './panels'
 import { ADVICE_LIMIT, afterStep, afterTurn, freshGuard, holdText, shouldHold } from './clear-reminder'
 import { costumeOf, flowOf, label, side } from './savvy-progress/register'
 import type { Request, Step } from '../types'
@@ -533,7 +533,7 @@ describe('the panels, drawn', () => {
       const ship = await ui.find({ key: 'ship' })
       expect(ship).toBeDefined()
       expect(await ui.find({ key: 'autoship' })).toBeDefined()
-      expect(await ui.find({ type: 'Text', text: /^Autoship/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /^When a task is done/ })).toBeDefined()
       // The level picked says what it does, and in fine print what it needs: at push, a
       // ship pushes too.
       expect(await ui.find({ type: 'Text', text: /commits it and uploads the branch/ })).toBeDefined()
@@ -622,6 +622,46 @@ describe('the panels, drawn', () => {
     expect(contextParts(breakdown).map((p) => p.name)).toEqual(['Messages', 'System prompt', 'System tools'])
     expect(contextBar(25, 8)).toBe('██░░░░░░')
     expect(contextBar(null, 4)).toBe('░░░░')
+  })
+
+  test('the red line cuts the bar where the /clear reminder starts', async ($, on) => {
+    const parts = [{ name: 'Messages', percent: 40, color: 'permission' }, { name: 'System prompt', percent: 10, color: 'promptBorder' }]
+    // At 25%, inside Messages: Messages is cut in two around the line, and free space stays last.
+    expect(markedBar(parts, 25)).toEqual([
+      { key: 'Messages-a', share: 25, color: 'permission' }, { key: 'mark' },
+      { key: 'Messages-b', share: 15, color: 'permission' },
+      { key: 'System prompt', share: 10, color: 'promptBorder' },
+      { key: 'free', share: 50, color: 'inactive' },
+    ])
+    // In free space, past what is used.
+    expect(markedBar(parts, 80).map((p) => p.key)).toEqual(['Messages', 'System prompt', 'free-a', 'mark', 'free-b'])
+    // No window known, or a line past the end: no line.
+    expect(markedBar(parts, null).some((p) => p.key === 'mark')).toBe(false)
+    expect(markedBar(parts, 100).some((p) => p.key === 'mark')).toBe(false)
+    // Drawn, with its meaning in the legend: 30k for a fresh chat and 80k more, in 200k.
+    project(on, { 'docs/STATE.md': '# State\n' })
+    breakdown = { rawMaxTokens: 200_000, categories: [
+      { name: 'Messages', tokens: 40_000, color: 'permission', isDeferred: false, kind: 'used' },
+      { name: 'Free space', tokens: 160_000, color: 'subtle', isDeferred: false, kind: 'free' },
+    ] }
+    const ui = await $.ui.mount({ plugin: 'mellu', surface: 'terminal', ...pane('mellu-controls') })
+    expect(await ui.find({ key: 'bar-mark' })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /\/compact or \/clear past 110k/ })).toBeDefined()
+    await ui.unmount()
+  })
+
+  test('a skill you call is listed, and a press puts its command in the message box', async ($, on) => {
+    project(on, { 'docs/STATE.md': '# State\n' })
+    const filled: string[] = []
+    on('prompt.read' as any, async () => ({ value: { text: 'make the hero bolder', cursor: 0 } }) as any)
+    on('prompt.fill' as any, async (_$: any, e: any) => { filled.push(e.text); return { isFilled: true, text: e.text, cursor: 0 } as any })
+    const ui = await $.ui.mount({ plugin: 'mellu', surface: 'terminal', ...pane('mellu-controls') })
+    for (const k of SKILLS_YOU_CALL) expect(await ui.find({ key: `skill-${k.name}` })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /award-winning/ })).toBeDefined()
+    await ui.press({ key: 'skill-phenomenal' })
+    await ui.unmount()
+    // What was typed stays, after the command.
+    expect(filled).toEqual(['/mellu:phenomenal make the hero bolder'])
   })
 
   test('with no git, the level is a Create repo button that asks Claude to start one', async ($, on) => {
