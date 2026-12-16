@@ -3,7 +3,7 @@
 import { describe, expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
-import { actionLabel, addRecent, applyPlan, applyTaskUpdate, continuesRequest, contextBar, contextParts, isPlanTool, fromTodos, isDevServer, money, requestTitle, sentByPerson, settingsFrom, stepLine, waitingOn } from './panels'
+import { actionLabel, addRecent, assumeCards, applyPlan, applyTaskUpdate, continuesRequest, contextBar, contextParts, isPlanTool, fromTodos, isDevServer, money, requestTitle, sentByPerson, settingsFrom, stepLine, waitingOn } from './panels'
 import { ADVICE_LIMIT, afterStep, afterTurn, freshGuard, holdText, shouldHold } from './clear-reminder'
 import { costumeOf, flowOf, label, side } from './savvy-progress/register'
 import type { Request, Step } from '../types'
@@ -523,24 +523,36 @@ describe('the panels, drawn', () => {
     expect(ran).toEqual(['mellu:autoship pr', 'mellu:skills', 'mellu:autoship pr', 'mellu:skills'])
   })
 
-  test('the control panel shows the level the project has, explains it on request, and offers setup only before it', async ($, on) => {
+  test('the control panel says what each control does, hides the lines on request, and offers setup only before it', async ($, on) => {
     project(on, { '.claude/autoship.json': JSON.stringify({ enabled: true, through: 'push' }) })
+    // Every surface says it: as a card on the terminal and the desktop app, and as a line
+    // under a plain button where a card would show its label alone or the engine is older.
+    for (const [surface, cards] of [['terminal', true], ['desktop', true], ['terminal', false], ['vscode', true]] as const) {
+      assumeCards(cards)
+      const ui = await $.ui.mount({ plugin: 'mellu', surface, ...pane('mellu-controls') })
+      const ship = await ui.find({ key: 'ship' })
+      expect(ship).toBeDefined()
+      expect(await ui.find({ key: 'autoship' })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /^When a task is done/ })).toBeDefined()
+      // The level picked says what it does: at Save and upload, saving uploads too.
+      expect(await ui.find({ type: 'Text', text: /saves and uploads by itself/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: 'Checks your work, saves it, then uploads it' })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /Changes nothing/ })).toBeDefined()
+      expect(await ui.find({ key: 'setup' })).toBeDefined()
+      expect(await ui.find({ key: 'create-repo' })).toBeUndefined()
+      await ui.unmount()
+    }
+    assumeCards(null)
+    const full = await $.ui.mount({ plugin: 'mellu', surface: 'terminal', ...pane('mellu-controls') })
+    await full.press({ key: 'descriptions' })
+    await full.unmount()
+    // Hidden: the buttons and settings stay, the lines go.
     const short = await $.ui.mount({ plugin: 'mellu', surface: 'terminal', ...pane('mellu-controls') })
-    expect(await short.find({ type: 'Text', text: /^When a task is done/ })).toBeDefined()
-    // Short by default: the buttons and settings, and no notes.
-    expect(await short.find({ type: 'Text', text: /does this much by itself/ })).toBeUndefined()
+    expect(await short.find({ key: 'ship' })).toBeDefined()
+    expect(await short.find({ key: 'autoship' })).toBeDefined()
+    expect(await short.find({ type: 'Text', text: /saves and uploads by itself/ })).toBeUndefined()
     expect(await short.find({ type: 'Text', text: /Changes nothing/ })).toBeUndefined()
-    await short.press({ key: 'controls-help' })
     await short.unmount()
-    const ui = await $.ui.mount({ plugin: 'mellu', surface: 'terminal', ...pane('mellu-controls') })
-    expect(await ui.find({ key: 'autoship' })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /does this much by itself/ })).toBeDefined()
-    // Each button says what it does beside it: at Save and upload, saving uploads too.
-    expect(await ui.find({ type: 'Text', text: 'Runs the checks, saves, then uploads it' })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /Changes nothing/ })).toBeDefined()
-    expect(await ui.find({ key: 'setup' })).toBeDefined()
-    expect(await ui.find({ key: 'create-repo' })).toBeUndefined()
-    await ui.unmount()
   })
 
   // A user pressed a button, saw nothing happen, and pressed it again: the panel must answer
@@ -616,7 +628,7 @@ describe('the panels, drawn', () => {
     for (const surface of SURFACES) {
       const ui = await $.ui.mount({ plugin: 'mellu', surface, ...pane('mellu-controls') })
       expect(await ui.find({ key: 'autoship' })).toBeUndefined()
-      expect(await ui.find({ type: 'Text', text: /Saved versions are not set up yet/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /Versions are off/ })).toBeDefined()
       await ui.press({ key: 'create-repo' })
       await ui.unmount()
     }
