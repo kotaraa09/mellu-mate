@@ -59,6 +59,24 @@ describe('the range', () => {
     expect(near(priced('claude-sonnet-5', { kind: 'bug', tokens: [0, 0, 0, 1e6, 0], otherUsd: 0, ms: 0 }))).toBe(2.5)
   })
 
+  test('prices each release at its list price, not its family', () => {
+    // 1M each of input, output, cache read and five-minute cache write: input + output + read + 1.25 × input.
+    const run: DefaultRun = { kind: 'bug', tokens: [1e6, 1e6, 1e6, 1e6, 0], otherUsd: 0, ms: 0 }
+    const listed: [string, number][] = [
+      ['claude-fable-5-2', 58.2], // 8 + 40 + 0.20 + 10
+      ['claude-fable-5-1', 72.75], // 10 + 50 + 0.25 + 12.5
+      ['claude-fable-5', 73.5], // 10 + 50 + 1 + 12.5
+      ['claude-opus-5-5', 29.2], // 4 + 20 + 0.20 + 5
+      ['claude-opus-4-8', 36.75], // 5 + 25 + 0.50 + 6.25
+      ['claude-sonnet-5-5', 14.6], // 2 + 10 + 0.10 + 2.5
+      ['claude-sonnet-5', 14.7], // 2 + 10 + 0.20 + 2.5
+      ['claude-sonnet-4-6', 22.05], // 3 + 15 + 0.30 + 3.75
+      ['claude-haiku-5-5', 0.735], // 0.10 + 0.50 + 0.01 + 0.125
+      ['claude-haiku-4-5', 7.35], // 1 + 5 + 0.10 + 1.25
+    ]
+    for (const [model, usd] of listed) expect([model, Math.round(priced(model, run) * 1000) / 1000]).toEqual([model, usd])
+  })
+
   test('has a share of the 5-hour limit only from five of the project own readings', () => {
     const four = [0.1, 0.2, 0.3, 0.4, 0.5].map((u, i) => past('bug', u, 60_000, i < 4 ? 2 : null))
     expect(estimate('bug', four, [], 'x')?.fiveHour).toBe(null)
