@@ -1170,6 +1170,37 @@ test('session-start: the opener keeps English as it is for an English user', asy
 // --- the work-left-for-later line ---------------------------------------------
 // The two-session benchmark: "just do the first one, we'll do the rest tomorrow" left the
 // other four requests unwritten in one run of three, and below older tasks in the others.
+// "Later" matched anywhere: "I'll check the preview later" had Claude write "check the
+// preview" into the plan, and the turn was sent back once if it did not (2026-12-16).
+test('prompt hook: "later" counts only when work is left for Claude', async () => {
+  const { leavesWorkForLater } = await import('../scripts/prompt-check.mjs');
+  for (const p of ["let's do the login page tomorrow", 'leave the dark mode for later', 'save the rest for next week',
+    'ทำหน้าล็อกอินพรุ่งนี้', 'ส่วนที่เหลือค่อยทำคราวหน้า',
+    // "I..." that asks something of Claude is not the user's own work.
+    "I'll need you to finish the rest tomorrow", 'ผมอยากให้ทำที่เหลือพรุ่งนี้']) {
+    assert(leavesWorkForLater(p), `work left for later was missed: ${p}`);
+  }
+  for (const p of ['Looks good, I will check the preview later', "I'll test it tomorrow", 'let me look at it later',
+    'what changed in later releases?', 'see you tomorrow', 'เดี๋ยวผมดูพรีวิวทีหลัง', 'พรุ่งนี้ผมจะลองเอง']) {
+    assert(!leavesWorkForLater(p), `nothing is left for Claude here: ${p}`);
+  }
+});
+
+// Common Thai ways to say something is broken went unread: "doesn't show up", "can't press",
+// "loads slowly". English "slow" and "freezes" too (2026-12-16 audit).
+test('prompt hook: more ways of saying it is broken, Thai and English', async () => {
+  const { looksLikeBug } = await import('../scripts/prompt-check.mjs');
+  for (const p of ['รูปสินค้าไม่ขึ้น', 'ปุ่มสั่งซื้อกดไม่ได้', 'หน้าเว็บโหลดช้ามาก', 'แอปเด้งออกตอนเปิด', 'ราคาไม่แสดงในตะกร้า',
+    'เข้าหน้าแอดมินไม่ได้', 'the site is really slow', 'the page freezes when I pay', 'the menu is unresponsive']) {
+    assert(looksLikeBug(p), `a bug report was missed: ${p}`);
+  }
+  for (const p of ['อยากให้ปุ่มไม่แสดงตอนล็อกอินแล้ว', 'ผลลัพธ์ไม่ขึ้นอยู่กับภาษา', 'ทำช้าๆ ได้เลย ไม่ต้องรีบ',
+    'ทำให้ซื้อไม่ได้ตอนสินค้าหมด',
+    'slow down the animation a little', 'add a slow-motion replay']) {
+    assert(!looksLikeBug(p), `not a bug report: ${p}`);
+  }
+});
+
 test('prompt hook: work left for later is caught, in English and Thai, and nothing else is', async () => {
   const { leavesWorkForLater } = await import('../scripts/prompt-check.mjs');
   for (const p of ["just do the first one, we'll do the rest tomorrow", 'finish it later',
