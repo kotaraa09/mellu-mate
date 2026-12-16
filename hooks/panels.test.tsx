@@ -289,9 +289,9 @@ describe('the control panel state', () => {
       local: JSON.stringify({ outputStyle: 'mellu:plain' }),
       state: '# State\n',
     })
-    expect(s).toEqual({ autoship: 'pr', cheap: true, plain: true, setUp: true, git: true })
+    expect(s).toEqual({ autoship: 'pr', cheap: true, cheapSince: '2026-10-06', plain: true, setUp: true, git: true })
     const fresh = settingsFrom({ autoship: JSON.stringify({ enabled: false, through: 'merge' }), cheap: null, local: null, state: '<!-- easyclaude:not-kicked-off -->' })
-    expect(fresh).toEqual({ autoship: 'off', cheap: false, plain: false, setUp: false, git: true })
+    expect(fresh).toEqual({ autoship: 'off', cheap: false, cheapSince: null, plain: false, setUp: false, git: true })
     // A level the command does not know arms nothing, so the panel must not show it as set.
     expect(settingsFrom({ autoship: JSON.stringify({ enabled: true, through: 'everything' }), cheap: null, local: null, state: null }).autoship).toBe('off')
   })
@@ -666,6 +666,17 @@ describe('the panels, drawn', () => {
     // Not installed here, so not offered.
     expect(await open.find({ key: 'skill-impeccable' })).toBeUndefined()
     await open.unmount()
+  })
+
+  // Cheap mode stays on in every session until /mellu:full, but the panel said "for this
+  // session": a user who forgot it was on got told to /clear in every session (2026-12-16).
+  test('cheap mode says it stays on until turned off, and since when', async ($, on) => {
+    project(on, { 'docs/STATE.md': '# State\n', '.claude/cheap-session': '2026-12-16\n' })
+    const ui = await $.ui.mount({ plugin: 'mellu', surface: 'terminal', ...pane('mellu-controls') })
+    expect(await ui.find({ type: 'Text', text: /until you turn it off/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /On since 2026-12-16/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /for this session/ })).toBeUndefined()
+    await ui.unmount()
   })
 
   test('with no git, the level is a Create repo button that asks Claude to start one', async ($, on) => {

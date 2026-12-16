@@ -1051,6 +1051,48 @@ test('prompt hook: a Thai message in a long session gets the language line on it
   assert(!en.out.trim(), `an English message stays silent, long session or not:\n${en.out}`);
 });
 
+// Read as the user's own words, the desktop app's wrappers and the panel's own buttons got
+// notes meant for requests: the panel's Undo ("I want to undo...") and /create-pr were told
+// to list what else "the feature" must change, and "I wouldn't call it bug" got the debug
+// line (2026-12-16).
+const nudgesFor = async (text) => {
+  const m = await import('../scripts/prompt-check.mjs');
+  return [m.looksLikeBug(text) && 'bug', m.asksForFeature(text) && 'feature', m.asksToFinishSeveral(text) && 'finish',
+    m.leavesWorkForLater(text) && 'later', m.asksForSolvedPiece(text) && 'library'].filter(Boolean);
+};
+// The string literals of one constant or call, joined: 'a ' + 'b' reads as "a b".
+const literal = (src) => [...src.matchAll(/'((?:[^'\\]|\\.)*)'/g)].map((m) => m[1].replace(/\\'/g, "'")).join('');
+test('prompt hook: the desktop app\'s wrappers and the panel\'s buttons get no note', async () => {
+  for (const wrapped of [
+    '<create-pr-command>\n## Overview\nCreate a pull request for the changes in this session.\n</create-pr-command>',
+    '<ci-monitor-event>The checks failed: 2 tests broken on windows-latest.</ci-monitor-event>',
+    '<side-sessions-event>The session finished. It fixed the bug and wants to finish the rest later.</side-sessions-event>',
+  ]) {
+    const got = await nudgesFor(wrapped);
+    assert(!got.length, `a wrapper from the app is not the user's words, but got ${got}: ${wrapped}`);
+  }
+  const panels = readFileSync(join(repoRoot, 'hooks', 'panels.tsx'), 'utf8');
+  const update = readFileSync(join(repoRoot, 'hooks', 'update.ts'), 'utf8');
+  const sent = [
+    ...[...panels.matchAll(/ask\('[\w-]+', '[^']*', ('(?:[^'\\]|\\.)*')\)/g)].map((m) => literal(m[1])),
+    literal(panels.match(/const CREATE_REPO = ([\s\S]*?)\n(?:\S|\n)/)[1]),
+    literal(update.match(/export const ASK_CLAUDE = ([\s\S]*?)\n(?:\S|\n)/)[1]),
+  ];
+  assert(sent.length >= 5, `found only ${sent.length} button messages in hooks/panels.tsx - update this test`);
+  for (const text of sent) {
+    const got = await nudgesFor(text);
+    assert(!got.length, `a panel button's own message got ${got}: ${text}`);
+  }
+  // "I want you to..." asks for work, not a feature; "I want a..." still is one.
+  assert(!(await nudgesFor('Next I want you to read our plugin and find gaps we overlooked')).length, 'a review is not a feature');
+  assert((await nudgesFor('I want a dark mode on the settings page')).includes('feature'), 'a feature is still one');
+  // Said not to be a bug.
+  for (const t of ["I found 2 bad behaviours (I wouldn't call it bug)", 'this is not a bug, just a question', 'ไม่ใช่บั๊กนะ แค่อยากถาม']) {
+    assert(!(await nudgesFor(t)).includes('bug'), `"${t}" says it is not a bug`);
+  }
+  assert((await nudgesFor('the checkout is broken')).includes('bug'), 'a real bug report still is one');
+});
+
 test('prompt hook: cheap mode gets no debug line', async () => {
   const { dir, file } = transcript([30_000, 31_000]);
   const r = await promptHook(dir, file, '/mellu:cheap the checkout breaks');
@@ -1296,6 +1338,52 @@ test('planning gate: Ready? is asked only once nothing is left, everywhere it is
       `${where} must say a round with more to come has no Ready? question.`);
     assert(!/Every form ends with the ready question/i.test(text), `${where} still ends every form with Ready?.`);
   }
+});
+
+const editIn = (dir, tool_name, tool_input, session_id) => gate(dir, ['--edit'], { tool_name, tool_input, session_id });
+const skillStarts = (dir, skill, session_id) =>
+  gate(dir, ['--skill'], { tool_name: 'Skill', tool_input: { skill }, session_id });
+const existingProject = () => {
+  const dir = projectDir();
+  writeFileSync(join(dir, 'app.js'), 'export {};\n');
+  return dir;
+};
+
+// With Ready? only in the last round, a feature planned in an existing project had nothing
+// holding the build while the rounds went on: the gate closed only on a "not yet" to a Ready?
+// question, and early rounds no longer had one (2026-12-16). The gate now closes when a
+// planning skill starts, whether Claude loads it or the user types it.
+test('planning gate: starting a planning skill holds the build until Ready?, in an existing project too', async () => {
+  const dir = existingProject();
+  const app = { file_path: join(dir, 'app.js') };
+  assert((await editIn(dir, 'Write', app, 's1')).code === 0, 'an existing project is not held before any planning.');
+  await skillStarts(dir, 'mellu:debug', 's1');
+  assert((await editIn(dir, 'Write', app, 's1')).code === 0, 'a skill that does not plan holds nothing.');
+  await skillStarts(dir, 'mellu:plan-feature', 's1');
+  assert((await editIn(dir, 'Write', app, 's1')).code === 2, 'planning a feature must hold the build.');
+  assert((await editIn(dir, 'Write', { file_path: join(dir, 'docs', 'STATE.md') }, 's1')).code === 0, 'the spec can still be written.');
+  await gate(dir, ['--answer'], { ...readyForm('Yes, start building'), session_id: 's1' });
+  assert((await editIn(dir, 'Write', app, 's1')).code === 0, 'the first option of Ready? must open the build.');
+  // Typed by the user, the skill never passes through the Skill tool.
+  const typedDir = existingProject();
+  const { file } = transcript([30_000]);
+  await promptHook(typedDir, file, '/mellu:plan-feature a booking page', 's2');
+  assert((await editIn(typedDir, 'Write', { file_path: join(typedDir, 'app.js') }, 's2')).code === 2,
+    'a typed /mellu:plan-feature must hold the build too.');
+});
+
+// A "not yet" left a lock in the temp folder for a week: a quick fix in the next day's
+// session was held with "the user has not said to start building" (2026-12-16).
+test('planning gate: a lock from planning a feature ends with its session; setup keeps its own', async () => {
+  const dir = existingProject();
+  await skillStarts(dir, 'mellu:plan-feature', 'monday');
+  assert((await editIn(dir, 'Write', { file_path: join(dir, 'app.js') }, 'monday')).code === 2, 'held in its own session.');
+  assert((await editIn(dir, 'Write', { file_path: join(dir, 'app.js') }, 'tuesday')).code === 0,
+    'a later session must not inherit a feature plan it never saw.');
+  // A new project's setup lock is not a session's: a /clear or a resume must not lift it.
+  const fresh = await openedNewFolder();
+  assert((await editIn(fresh, 'Write', { file_path: join(fresh, 'app.js') }, 'another')).code === 2,
+    'setup still holds the build in a new session.');
 });
 
 test('planning gate: a form with no Ready? question changes nothing', async () => {
