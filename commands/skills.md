@@ -141,8 +141,9 @@ which is not always the repository's name. This works in the desktop app as well
 `/plugin` opens a browsing screen and a user who has never seen it does not know what to press.
 
 Only if `claude` does not run in a shell here, hand the user the slash commands to type:
-`/plugin marketplace add <owner>/<repo>`, then `/plugin`, and install the named plugin from
-the list.
+`/plugin marketplace add <owner>/<repo>`, then `/plugin install <plugin>@<marketplace name>`.
+Claude Code 2.1.339 and later install it right away. On an older one that opens a details
+screen instead: tell them to press Install there.
 
 ## 7. Watch for the two collisions
 

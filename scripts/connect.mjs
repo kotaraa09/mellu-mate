@@ -68,7 +68,7 @@ const CONNECTORS = [
       'always-on cost in this catalog. For the full set, remove the server and re-add it',
       'with INSPO_PROFILE=full. Add INSPO_IMAGES=none to drop screenshots from results.',
     ],
-    add: () => ['-s', 'project', 'inspo', '-e', 'INSPO_PROFILE=lite', '--', 'npx', '-y', 'inspo-mcp@0.1.16'],
+    add: () => ['-s', 'project', 'inspo', '-e', 'INSPO_PROFILE=lite', '--', 'npx', '-y', 'inspo-mcp@0.2.0'],
   },
   {
     name: 'graft', key: null,
@@ -78,13 +78,19 @@ const CONNECTORS = [
     // SKILL.md into the project. All three collide with what Mellu.mate already owns: the
     // hook set in hooks/hooks.json, and a token budget that CI fails on. The MCP server is
     // the part that carries the benefit, and it costs nothing until a tool is called.
+    //
+    // graft now ships as Trail, from the same repository (trailhq/Trail-Code): the old
+    // @nanonets/graft package stopped at 0.30.1. The server keeps the name graft here, so a
+    // project that added it before keeps its tool names (mcp__graft__*), which explore-code
+    // looks for, and its map still lives in graft/.
     note: [
-      'graft needs a graph before its tools return anything. In the project, run:',
-      '  npx -y @nanonets/graft@0.16.0 build',
+      'graft (now published as Trail) needs a map before its tools return anything. In the project, run:',
+      '  npx -y @trailhq/trail-code@0.30.5 build',
       'Add graft/ to .gitignore, and run build again after a large change.',
-      'It sends one anonymous usage ping. Set DO_NOT_TRACK=1 to switch that off.',
+      'It checks npm for a new version once a day and sends one anonymous usage ping.',
+      'Set DO_NOT_TRACK=1 to switch both off.',
     ],
-    add: () => ['-s', 'project', 'graft', '--', 'npx', '-y', '@nanonets/graft@0.16.0', 'mcp'],
+    add: () => ['-s', 'project', 'graft', '--', 'npx', '-y', '@trailhq/trail-code@0.30.5', 'mcp'],
   },
   {
     name: 'context7', key: 'CONTEXT7_API_KEY',

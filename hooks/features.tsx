@@ -40,12 +40,12 @@ export function parseFeatures(md: string): Feature[] {
   for (const raw of md.split(/\r?\n/)) {
     const line = raw.trim()
     const head = /^##\s+(.+)$/.exec(line)
-    if (head) { f = { name: head[1].trim(), icon: DEFAULT_ICON, about: '', files: [], tests: [] }; out.push(f); continue }
+    if (head) { f = { name: (head[1] ?? '').trim(), icon: DEFAULT_ICON, about: '', files: [], tests: [] }; out.push(f); continue }
     if (!f || !line || line.startsWith('#') || line.startsWith('<!--')) continue
     const icon = /^[-*]\s*icon\s*:\s*(\S+)\s*$/i.exec(line)
-    if (icon) { if ([...icon[1]].length <= 2) f.icon = icon[1]; continue }
+    if (icon) { const v = icon[1] ?? ''; if (v && [...v].length <= 2) f.icon = v; continue }
     const field = /^[-*]\s*(files|tests)\s*:\s*(.*)$/i.exec(line)
-    if (field) { f[field[1].toLowerCase() as 'files' | 'tests'].push(...listOf(field[2])); continue }
+    if (field) { f[(field[1] ?? '').toLowerCase() as 'files' | 'tests'].push(...listOf(field[2] ?? '')); continue }
     if (!f.about) f.about = line
   }
   return out

@@ -3,7 +3,10 @@ import { describe, expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
 import { changedFrom, coversNow, isChanged, isChecked, matches, parseChecks, parseFeatures } from './features'
-import type { Checks } from './features'
+import type { Checks, Feature } from './features'
+
+// LIST below has three features; the type check cannot know that.
+const three = (md: string) => parseFeatures(md) as [Feature, Feature, Feature]
 
 const pane = {
   component: 'Pane' as const,
@@ -46,7 +49,7 @@ const world = (on: On, { list = LIST as string | null, status = ' M src/cart/bad
 
 describe('the feature map', () => {
   test('reads each feature, its line, its files and its tests', () => {
-    const f = parseFeatures(LIST)
+    const f = three(LIST)
     expect(f.map((x) => x.name)).toEqual(['Cart', 'Checkout', 'Admin page'])
     expect(f[0].about).toBe('Holds the plants a shopper picked.')
     expect(f.map((x) => x.icon)).toEqual(['🛒', '💳', '•'])
@@ -66,7 +69,7 @@ describe('the feature map', () => {
 
   test('changed files come from git, renames by their new name', () => {
     expect(changedFrom(' M src/a.js\n?? new.js\nR  old.js -> src/b.js\n')).toEqual(['src/a.js', 'new.js', 'src/b.js'])
-    const [cart, checkout] = parseFeatures(LIST)
+    const [cart, checkout] = three(LIST)
     expect(isChanged(cart, ['src/cart/badge.js'])).toBe(true)
     expect(isChanged(checkout, ['src/cart/badge.js'])).toBe(false)
     expect(isChanged(checkout, ['tests/pay.test.js'])).toBe(true)
@@ -87,7 +90,7 @@ describe('the feature map', () => {
   })
 
   test('Checked: unchanged, covered by a passing check of exactly this change, every test ran', () => {
-    const [cart, checkout, admin] = parseFeatures(LIST)
+    const [cart, checkout, admin] = three(LIST)
     const changed = ['src/cart/badge.js']
     const all: Checks = { at: 1, passed: true, changed, steps: [{ name: 'test', passed: true, scope: 'all' }] }
     expect(isChecked(checkout, changed, all)).toBe(true)
