@@ -25,7 +25,7 @@ says: staged contrasts, one-line closers, forced triads, dashes everywhere, infl
 stock AI words. Its numbered patterns come from Wikipedia's "Signs of AI writing". Say "does
 this sound like AI" or ask to make a draft sound human, and it fires.
 
-- MIT. **1 skill, about 89 tokens per turn**, paid on every session whether there is prose or
+- MIT. **1 skill, about 78 tokens per turn**, paid on every session whether there is prose or
   not.
 - Instructions only: no code to run, no Python, and nothing sent anywhere. The notes are in
   `skills/humanizer/PROVENANCE.md`.
