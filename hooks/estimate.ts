@@ -88,13 +88,22 @@ export const requestKind = (text: string): Kind | null => {
 }
 
 // --- prices -----------------------------------------------------------------------------
-// USD per million tokens: input, output, cache read, cache write. The engine reports tokens,
-// not money, for a helper and for a benchmark run on another model, so those are estimates.
+// USD per million tokens: input, output, cache read, cache write kept five minutes (1.25 times
+// the input). The engine reports tokens, not money, for a helper and for a benchmark run on
+// another model, so those are estimates. List prices; the first row that matches a model id
+// wins, so a release sits above its family.
+// Haiku 5.5 costs more for a request whose prompt is over 100,000 tokens. A benchmark run is
+// a sum of many requests with no prompt size each, so it is priced at the ordinary rate.
 const PRICES: [RegExp, [number, number, number, number]][] = [
-  [/fable|mythos/, [10, 50, 0.25, 12.5]],
+  [/(fable|mythos)-5-2/, [8, 40, 0.2, 10]],
+  [/(fable|mythos)-5-1/, [10, 50, 0.25, 12.5]],
+  [/fable|mythos/, [10, 50, 1, 12.5]],
   [/opus-5-5/, [4, 20, 0.2, 5]],
   [/opus/, [5, 25, 0.5, 6.25]],
-  [/sonnet/, [2, 10, 0.2, 2.5]],
+  [/sonnet-5-5/, [2, 10, 0.1, 2.5]],
+  [/sonnet-5/, [2, 10, 0.2, 2.5]],
+  [/sonnet/, [3, 15, 0.3, 3.75]],
+  [/haiku-5-5/, [0.1, 0.5, 0.01, 0.125]],
   [/haiku/, [1, 5, 0.1, 1.25]],
 ]
 export const priceOf = (model: string): [number, number, number, number] =>
