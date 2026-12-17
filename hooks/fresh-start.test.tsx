@@ -278,7 +278,7 @@ test('a button with its description inside never takes the white primary look', 
   for (const key of ['ship', 'undo', 'features', 'fresh', 'compact', 'clear']) {
     const card: any = await ui.find({ key })
     // A card: more than a label is inside the button.
-    expect(JSON.stringify(card)).toMatch(/footnote/)
+    expect(JSON.stringify(card)).toMatch(/"type":"Svg"/)
     expect(card.props.variant).toBe('secondary')
   }
   await ui.unmount()
