@@ -30,7 +30,7 @@ const NAME = 'mellu-preview';
 const mod = join(target, NAME);
 
 // Mellu.mate's hooks module: the entry and the files it starts.
-const FILES = ['register.tsx', 'panels.tsx', 'clear-reminder.ts', 'savvy-progress/register.tsx', 'estimate.ts', 'estimate-hooks.ts', 'estimate-defaults.ts', 'tools-check.ts', 'update.ts', 'features.tsx', 'fresh-start.ts', 'rules.ts'];
+const FILES = ['register.tsx', 'panels.tsx', 'clear-reminder.ts', 'savvy-progress/register.tsx', 'estimate.ts', 'estimate-hooks.ts', 'estimate-defaults.ts', 'tools-check.ts', 'update.ts', 'features.tsx', 'fresh-start.ts', 'kept.ts', 'rules.ts'];
 const swaps = [
   [/plugin: 'mellu'/g, `plugin: '${NAME}'`],
   [/'mellu-controls'/g, `'${NAME}-controls'`],
@@ -42,6 +42,8 @@ const swaps = [
   [/const CONTROLS_TITLE = '⚙'/g, "const CONTROLS_TITLE = '⚙ P'"],
   [/const FEATURES_TITLE = '☰'/g, "const FEATURES_TITLE = '☰ P'"],
   [/pane: '◔'/g, "pane: '◔ P'"],
+  // The copy has no plugins/ of its own, so it uses this repository's.
+  [/\$\{\$\.plugin\.root\}\$\{KEPT_SCRIPT\}/g, `${root.replaceAll('\\', '/')}/plugins/blast-radius/scripts/kept.mjs`],
   // The copy has no scripts/ or rules/ of its own, so it uses this repository's.
   [/\$\{\$\.plugin\.root\}\$\{RULES_SCRIPT\}/g, `${root.replaceAll('\\', '/')}/scripts/project-rules.mjs`],
   [/askAboutEdited\(rules\.edited, \$\.plugin\.root\)/g, `askAboutEdited(rules.edited, '${root.replaceAll('\\', '/')}')`],

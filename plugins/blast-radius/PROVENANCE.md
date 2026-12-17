@@ -8,7 +8,7 @@ This mod is **vendored third-party code**, adapted for Mellu.mate.
 | Pinned commit | `569c5283d9a0a7ee7938df85bb32e4f48cbb8c86` (version 0.1.0) |
 | Vendored | 2026-10-08 |
 | License | Apache-2.0 - see `LICENSE` |
-| Contains | **executable code**: a Claude Code hooks module that runs `git` and migration tools in dry-run form |
+| Contains | **executable code**: a Claude Code hooks module that runs `git` and migration tools in dry-run form, and Mellu.mate's `scripts/kept.mjs`, which moves files and runs `pg_dump`, `pg_restore` and `psql` |
 
 `LICENSE` must ship with this folder, and the copyright header at the top of
 `blast-radius.mjs` must stay. Apache-2.0 section 4 also asks that a changed file says it
@@ -32,8 +32,10 @@ refuses the command and tells Claude not to retry it.
   `ri`, `erase`, `rmdir`) with `-Recurse` or `-Force`, however shortened or written
   (`-Rec`, `-Recurse:$true`), also inside a block such as `if (...) { ... }`, and the same
   git commands as in Bash.
-- **Nothing is held when nobody is at the screen** (a `-p` run or the SDK). Upstream would
-  wait ten minutes and then refuse. Claude Code's own permission rules still apply there.
+- **Nothing is held when nobody is at the screen** (a `-p` run). Upstream would wait ten
+  minutes and then refuse. Claude Code's own permission rules still apply there. The desktop
+  app counts as someone there once it shows the session; up to 0.1.1 it did not, so nothing
+  was held in it.
 - **A very large folder is counted to 20,000 files**, then the report says "at least". A
   folder it cannot list makes the count "at least" too.
 - **A path it cannot read is said, not guessed.** A target with a variable (`$HOME`,
@@ -41,14 +43,39 @@ refuses the command and tells Claude not to retry it.
   it" instead of "delete nothing". A real name with brackets, such as `app/[id]`, is
   measured as that folder, not read as a pattern, and on Windows a pattern ignores case.
 
+## Added by Mellu.mate
+
+None of this is in the original mod.
+
+- **It holds commands that wipe data** (`hooks/data-risk.mjs`): resets by Supabase, Prisma,
+  Rails, Laravel, Django and others, Docker volumes, SQL that drops, truncates, or deletes
+  with no `WHERE`, the same in an npm script or a `.sql` file, a delete of a database file,
+  and SQL sent through a database connector (MCP). It says in plain words what would be lost,
+  and when the database is not on this computer.
+- **A trash.** "Move to trash" moves the files instead, for `rm`, `Remove-Item` and
+  `git clean`. Several deletes on one line are measured and moved together.
+- **A copy first.** "Save a copy, then run" copies a SQLite file, or a PostgreSQL database
+  where `pg_dump` is installed or runs in the database's own Docker container. The command
+  waits until the copy is done, and does not run when it fails.
+- **Where they are kept:** `~/.claude/mellu-kept/`, readable by the user only. Files on
+  another drive stay on it, in the project's `.claude/mellu-kept/`, which git ignores.
+  Nothing is deleted from there until the user empties it. The control panel puts things back.
+
+What it cannot do: see what a program does inside (`node wipe.js` runs unheld), or copy a
+MySQL, MongoDB or hosted database it has no tool for. It says so and offers no copy.
+
+A connection address is read from the project's `.env` by the script, handed to `pg_dump`
+through its environment, and never printed, stored, or sent to Claude.
+
 ## Why it is a plugin of its own
 
 Claude Code loads one hooks module per plugin and takes one hook per event from it, and
 Mellu.mate hooks `tool.call` itself. As a plugin of its own, Blast Radius keeps its own
 hooks. Mellu.mate lists it under `dependencies`, so it installs and updates with Mellu.mate.
 
-`hooks/blast-radius.test.ts` is Mellu.mate's: it checks the Windows, PowerShell and no-hold
-changes with `claude plugin test plugins/blast-radius`.
+`hooks/blast-radius.test.ts` is Mellu.mate's: it checks the changes and additions with
+`claude plugin test plugins/blast-radius`. `tests/kept.test.mjs` in Mellu.mate checks the
+trash and the copies on real files and databases.
 
 ## Updating
 

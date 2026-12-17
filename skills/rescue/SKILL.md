@@ -24,6 +24,16 @@ Claude Code keeps a copy of every file before Claude edits it, git or not. If th
 
 In testing, without that pointer, Claude dug through Claude Code's backup copies by hand to restore one stylesheet: 30 steps and $0.64 for what `/rewind` does at once.
 
+## 2b. Deleted files, or a wiped database: look in the trash
+
+When Mellu.mate held the command, the user may have kept what it removed:
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/plugins/blast-radius/scripts/kept.mjs" list .
+```
+
+Each line it lists can go back with `restore . <id>`, after a yes. Files never overwrite what is there now, and a database is saved as it is now first. The user can do the same from the control panel, under "Trash and copies". `[]` means nothing was kept.
+
 ## 3. Find out where things actually stand
 
 Look before you touch. Run all of these and read them properly:

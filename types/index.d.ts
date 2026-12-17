@@ -107,6 +107,29 @@ export type UpdateInfo = {
   status: 'idle' | 'updating' | 'done' | 'failed'
 }
 
+// Something Blast Radius kept: files moved to its trash, or a copy of a database
+// (plugins/blast-radius/scripts/kept.mjs).
+export type Kept = {
+  id: string
+  kind: 'trash' | 'database'
+  name: string
+  at: number
+  files?: number | null
+  bytes?: number | null
+  // The folder that holds it.
+  store?: string
+}
+
+// What the control panel is asking or saying about them.
+export type KeptTalk = {
+  // Waiting for a yes: delete it all, or put this database back.
+  asks?: 'empty' | string
+  busy?: boolean
+  said?: string
+  // A database that would not go back, and why.
+  failed?: { id: string; why: string }
+}
+
 // The rules setup copied into this project, against the ones Mellu.mate has now
 // (scripts/project-rules.mjs). Null until checked, and where there is nothing to say.
 export type RulesInfo = {
@@ -202,6 +225,9 @@ declare module 'claude-code' {
       featurePicked: string | null
       // A newer release, and how its update went.
       update: UpdateInfo
+      // The trash and the database copies, and what the panel is asking about them.
+      kept: Kept[]
+      keptTalk: KeptTalk
       // Newer rules for this project, and how updating them went.
       rules: RulesInfo | null
     }

@@ -39,6 +39,9 @@ claude plugin test plugins/blast-radius
 claude plugin validate plugins/filetree
 ```
 
+The trash and the database copies in `plugins/blast-radius/scripts/` need no Claude Code:
+`node scripts/test.mjs kept` tests them. On GitHub, `kept.yml` does it on a real PostgreSQL.
+
 Four rules of the engine shape `hooks/`. A plugin loads one hooks module. It takes one
 hook per event from it, so `session.start`, `prompt.submit` and `turn.complete` are hooked
 in `panels.tsx` alone, which calls the other parts. And the validator follows `$` only into
