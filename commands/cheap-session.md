@@ -19,8 +19,8 @@ Do this:
 ```
 Cheap session armed. Three things to do yourself:
 
-  1. Run: /clear                   ← start short; your plan stays in docs/STATE.md
-  2. Run: /model sonnet            ← about a third less per task; I can't do this for you
+  1. Run: /clear                   ← start short; your plan stays in docs/STATE.md. To keep a note of this chat, press Fresh start in the control panel instead
+  2. Run: /model sonnet            ← about half the price per token; I can't do this for you
   3. Run: /mellu:full         ← when you're done, to clear the contract
 
 Your model is shown in the UI, so you can't lose track of it.
@@ -28,11 +28,11 @@ Your model is shown in the UI, so you can't lose track of it.
 
 6. Say nothing else.
 
-<!-- "about a third less": Opus 5.5 is $4 / $20 per million tokens, Sonnet 5.5 is $2 / $10,
-     but re-reading the conversation from the cache costs $0.20 per million on both, so
-     "half" overstated it. Measured on 2026-10-14, cheap mode on four small tasks cost $0.31
-     on Sonnet 5.5 against $0.54 on Opus 5.5: 30% to 50% less per task. This line said "5x"
-     from an older price list, then "about half". The switch is worth making once for a whole
+<!-- "about half": Opus 5.5 is $4 / $20 per million tokens and Sonnet 5.5 is $2 / $10. Re-reading
+     the conversation from the cache is $0.20 against $0.10 (checked 2026-12-17; on 2026-10-14
+     it was the same on both, and this line said "about a third less per task"). A task can
+     take more steps on one model than the other, so it is the price that halves, not every
+     bill. The switch is worth making once for a whole
      stretch, as here. Switching for a single turn is a different trade: a cache belongs to
      one model, so the new model re-reads the whole conversation at the cache-write price. -->
 

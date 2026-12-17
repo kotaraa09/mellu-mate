@@ -10,8 +10,8 @@ Budget mode, **this turn only**. The user is low on credits and wants a working 
 
 <!-- This command does not switch model. It used to set "model: sonnet", but a cache
      belongs to one model, so a one-turn switch made the new model re-read the whole
-     conversation at the cache-write price - and Sonnet 5.5 is half the price of Opus 5.5 for
-     new text only, not a fifth; reading the cached conversation costs the same on both. Measured on one task, staying on the session's model with these
+     conversation at the cache-write price. Sonnet 5.5 is half the price of Opus 5.5, not a
+     fifth, so in a long conversation that re-read costs more than one turn saves. Measured on one task, staying on the session's model with these
      rules saved about a third, run after run. For a longer stretch, /mellu:cheap-session
      suggests /model sonnet once, and the saving then holds. The largest saving of all is a
      short conversation: scripts/prompt-check.mjs holds this command back when the
@@ -25,7 +25,9 @@ If the above is empty, continue the previous `/mellu:cheap` task under this same
 
 ## Contract
 
+- Before you write anything, stop at the first that does the job: it does not need to exist; it is already in this project; the language or the browser does it; a library already installed does it. Only then write the least code that works. If part of the request needs nothing, say so in one line.
 - Ship the **narrowest thing that works**. Happy path only. No abstractions, no config surface, no defensive layers.
+- Cheap never means cutting what protects the user: checks on what people type in, errors that would lose their data, security, or anything they asked for by name. Keep "not", "never", "only" and every number exact in what you write to them.
 - Prefer editing one existing file over creating new ones. **No new dependencies.**
 - No refactors. No doc updates. No writes to `docs/STATE.md`.
 - The verify gate still runs when the turn ends. It costs wall-clock, not tokens, and a cheap fix that doesn't compile is not a fix.

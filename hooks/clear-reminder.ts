@@ -14,8 +14,11 @@
 // turn.complete are hooked in panels.tsx, and turn.step in savvy-progress/, which call the
 // functions below. This file hooks only the events nothing else in Mellu.mate does, so its
 // classic.SessionStart also runs the tools check (tools-check.ts).
+import { atom, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
+import type { Fresh } from '../types'
+import { carryOver, takeNote } from './fresh-start'
 import { type Os, toolsNote } from './tools-check'
 
 // Where a conversation counts as long: 400k tokens, or 70% of a window too small for that.
@@ -49,10 +52,12 @@ export function holdText(history: number, plan: string | null, message: string):
   if (thai) {
     return `Mellu.mate: บทสนทนานี้ยาวแล้ว มีประวัติประมาณ ${k} โทเคน และทุกขั้นตอนจะอ่านประวัติทั้งหมดซ้ำ ` +
       `ถ้านี่เป็นงานใหม่ ให้พิมพ์ /clear ก่อน${plan ? ` แผนของคุณยังอยู่ใน ${plan}` : ''} และทุกขั้นตอนจะถูกลง ` +
+      'หรือพิมพ์ /mellu-fresh เพื่อเริ่มใหม่โดยเก็บโน้ตสั้น ๆ ของบทสนทนานี้ไว้ ' +
       'ถ้าจะทำต่อในบทสนทนานี้ ให้ส่งข้อความเดิมอีกครั้ง'
   }
   return `Mellu.mate: this conversation holds about ${k} tokens of history, and every step re-reads all of it. ` +
     `If this is a new task, type /clear first${plan ? `: your plan stays in ${plan}` : ''}, and every step costs less. ` +
+    'Or type /mellu-fresh to start fresh with a short note of this one. ' +
     'To go on here, send your message again.'
 }
 
@@ -81,6 +86,9 @@ export const freshGuard = (isInteractive = true, expectFloor = false): Guard =>
 
 const floorOf = (g: Guard): number => g.floor ?? FLOOR_GUESS
 
+// What a fresh conversation starts with: for the cost of Fresh start (fresh-start.ts).
+export const floorNow = (): number => floorOf(g)
+
 // Whether to hold this message, given the conversation's size after the last turn. Only a
 // message a person sent: a helper's report or a scheduled prompt cannot be sent again.
 export function shouldHold(g: Guard, text: string, fromPerson: boolean): boolean {
@@ -101,6 +109,11 @@ export const afterTurn = (g: Guard, ctx: number | null, window: number | null = 
   const next = g.expectFloor ? { ...g, floor: ctx, expectFloor: false } : g
   return { ...next, ctx, window, heldAt: next.heldAt !== null && ctx < next.heldAt / 2 ? null : next.heldAt }
 }
+
+// The same state panels.tsx keeps (fresh-start.ts): a shorter conversation ends both.
+const NO_NOTE: Fresh = { status: 'idle', note: null, costUsd: null, after: null }
+const fresh = atom({ plugin: 'mellu', key: 'fresh' } as const, NO_NOTE)
+const away = atom({ plugin: 'mellu', key: 'away' } as const, null)
 
 // Module state: a reload starts it over with the guessed floor.
 let g = freshGuard()
@@ -146,6 +159,15 @@ export const register: Register = (on) => {
     }
     // A fresh conversation: its first request is measured as the floor.
     if (e.source === 'startup' || e.source === 'clear') g = freshGuard(g.isInteractive, true)
+    if (e.source === 'clear' || e.source === 'compact') {
+      await update($, away, () => null)
+      await update($, fresh, (f) => (f.status === 'started' ? f : NO_NOTE))
+    }
+    // The note Fresh start wrote from the conversation it cleared (fresh-start.ts).
+    if (e.source === 'clear') {
+      const note = takeNote()
+      if (note) r = { ...r, additionalContext: [...(r?.additionalContext ?? []), carryOver(note)] }
+    }
     else if (e.source === 'resume' || e.source === 'fork') {
       // A resumed conversation is the costly case, so its size is read now, before the first
       // message: the figures the engine restored with it. Its floor stays the guess.

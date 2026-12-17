@@ -12,11 +12,12 @@
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
-import type { Request, Step, Usage, Waiting } from '../types'
-import { adviceFor, compactWindowOf, clearHeld, clearHistory, clearOnStart, clearOnTurnEnd, holdText } from './clear-reminder'
+import type { Fresh, Request, Step, Usage, Waiting } from '../types'
+import { adviceFor, compactWindowOf, clearHeld, clearHistory, clearOnStart, clearOnTurnEnd, floorNow, holdText } from './clear-reminder'
 import { afterFigures, moneyRange } from './estimate'
 import { atEnd, atSubmit, cancelDraft, draftChanged } from './estimate-hooks'
 import { FEATURES, FEATURES_DESCRIPTION } from './features'
+import { AWAY_MS, NOTE_MODEL, NOTE_SYSTEM, NOTE_TIMEOUT_MS, NOTE_TOKENS, SUGGEST_AT, awayCost, awayLine, awayTail, holdNote, noteCost, notePrompt, shortLog } from './fresh-start'
 import { HELPERS_DESCRIPTION, helperEnded } from './savvy-progress/register'
 import { ASK_CLAUDE, CHECK_EVERY_MS, PLUGIN_STEP, RELEASES, installedFrom, latestFrom, newer, updateSteps } from './update'
 
@@ -40,6 +41,10 @@ const skillsShown = atom({ plugin: 'mellu', key: 'skillsShown' } as const, false
 // The button pressed last, while its note shows (see press), and the /clear question.
 const pressed = atom({ plugin: 'mellu', key: 'pressed' } as const, null)
 const clearAsk = atom({ plugin: 'mellu', key: 'clearAsk' } as const, false)
+// Fresh start's note, and what going on costs after a break; see fresh-start.ts.
+const NO_NOTE: Fresh = { status: 'idle', note: null, costUsd: null, after: null }
+const fresh = atom({ plugin: 'mellu', key: 'fresh' } as const, NO_NOTE)
+const away = atom({ plugin: 'mellu', key: 'away' } as const, null)
 // A newer release, and the update the button runs; see update.ts.
 const updateInfo = atom({ plugin: 'mellu', key: 'update' } as const, { current: null, latest: null, url: null, status: 'idle' })
 
@@ -455,6 +460,61 @@ const press = async ($: any, key: string, label: string, work: () => Promise<unk
   void work().catch(() => undefined).finally(() => inFlight.delete(key))
 }
 
+// --- fresh start (fresh-start.ts) ---------------------------------------------------------
+// Whether Claude is working, or something it started still runs: a note written now would
+// miss the end of it, and /clear would leave it behind.
+const isBusy = (r: Request | null): boolean => r !== null && (r.endedAt === null || (r.waiting?.length ?? 0) > 0)
+
+// Writes the note, in the background: a press has 10 seconds, and the note takes longer.
+// Nothing is cleared here. The user reads the note first, then says yes.
+const writeNote = async ($: any) => {
+  if ((await read($, fresh)).status === 'writing') return
+  const r = await read($, request)
+  if (isBusy(r)) return update($, fresh, () => ({ ...NO_NOTE, status: 'busy' as const }))
+  const after = r?.startedAt ?? null
+  await update($, fresh, () => ({ ...NO_NOTE, status: 'writing' as const, after }))
+  void (async () => {
+    let next: Fresh = { ...NO_NOTE, status: 'failed' }
+    try {
+      const log = shortLog(await $.session.messages())
+      if (log) {
+        const a = await $.model.complete({
+          model: NOTE_MODEL, system: NOTE_SYSTEM, prompt: notePrompt(log), maxTokens: NOTE_TOKENS, timeoutMs: NOTE_TIMEOUT_MS,
+        })
+        if (a.isAnswered && a.text.trim()) next = { status: 'ready', note: a.text.trim(), costUsd: noteCost(a.usage), after }
+      }
+    } catch { /* no note: the panel says nothing was cleared */ }
+    // A message sent while the note was being written is the user going on here.
+    await update($, fresh, (f) => (f.status === 'writing' && f.after === after ? next : f))
+  })()
+}
+
+// The user said yes: clear, and hand the note to the conversation that opens.
+const startFresh = async ($: any) => {
+  const [f, r] = await Promise.all([read($, fresh), read($, request)])
+  if (f.status !== 'ready' || !f.note) return
+  if (isBusy(r) || (r?.startedAt ?? null) !== f.after) return update($, fresh, () => ({ ...NO_NOTE, status: 'busy' as const }))
+  holdNote(f.note)
+  await update($, fresh, () => ({ ...f, status: 'started' as const }))
+  await update($, away, () => null)
+  void (async () => {
+    try { await $.command.run({ command: 'clear', args: '' }) } catch {
+      holdNote(null)
+      await update($, fresh, () => ({ ...NO_NOTE, status: 'failed' as const }))
+    }
+  })()
+}
+
+// Once a minute, quietly: an hour after the last request the stored conversation is gone.
+const checkAway = async ($: any) => {
+  const [r, u, known] = await Promise.all([read($, request), read($, usage), read($, away)])
+  if (known || !r || isBusy(r) || r.endedAt === null || (await $.clock.now()) - r.endedAt < AWAY_MS) return
+  const cost = awayCost(String(await $.session.model()), u.contextTokens, floorNow())
+  if (!cost) return
+  await update($, away, () => cost)
+  $.ui.status(awayLine(cost))
+}
+
 // --- the update button (update.ts) --------------------------------------------------------
 // Once per load of the module, in the background, when the control panel first draws: the
 // panel never waits on GitHub. The answer is kept for CHECK_EVERY_MS across sessions.
@@ -510,7 +570,7 @@ export const pressedNote = (p: { label: string; isQueued: boolean }): string =>
 // the same ones, so a button looks alike on both.
 const ICONS: Record<string, string> = {
   continue: '▶', ship: '✓', undo: '↶', features: '☰', filetree: '▤', helpers: '◔', skills: '+', connect: '⇄',
-  compact: '⇊', clear: '↺',
+  fresh: '✦', compact: '⇊', clear: '↺',
 }
 const withIcon = (key: string, label: string): string => (ICONS[key] ? `${ICONS[key]} ${label}` : label)
 
@@ -546,6 +606,8 @@ const refresh = async ($: any, atStart: boolean) => {
   const waiting = r.waiting?.length ?? 0
   // The estimate shown before the request rides beside its cost (hooks/estimate.ts).
   const usual = r.estimate ? ` (usual ${moneyRange(r.estimate.usd)})` : ''
+  const gone = r.endedAt === null ? null : await read($, away)
+  if (gone) return $.ui.status(awayLine(gone))
   $.ui.status(r.endedAt === null
     ? `Mellu.mate: ${stepLine(r.steps) ?? r.recent?.[r.recent.length - 1] ?? `${r.tools} actions`} · ${money(spent)}${usual}`
     : waiting
@@ -663,7 +725,9 @@ export const register: Register = (on) => {
         await update($, helpersNow, () => at)
       })()
     })
+    $.clock.every(60_000, () => { void checkAway($).catch(() => undefined) })
     await $.command.register({ name: FEATURES, description: FEATURES_DESCRIPTION })
+    await $.command.register({ name: 'mellu-fresh', description: 'Start a fresh conversation that keeps a short note of this one' })
     await $.command.register({ name: 'mellu-panels', description: 'Open the Mellu.mate control panel' })
     await update($, usage, () => ({ costUsd: null, contextTokens: null, contextWindow: null, contextPercent: null }))
     // A resumed or reloaded session starts with no request in progress.
@@ -677,6 +741,12 @@ export const register: Register = (on) => {
     return { text: 'Mellu.mate control panel opened.' }
   })
 
+  on('command.run', { command: 'mellu-fresh' }, async ($) => {
+    await openControls($)
+    await writeNote($)
+    return { text: 'Fresh start: the note shows in the Mellu.mate control panel (/mellu-panels). Nothing is cleared until you say yes there.' }
+  })
+
   // Nothing here is awaited before the request goes on: awaiting the figures held every
   // request back by about a second, and the state write alone by 0.4s. No response has
   // arrived yet, so the cost read a moment later is still the starting cost. The /clear
@@ -687,7 +757,8 @@ export const register: Register = (on) => {
     const box = await next(e)
     draftChanged($, box.text,
       async () => { const r = await read($, request); return r !== null && r.endedAt === null },
-      () => { void read($, request).then((r) => (r ? refreshLater($, false) : $.ui.status(undefined))) })
+      () => { void read($, request).then((r) => (r ? refreshLater($, false) : $.ui.status(undefined))) },
+      async () => { const a = await read($, away); return a ? awayTail(a) : '' })
     return box
   })
 
@@ -706,6 +777,9 @@ export const register: Register = (on) => {
         return { drop: holdText(history, plan, text) }
       }
     }
+    // The message stores the conversation again, and a note written before it is out of date.
+    void update($, away, () => null)
+    if (!text.trimStart().startsWith('/')) void update($, fresh, (f) => (f.status === 'idle' ? f : NO_NOTE))
     // A background task's report is Claude carrying on with the request, not a new one: as a
     // new request, the bar and the progress panel took "<task-notification>..." as its title.
     void inOrder(() => (continuesRequest(e.origin, text) ? resumeRequest($) : startRequest($, text)))
@@ -751,10 +825,10 @@ export const register: Register = (on) => {
     // Read side by side, and the figures fresh: the panel shows how full the conversation is
     // now, not as it was at the end of the last request.
     // The split is /context's own `summary` count: estimated here, with no request to the API.
-    const [s, kept, live, brief, last, asking, now, context, upd, engineCards, showSkills] = await Promise.all([
+    const [s, kept, live, brief, last, asking, now, context, upd, engineCards, showSkills, f, gone] = await Promise.all([
       readSettings($), read($, usage), readUsage($), read($, controlsBrief), read($, pressed), read($, clearAsk), $.clock.now(),
       $.session.usage({ breakdown: 'summary' }).then((x: any) => x?.context, () => null),
-      read($, updateInfo), engineDrawsCards($), read($, skillsShown),
+      read($, updateInfo), engineDrawsCards($), read($, skillsShown), read($, fresh), read($, away),
     ])
     // A companion skill shows only where it is installed, looked for once the list opens.
     const skillsListed = showSkills
@@ -905,12 +979,13 @@ export const register: Register = (on) => {
     const pastMark = mark !== null && percent !== null && percent >= mark
     const free = Math.max(0, 100 - split.reduce((n, p) => n + p.percent, 0))
     // The line is a layer laid over the bar, placed by shares of the row as the bar's parts
-    // are, so the bar under it keeps its full width. Where the surface draws an Svg it is a
+    // are, so the bar under it keeps its full width. An engine older than the cards refuses a
+    // fraction of a row, and the whole panel went blank. Where the surface draws an Svg it is a
     // thin tick that stands out above and below the bar; the terminal draws a ┃ in the cell.
     const { Svg } = table
     const tick = Svg && e.surface !== 'terminal'
     const markLayer = mark !== null && mark < 100 && (
-      <Box key="bar-mark" position="absolute" left={0} right={0} top={tick ? -0.3 : 0} flexDirection="row">
+      <Box key="bar-mark" position="absolute" left={0} right={0} top={tick && engineCards ? -0.3 : 0} flexDirection="row">
         <Box key="mark-before" width={0} flexGrow={mark} />
         {tick
           ? <Svg key="mark-tick" width={3} height={26} alt="Red line: past here, /compact or /clear"
@@ -963,7 +1038,12 @@ export const register: Register = (on) => {
           {legend}
           {pastMark && (
             <Text key="past-mark" size="footnote" color="error" wrap="wrap">
-              Past the red line: every message resends this whole chat. /compact or /clear makes each one cheaper.
+              Past the red line: every message resends this whole chat. Fresh start, /compact or /clear makes each one cheaper.
+            </Text>
+          )}
+          {!pastMark && (u.contextTokens ?? 0) >= SUGGEST_AT && (
+            <Text key="suggest-fresh" size="footnote" color="subtle" wrap="wrap">
+              {`Starting a new task? Claude re-reads all ${tokens(u.contextTokens)} of this chat at every step. Fresh start makes each one cheaper.`}
             </Text>
           )}
         </Box>
@@ -980,13 +1060,56 @@ export const register: Register = (on) => {
             </Box>
           )
           : group([
+            { key: 'fresh', label: 'Fresh start', onPress: () => writeNote($), primary: pastMark || gone !== null,
+              note: 'Writes a short note of where you are, then starts an empty chat that knows it. You read the note first',
+              needs: 'Sonnet writes the note, for about $0.04' },
             { key: 'compact', label: '/compact', note: 'Replaces the chat with a summary to free context. Claude keeps the gist',
               onPress: command('compact', '/compact', 'compact') },
             { key: 'clear', label: '/clear', note: 'Starts with an empty context. Your files stay. Asks you first',
               onPress: () => update($, clearAsk, () => true) },
-          ])}
+          ], true)}
       </Box>
     )
+    // Fresh start and the welcome back, at the top: the context window is far down the panel.
+    const dismiss = () => Promise.all([update($, fresh, () => NO_NOTE), update($, away, () => null)])
+    const box = (key: string, color: string, children: any) => (
+      <Box key={key} flexDirection="column" borderStyle="round" borderColor={color} paddingX={1}>{children}</Box>
+    )
+    const freshBox = f.status === 'writing'
+      ? box('fresh-writing', 'suggestion', <Text wrap="wrap">Writing a short note of this chat. It takes a few seconds, and nothing is cleared yet.</Text>)
+      : f.status === 'ready'
+        ? box('fresh-ready', 'suggestion', [
+          <Text key="t" weight="semibold" wrap="wrap">Start fresh with this note?</Text>,
+          <Text key="n" wrap="wrap">{f.note}</Text>,
+          <Text key="l" size="footnote" color="subtle" wrap="wrap">{`Claude forgets the rest of this chat. Your files and your plan stay. The note cost ${money(f.costUsd)}.`}</Text>,
+          <Box key="b" gap={1}>
+            <Button key="fresh-yes" variant="primary" label="Start fresh" onPress={() => startFresh($)} />
+            <Button key="fresh-no" label="Stay here" onPress={dismiss} />
+          </Box>,
+        ])
+        : f.status === 'started'
+          ? box('fresh-started', 'success', [
+            <Text key="t" color="success" wrap="wrap">This is a fresh chat, and Claude has your note. Type what you want to do next.</Text>,
+            <Text key="n" size="footnote" color="subtle" wrap="wrap">{f.note}</Text>,
+          ])
+          : f.status === 'busy' || f.status === 'failed'
+            ? box('fresh-stopped', 'warning', [
+              <Text key="t" wrap="wrap">{f.status === 'busy'
+                ? 'Claude is still working, so nothing was cleared. Press Fresh start again when it has finished.'
+                : 'The note could not be written, so nothing was cleared. You can try again.'}</Text>,
+              <Box key="b" gap={1}>
+                <Button key="fresh-again" label="Try again" onPress={() => writeNote($)} />
+                <Button key="fresh-close" label="Close" onPress={dismiss} />
+              </Box>,
+            ])
+            : gone && box('welcome-back', 'suggestion', [
+              <Text key="t" weight="semibold">Welcome back</Text>,
+              <Text key="n" wrap="wrap">{`Claude Code keeps a chat stored for about an hour. Going on here stores all ${tokens(gone.tokens)} again: about ${money(gone.goOnUsd)} on top of your next message. A fresh start costs about ${money(gone.freshUsd)}.`}</Text>,
+              <Box key="b" gap={1}>
+                <Button key="away-fresh" variant="primary" label="Fresh start" onPress={() => writeNote($)} />
+                <Button key="away-stay" label="Go on here" onPress={dismiss} />
+              </Box>,
+            ])
     return (
       <Box flexDirection="column" paddingX={1} gap={1}>
         <Box key="header" justifyContent="space-between" alignItems="center" gap={1}>
@@ -994,6 +1117,7 @@ export const register: Register = (on) => {
           <Text color="subtle" tabular wrap="truncate">{`This session ${money(u.costUsd)}`}</Text>
         </Box>
         {updateBox}
+        {freshBox}
         {note && (
           <Box key="pressed-note" borderStyle="round" borderColor="success" paddingX={1}>
             <Text color="success" wrap="wrap">{note}</Text>
