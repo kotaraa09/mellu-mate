@@ -52,12 +52,12 @@ export function holdText(history: number, plan: string | null, message: string):
   if (thai) {
     return `Mellu.mate: บทสนทนานี้ยาวแล้ว มีประวัติประมาณ ${k} โทเคน และทุกขั้นตอนจะอ่านประวัติทั้งหมดซ้ำ ` +
       `ถ้านี่เป็นงานใหม่ ให้พิมพ์ /clear ก่อน${plan ? ` แผนของคุณยังอยู่ใน ${plan}` : ''} และทุกขั้นตอนจะถูกลง ` +
-      'หรือพิมพ์ /mellu-fresh เพื่อเริ่มใหม่โดยเก็บโน้ตสั้น ๆ ของบทสนทนานี้ไว้ ' +
+      'หรือพิมพ์ /mellu-fresh เพื่อล้างแชตนี้แต่เก็บโน้ตสั้น ๆ ไว้ ' +
       'ถ้าจะทำต่อในบทสนทนานี้ ให้ส่งข้อความเดิมอีกครั้ง'
   }
   return `Mellu.mate: this conversation holds about ${k} tokens of history, and every step re-reads all of it. ` +
     `If this is a new task, type /clear first${plan ? `: your plan stays in ${plan}` : ''}, and every step costs less. ` +
-    'Or type /mellu-fresh to start fresh with a short note of this one. ' +
+    'Or type /mellu-fresh to clear this chat but keep a short note of it. ' +
     'To go on here, send your message again.'
 }
 

@@ -66,8 +66,8 @@ describe('what it costs', () => {
     // Its own start stored again as well, and the note: never only the note.
     expect(a.freshUsd.toFixed(2)).toBe('0.40')
     expect(awayCost('claude-sonnet-5-5', 300_000, 45_000)!.goOnUsd.toFixed(2)).toBe('1.20')
-    expect(awayLine(a)).toMatch(/\$2\.40 extra.*\$0\.40.*\/mellu-fresh/)
-    expect(awayTail(a)).toMatch(/plus about \$2\.40 after the break/)
+    expect(awayLine(a)).toMatch(/\$2\.40 extra.*\$0\.40 with \/mellu-fresh/)
+    expect(awayTail(a)).toMatch(/plus about \$2\.40 because you were away/)
   })
 
   test('says nothing when it saves little, or the size is unknown', async () => {
@@ -165,7 +165,7 @@ describe('Fresh start', () => {
     const ui = await $.ui.mount(controls)
     await ui.press({ key: 'fresh' })
     await settle()
-    expect(await ui.find({ type: 'Text', text: /could not be written, so nothing was cleared/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /Couldn't write the note, so nothing was cleared/ })).toBeDefined()
     expect(await ui.find({ key: 'fresh-yes' })).toBeUndefined()
     expect(did.ran).toEqual([])
     await ui.unmount()
@@ -200,13 +200,34 @@ describe('Fresh start', () => {
     project(on, answered)
     contextTokens = SUGGEST_AT
     const ui = await $.ui.mount(controls)
-    expect(await ui.find({ type: 'Text', text: /Starting a new task/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /This chat is getting long/ })).toBeDefined()
     await ui.unmount()
     contextTokens = SUGGEST_AT - 1
     const short = await $.ui.mount(controls)
-    expect(await short.find({ type: 'Text', text: /Starting a new task/ })).toBeUndefined()
+    expect(await short.find({ type: 'Text', text: /This chat is getting long/ })).toBeUndefined()
     await short.unmount()
   })
+})
+
+// The desktop app fills a primary button white, and a card's light text could not be read.
+// The version is answered as a session does: assumeCards reaches this file's copy of the
+// panel, not the one the engine runs, so a test that used it never drew a card.
+test('a button with its description inside never takes the white primary look', async ($, on) => {
+  project(on, answered)
+  on('session.version', async () => ({ value: { version: '2.1.347' } }) as any)
+  // An engine older than cards refuses the tree, and the panel never draws one there.
+  const ui = await $.ui.mount({ ...controls, surface: 'desktop' as const }).catch((e: unknown) => {
+    if (/no implementation for ui.render/.test(String(e))) return null
+    throw e
+  })
+  if (!ui) return
+  for (const key of ['fresh', 'continue', 'ship']) {
+    const card: any = await ui.find({ key })
+    // A card: the description is inside the button.
+    expect(JSON.stringify(card)).toMatch(/footnote/)
+    expect(card.props.variant).toBe('secondary')
+  }
+  await ui.unmount()
 })
 
 describe('Welcome back', () => {
@@ -224,7 +245,7 @@ describe('Welcome back', () => {
     await clock.advance(240_000)
     await settle()
     expect(await ui.find({ key: 'welcome-back' })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /about \$2\.40 on top/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /adds about \$2\.40 to your next message/ })).toBeDefined()
     // The next message goes through at once, and takes the box with it.
     const sent: any = await $.prompt.submit({ text: 'now the footer' } as any)
     expect(sent.drop).toBeUndefined()

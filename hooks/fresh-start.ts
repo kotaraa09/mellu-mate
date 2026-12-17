@@ -175,10 +175,10 @@ const usd = (n: number): string => `$${n.toFixed(2)}`
 
 // The status line's words, above the prompt where the user is about to type.
 export const awayLine = (a: Away): string =>
-  `Mellu.mate: after the break, going on here costs about ${usd(a.goOnUsd)} extra. Fresh start costs about ${usd(a.freshUsd)}: /mellu-fresh`
+  `Mellu.mate: you've been away a while. Your next message here costs about ${usd(a.goOnUsd)} extra, or about ${usd(a.freshUsd)} with /mellu-fresh`
 
 // Added to the estimate while the user types, so the two figures never disagree.
-export const awayTail = (a: Away): string => ` · plus about ${usd(a.goOnUsd)} after the break (/mellu-fresh: about ${usd(a.freshUsd)})`
+export const awayTail = (a: Away): string => ` · plus about ${usd(a.goOnUsd)} because you were away (about ${usd(a.freshUsd)} with /mellu-fresh)`
 
 // --- the note, held between /clear and the conversation it opens --------------------------
 // Module state: /clear does not reload the module.

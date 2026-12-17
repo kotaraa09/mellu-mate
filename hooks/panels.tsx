@@ -464,13 +464,15 @@ const press = async ($: any, key: string, label: string, work: () => Promise<unk
 // Whether Claude is working, or something it started still runs: a note written now would
 // miss the end of it, and /clear would leave it behind.
 const isBusy = (r: Request | null): boolean => r !== null && (r.endedAt === null || (r.waiting?.length ?? 0) > 0)
+// Helpers are asked for too: another plugin can keep the Stop that lists them from reaching us.
+const helperRuns = async ($: any): Promise<boolean> => (await read($, helpers)).some((a: any) => a.status === 'running')
 
 // Writes the note, in the background: a press has 10 seconds, and the note takes longer.
 // Nothing is cleared here. The user reads the note first, then says yes.
 const writeNote = async ($: any) => {
   if ((await read($, fresh)).status === 'writing') return
   const r = await read($, request)
-  if (isBusy(r)) return update($, fresh, () => ({ ...NO_NOTE, status: 'busy' as const }))
+  if (isBusy(r) || await helperRuns($)) return update($, fresh, () => ({ ...NO_NOTE, status: 'busy' as const }))
   const after = r?.startedAt ?? null
   await update($, fresh, () => ({ ...NO_NOTE, status: 'writing' as const, after }))
   void (async () => {
@@ -493,7 +495,7 @@ const writeNote = async ($: any) => {
 const startFresh = async ($: any) => {
   const [f, r] = await Promise.all([read($, fresh), read($, request)])
   if (f.status !== 'ready' || !f.note) return
-  if (isBusy(r) || (r?.startedAt ?? null) !== f.after) return update($, fresh, () => ({ ...NO_NOTE, status: 'busy' as const }))
+  if (isBusy(r) || await helperRuns($) || (r?.startedAt ?? null) !== f.after) return update($, fresh, () => ({ ...NO_NOTE, status: 'busy' as const }))
   holdNote(f.note)
   await update($, fresh, () => ({ ...f, status: 'started' as const }))
   await update($, away, () => null)
@@ -727,7 +729,7 @@ export const register: Register = (on) => {
     })
     $.clock.every(60_000, () => { void checkAway($).catch(() => undefined) })
     await $.command.register({ name: FEATURES, description: FEATURES_DESCRIPTION })
-    await $.command.register({ name: 'mellu-fresh', description: 'Start a fresh conversation that keeps a short note of this one' })
+    await $.command.register({ name: 'mellu-fresh', description: 'Clear this chat but keep a short note of it' })
     await $.command.register({ name: 'mellu-panels', description: 'Open the Mellu.mate control panel' })
     await update($, usage, () => ({ costUsd: null, contextTokens: null, contextWindow: null, contextPercent: null }))
     // A resumed or reloaded session starts with no request in progress.
@@ -744,7 +746,7 @@ export const register: Register = (on) => {
   on('command.run', { command: 'mellu-fresh' }, async ($) => {
     await openControls($)
     await writeNote($)
-    return { text: 'Fresh start: the note shows in the Mellu.mate control panel (/mellu-panels). Nothing is cleared until you say yes there.' }
+    return { text: 'Writing the note. It shows up in the Mellu.mate panel (/mellu-panels). Nothing is cleared until you say yes there.' }
   })
 
   // Nothing here is awaited before the request goes on: awaiting the figures held every
@@ -911,9 +913,11 @@ export const register: Register = (on) => {
       <Button key={a.key} label={withIcon(a.key, a.label)} variant={variant(a)} onPress={a.onPress} />
     )
     // A button and what it does: one card where the surface draws one, else the line under it.
+    // Never the primary look on a card: the desktop app fills that one white, and the light
+    // text in it could not be read (2026-12-17). Its coloured name marks it instead.
     const described = (a: Action) => cards
       ? (
-        <Button key={a.key} label={a.label} variant={variant(a)} onPress={a.onPress}>
+        <Button key={a.key} label={a.label} variant="secondary" onPress={a.onPress}>
           <Box flexDirection="column">
             <Text weight="semibold" color={a.primary ? 'suggestion' : 'text'} wrap="truncate">{withIcon(a.key, a.label)}</Text>
             {line(a.note)}
@@ -1038,12 +1042,12 @@ export const register: Register = (on) => {
           {legend}
           {pastMark && (
             <Text key="past-mark" size="footnote" color="error" wrap="wrap">
-              Past the red line: every message resends this whole chat. Fresh start, /compact or /clear makes each one cheaper.
+              This chat is past the red line, so every message costs more. Use Fresh start, /compact or /clear.
             </Text>
           )}
           {!pastMark && (u.contextTokens ?? 0) >= SUGGEST_AT && (
             <Text key="suggest-fresh" size="footnote" color="subtle" wrap="wrap">
-              {`Starting a new task? Claude re-reads all ${tokens(u.contextTokens)} of this chat at every step. Fresh start makes each one cheaper.`}
+              {`This chat is getting long (${tokens(u.contextTokens)}), and Claude rereads all of it every time. Moving on to something new? Use Fresh start.`}
             </Text>
           )}
         </Box>
@@ -1060,9 +1064,9 @@ export const register: Register = (on) => {
             </Box>
           )
           : group([
-            { key: 'fresh', label: 'Fresh start', onPress: () => writeNote($), primary: pastMark || gone !== null,
-              note: 'Writes a short note of where you are, then starts an empty chat that knows it. You read the note first',
-              needs: 'Sonnet writes the note, for about $0.04' },
+            { key: 'fresh', label: 'Fresh start', onPress: () => writeNote($),
+              note: 'Clears this chat but keeps a short note, so Claude still knows what you were doing. You see the note first',
+              needs: 'Costs about $0.04. Claude Sonnet writes the note' },
             { key: 'compact', label: '/compact', note: 'Replaces the chat with a summary to free context. Claude keeps the gist',
               onPress: command('compact', '/compact', 'compact') },
             { key: 'clear', label: '/clear', note: 'Starts with an empty context. Your files stay. Asks you first',
@@ -1076,12 +1080,12 @@ export const register: Register = (on) => {
       <Box key={key} flexDirection="column" borderStyle="round" borderColor={color} paddingX={1}>{children}</Box>
     )
     const freshBox = f.status === 'writing'
-      ? box('fresh-writing', 'suggestion', <Text wrap="wrap">Writing a short note of this chat. It takes a few seconds, and nothing is cleared yet.</Text>)
+      ? box('fresh-writing', 'suggestion', <Text wrap="wrap">Writing your note. This takes a few seconds. Nothing has been cleared.</Text>)
       : f.status === 'ready'
         ? box('fresh-ready', 'suggestion', [
-          <Text key="t" weight="semibold" wrap="wrap">Start fresh with this note?</Text>,
+          <Text key="t" weight="semibold" wrap="wrap">Here's the note. Start fresh with it?</Text>,
           <Text key="n" wrap="wrap">{f.note}</Text>,
-          <Text key="l" size="footnote" color="subtle" wrap="wrap">{`Claude forgets the rest of this chat. Your files and your plan stay. The note cost ${money(f.costUsd)}.`}</Text>,
+          <Text key="l" size="footnote" color="subtle" wrap="wrap">{`Claude will forget the rest of this chat. Your files and your plan stay. The note cost ${money(f.costUsd)}.`}</Text>,
           <Box key="b" gap={1}>
             <Button key="fresh-yes" variant="primary" label="Start fresh" onPress={() => startFresh($)} />
             <Button key="fresh-no" label="Stay here" onPress={dismiss} />
@@ -1089,14 +1093,14 @@ export const register: Register = (on) => {
         ])
         : f.status === 'started'
           ? box('fresh-started', 'success', [
-            <Text key="t" color="success" wrap="wrap">This is a fresh chat, and Claude has your note. Type what you want to do next.</Text>,
+            <Text key="t" color="success" wrap="wrap">New chat started. Claude has your note, so just say what's next.</Text>,
             <Text key="n" size="footnote" color="subtle" wrap="wrap">{f.note}</Text>,
           ])
           : f.status === 'busy' || f.status === 'failed'
             ? box('fresh-stopped', 'warning', [
               <Text key="t" wrap="wrap">{f.status === 'busy'
-                ? 'Claude is still working, so nothing was cleared. Press Fresh start again when it has finished.'
-                : 'The note could not be written, so nothing was cleared. You can try again.'}</Text>,
+                ? "Claude is still working, so nothing was cleared. Try again when it's done."
+                : "Couldn't write the note, so nothing was cleared."}</Text>,
               <Box key="b" gap={1}>
                 <Button key="fresh-again" label="Try again" onPress={() => writeNote($)} />
                 <Button key="fresh-close" label="Close" onPress={dismiss} />
@@ -1104,10 +1108,10 @@ export const register: Register = (on) => {
             ])
             : gone && box('welcome-back', 'suggestion', [
               <Text key="t" weight="semibold">Welcome back</Text>,
-              <Text key="n" wrap="wrap">{`Claude Code keeps a chat stored for about an hour. Going on here stores all ${tokens(gone.tokens)} again: about ${money(gone.goOnUsd)} on top of your next message. A fresh start costs about ${money(gone.freshUsd)}.`}</Text>,
+              <Text key="n" wrap="wrap">{`You've been away a while, so Claude has to load this whole chat again (${tokens(gone.tokens)}). That adds about ${money(gone.goOnUsd)} to your next message. A fresh start is about ${money(gone.freshUsd)}.`}</Text>,
               <Box key="b" gap={1}>
                 <Button key="away-fresh" variant="primary" label="Fresh start" onPress={() => writeNote($)} />
-                <Button key="away-stay" label="Go on here" onPress={dismiss} />
+                <Button key="away-stay" label="Stay here" onPress={dismiss} />
               </Box>,
             ])
     return (
