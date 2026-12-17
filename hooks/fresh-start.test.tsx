@@ -241,6 +241,25 @@ describe('Fresh start', () => {
     expect(await short.find({ type: 'Text', text: /This chat is getting long/ })).toBeUndefined()
     await short.unmount()
   })
+
+  // Past the red line Mellu.mate used to hold a message once, with a note to send it again.
+  // The panel says it instead (2026-12-17): the hold never worked in the desktop app, and where
+  // it did, it got in the way.
+  test('however long the chat, the message goes through, and the panel says it in red', async ($, on) => {
+    const { did } = project(on, answered)
+    contextTokens = 900_000
+    await $.session.start({ isInteractive: true, cwd: '/p' } as any)
+    await settle()
+    for (const text of ['add a footer', 'now the menu']) {
+      expect(((await $.prompt.submit({ text } as any)) as any).drop).toBeUndefined()
+      await finish($)
+      await settle()
+    }
+    expect(did.told.length).toBe(2)
+    const ui = await $.ui.mount(controls)
+    expect(await ui.find({ type: 'Text', text: /past the red line, so every message costs more\. Use Fresh start/ })).toBeDefined()
+    await ui.unmount()
+  })
 })
 
 // The desktop app fills a primary button white, and a card's light text could not be read.

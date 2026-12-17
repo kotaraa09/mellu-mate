@@ -9,7 +9,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { AgentRun, Panel, Request, Step } from '../../types'
-import { clearOnStep } from '../clear-reminder'
+import { sizeOnStep } from '../chat-size'
 import { draftNote, draftTag, draftTitle } from '../estimate'
 import { awayNote, awayTag, awayTail } from '../fresh-start'
 
@@ -976,13 +976,13 @@ export const register: Register = on => {
   })
 
   // Each model request of a helper: live context, tokens and cost. A request of the main
-  // conversation goes to the /clear reminder instead, which measures the floor from it.
+  // conversation goes to chat-size.ts instead, which measures a fresh start's size from it.
   on('turn.step', async function* ($, e, next) {
     const result = yield* next(e)
     const agentId = e.agentId
     const usage = result.usage
     if (!agentId && usage) {
-      clearOnStep((usage.input_tokens || 0) + (usage.cache_read_input_tokens || 0) + (usage.cache_creation_input_tokens || 0))
+      sizeOnStep((usage.input_tokens || 0) + (usage.cache_read_input_tokens || 0) + (usage.cache_creation_input_tokens || 0))
     }
     if (!agentId || !usage) return result
 
