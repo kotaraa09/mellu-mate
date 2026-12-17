@@ -1,12 +1,12 @@
-// The estimate's part in a session: the status line while the user types, the estimate kept
+// The estimate's part in a session: the bar above the text box while the user types, the estimate kept
 // on the request when it is sent, and the request's real figures saved when it ends. The
 // rules themselves are in estimate.ts, which has no engine in it, so scripts can use them.
 //
 // Claude Code takes one hook per event from a plugin, so panels.tsx hooks prompt.edit,
 // prompt.submit and turn.complete, and calls in here for this part.
-import type { Kind, LimitReading, PastRequest, Request, ShownEstimate } from '../types'
+import type { Draft, Kind, LimitReading, PastRequest, Request, ShownEstimate } from '../types'
 import { DEFAULTS } from './estimate-defaults'
-import { HISTORY_DIR, HISTORY_FILE, beforeLine, estimate, fiveHourOf, parseHistory, requestKind, shareOf, withRequest } from './estimate'
+import { HISTORY_DIR, HISTORY_FILE, estimate, fiveHourOf, parseHistory, requestKind, shareOf, withRequest } from './estimate'
 
 // How long the draft must stay still before the line changes: one change per key made it
 // flicker, and a half-second pause is where a word ends.
@@ -56,24 +56,23 @@ export async function estimateFor($: any, text: string): Promise<{ kind: Kind | 
   return { kind, estimate: estimate(kind, past, DEFAULTS, model), limits }
 }
 
-// The draft changed. Once it settles, the status line shows what a request like it usually
-// costs; with no words left, `restore` puts back the line about the last request. While a
-// request runs the line is that request's, and a draft typed meanwhile leaves it alone. `tail`
-// is what the next message costs on top, after a break (fresh-start.ts).
-export function draftChanged($: any, text: string, isRunning: () => Promise<boolean>, restore: () => void, tail: () => Promise<string> = async () => '') {
+// The draft changed. Once it settles, the bar shows what a request like it usually costs;
+// with no words left, or no estimate for them, `show` gets null and the bar goes back to the
+// last request. While a request runs the bar is that request's, and a draft typed meanwhile
+// leaves it alone.
+export function draftChanged($: any, text: string, isRunning: () => Promise<boolean>, show: (d: Draft | null) => Promise<void>) {
   settle?.cancel()
   settle = $.clock.after(SETTLE_MS, () => {
     settle = null
     void (async () => {
       if (await isRunning()) return
-      const { kind, estimate: e, limits } = await estimateFor($, text)
-      if (!kind) return restore()
-      $.ui.status(beforeLine(kind, e, limits) + await tail())
+      const { estimate: e, limits } = await estimateFor($, text)
+      await show(e && { estimate: e, limitNow: fiveHourOf(limits)?.percentUsed ?? null })
     })().catch(() => undefined)
   })
 }
 
-// The request is on its way: a draft still settling must not take the line from it.
+// The request is on its way: a draft still settling must not take the bar from it.
 export const cancelDraft = () => {
   settle?.cancel()
   settle = null

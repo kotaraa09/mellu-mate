@@ -10,12 +10,16 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { AgentRun, Panel, Request, Step } from '../../types'
 import { clearOnStep } from '../clear-reminder'
+import { type CostTag, costTag, draftNote, draftTag, draftTitle } from '../estimate'
+import { awayNote, awayTag, awayTail } from '../fresh-start'
 
 // Written by hooks/panels.tsx; read here.
 const request = atom({ plugin: 'mellu', key: 'request' } as const, null)
 const usage = atom({ plugin: 'mellu', key: 'usage' } as const, {
   costUsd: null, contextTokens: null, contextWindow: null, contextPercent: null,
 })
+const draft = atom({ plugin: 'mellu', key: 'draft' } as const, null)
+const away = atom({ plugin: 'mellu', key: 'away' } as const, null)
 const agents = atom({ plugin: 'mellu', key: 'agents' } as const, [])
 const panel = atom({ plugin: 'mellu', key: 'agentsPanel' } as const, {
   isCompact: false,
@@ -41,7 +45,6 @@ export type Flow = {
   // Actions so far, and how long it took once finished: the bar's right-hand figure.
   tools: number
   tookMs: number | null
-  // Once finished: what it cost, beside the estimate shown before it (hooks/estimate.ts).
 }
 
 const s = {
@@ -76,6 +79,7 @@ const s = {
   waiting: 'Waiting',
   inBackground: 'in background',
   waitingFor: 'Waiting for',
+  youWereAway: "You've been away",
 } as const
 const tr = () => s
 
@@ -109,8 +113,7 @@ const took = (ms: number): string => {
 }
 
 // The figure at the bar's right end: the time it took, the share done, or the actions so far.
-// Not the cost: beside the request's title it read as the main fact about it. The status line
-// and the progress panel keep it.
+// The cost has a tag of its own beside it (costTag).
 export const side = (f: Flow): string =>
   f.tookMs !== null ? took(f.tookMs) : f.waiting ? `${f.waiting} ${tr().inBackground}` : f.total ? `${Math.round(ratio(f) * 100)}%` : f.tools ? `${f.tools} actions` : ''
 
@@ -155,12 +158,49 @@ const fitText = (s: string, size: number, maxW: number): string => {
   return out + '…'
 }
 
-const rowSvg = (f: Flow, W: number, isWorking: boolean): string => {
+// The cost's tag: purple while it runs, green once done, amber past the usual range.
+const TAG_CSS = `.now{fill:#8f8cf4}.ok{fill:#5fbf8f}.over{fill:#e0952b}.bg{fill-opacity:.18}
+.xnow{fill:#524dc9}.xok{fill:#1f7047}.xover{fill:#8a5200}
+@media (prefers-color-scheme: dark){.xnow{fill:#bdbbff}.xok{fill:#94e0b8}.xover{fill:#f3bd6a}}`
+const TAG_H = 18
+const tagWidth = (text: string): number => Math.ceil(textWidth(text, 12) * 1.04) + 18
+const tagSvg = (text: string, tone: CostTag['tone'], x: number): string =>
+  `<rect class="bg ${tone}" x="${x}" y="${(H - TAG_H) / 2}" width="${tagWidth(text)}" height="${TAG_H}" rx="${TAG_H / 2}"/>` +
+  `<text class="x${tone}" x="${x + tagWidth(text) / 2}" y="${H / 2 + 4.2}" text-anchor="middle" font-family="${FONT}" font-size="12" font-weight="600" font-variant-numeric="tabular-nums">${xml(text)}</text>`
+
+// A row with no request in it: what the draft usually costs, or what a break added. The same
+// row and height as the bar, in its place, so there are never two.
+// `short` is the tag in a narrow window.
+export type Notice = { title: string; tag: string; short: string; tone: CostTag['tone']; note: string }
+const noticeSvg = (n: Notice, W: number): string => {
+  const tag = W - tagWidth(n.tag) < 150 ? n.short : n.tag
+  const title = fitText(n.title, 13, Math.max(40, W - tagWidth(tag) - CRAB_W - 40))
+  const tagX = Math.round(16 + textWidth(title, 13) + 12)
+  const noteX = tagX + tagWidth(tag) + 10
+  const room = W - noteX - CRAB_W - 8
+  const note = room < 60 ? '' : fitText(n.note, 12.5, room)
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+<style>.t{fill:#1f1f1f}.m{fill:#757572}@media (prefers-color-scheme: dark){.t{fill:#ececec}.m{fill:#9a9a9a}}
+${TAG_CSS}</style>
+<circle class="${n.tone}" cx="5" cy="${H / 2}" r="4"/>
+<text class="t" x="16" y="${H / 2 + 4.5}" font-family="${FONT}" font-size="13" font-weight="500">${xml(title)}</text>
+${tagSvg(tag, n.tone, tagX)}
+<text class="m" x="${noteX}" y="${H / 2 + 4.5}" font-family="${FONT}" font-size="12.5">${xml(note)}</text>
+${crab(W - CRAB_W + 1, 0, 'other', false, false, 0.8)}
+</svg>`
+}
+
+const rowSvg = (f: Flow, W: number, isWorking: boolean, cost: CostTag | null): string => {
+  // The cost first: a narrow row gives up its words, then the figure beside it, then the cost.
+  const tag = cost === null || W < 245 ? '' : W < 620 ? cost.short : cost.text
+  const tagW = tag ? tagWidth(tag) + 8 : 0
   // The title takes what it needs, up to 40% of the row; the bar takes the rest.
-  // The figure at the right takes what it needs: a cost beside its estimate is long.
-  const percent = side(f)
-  const sideW = Math.max(46, Math.ceil(textWidth(percent, 12.5)) + 14)
-  const title = fitText(f.title, 13, Math.max(60, Math.min(W * 0.4, W - sideW - CRAB_W - 72)))
+  const percent = tag && W < 420 ? '' : side(f)
+  const sideW = (percent ? Math.max(46, Math.ceil(textWidth(percent, 12.5)) + 14) : 10) + tagW
+  // The bar is never narrower than the pill on it ("2/5 steps"), or the cost sits on the pill.
+  const text = label(f)
+  const pillW = Math.round(18 + text.length * 6.6)
+  const title = fitText(f.title, 13, Math.max(40, Math.min(W * 0.4, W - sideW - CRAB_W - 34 - pillW)))
   const BAR_X = Math.round(16 + textWidth(title, 13) + 12)
   const BAR_W = Math.max(60, W - BAR_X - sideW - CRAB_W)
   const color = f.isFinished ? DONE : ACCENT
@@ -192,8 +232,6 @@ const rowSvg = (f: Flow, W: number, isWorking: boolean): string => {
     if (x > fillW + 4) ticks.push(`<rect x="${x}" y="${BAR_H / 2 - 4}" width="1.5" height="8" rx="0.75"/>`)
   }
 
-  const text = label(f)
-  const pillW = Math.round(18 + text.length * 6.6)
   const pillX = Math.max(0, Math.min(BAR_W - pillW, fillW - pillW))
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
@@ -205,6 +243,7 @@ const rowSvg = (f: Flow, W: number, isWorking: boolean): string => {
 .t1{animation-duration:${f.isFinished ? 3.8 : 2.8}s;animation-delay:-.7s}.t2{animation-duration:${f.isFinished ? 4.4 : 1.9}s;animation-delay:-1.3s}.t3{animation-duration:${f.isFinished ? 3.5 : 3.3}s;animation-delay:-.4s}
 @keyframes tw{0%,100%{opacity:1}50%{opacity:${f.isFinished ? 0.8 : 0.3}}}
 @media (prefers-reduced-motion: reduce){.t0,.t1,.t2,.t3{animation:none}}
+${TAG_CSS}
 </style>
 <defs><clipPath id="c"><rect x="0" y="0" width="${BAR_W}" height="${BAR_H}" rx="${BAR_H / 2}"/></clipPath></defs>
 <circle cx="5" cy="${H / 2}" r="4" fill="${color}"/>
@@ -219,7 +258,8 @@ const rowSvg = (f: Flow, W: number, isWorking: boolean): string => {
 <rect x="${pillX}" width="${pillW}" height="${BAR_H}" rx="${BAR_H / 2}" fill="${color}"/>
 <text x="${pillX + pillW / 2}" y="${BAR_H / 2 + 4}" text-anchor="middle" font-family="${FONT}" font-size="11" font-weight="600" fill="#ffffff">${xml(text)}</text>
 </g>
-<text class="m" x="${W - CRAB_W - 6}" y="${H / 2 + 4.5}" text-anchor="end" font-family="${FONT}" font-size="12.5" font-variant-numeric="tabular-nums">${xml(percent)}</text>
+${tag && cost ? tagSvg(tag, cost.tone, W - CRAB_W - tagW + 2) : ''}
+<text class="m" x="${W - CRAB_W - tagW - 6}" y="${H / 2 + 4.5}" text-anchor="end" font-family="${FONT}" font-size="12.5" font-variant-numeric="tabular-nums">${xml(percent)}</text>
 ${CRAB_CSS}${crab(W - CRAB_W + 1, 0, 'other', false, isWorking, 0.8)}
 </svg>`
 }
@@ -981,13 +1021,23 @@ export const register: Register = on => {
     )
   })
 
-  // The bar above the prompt: the request in progress, from the moment it is sent.
+  // The bar above the prompt, one row and never two: the request in progress, from the moment
+  // it is sent; what the draft usually costs, while the user types the next; and the finished
+  // request, with what it cost.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.props.hasSurvey) return next(e)
     const r = await read($, request)
     const p = await read($, panel)
     const f = flowOf(r, p)
-    if (f === null || r === null) return next(e)
+    const isRunning = r !== null && (r.endedAt === null || !!r.waiting?.length)
+    const d = isRunning || p.isEstimateOff ? null : await read($, draft)
+    // A break is told about the last request, so closing that bar closes this too.
+    const gone = isRunning ? null : await read($, away)
+    const notice: Notice | null = d
+      ? { title: draftTitle(d.estimate), tag: draftTag(d.estimate) + (gone ? `${awayTail(gone)} after your break` : ''),
+        short: draftTag(d.estimate, true) + (gone ? awayTail(gone) : ''), tone: gone ? 'over' : 'now', note: draftNote(d.estimate, d.limitNow) }
+      : gone && f ? { title: tr().youWereAway, tag: awayTag(gone), short: awayTag(gone), tone: 'over', note: awayNote(gone) } : null
+    if (f === null && notice === null) return next(e)
     // What other plugins draw here stays, above the bar: Blast Radius asks Proceed or Cancel
     // here when a narrow terminal has no room for its pane. Claude Code's own placeholder
     // ({ type: 'engine' }) is never nested: the desktop drops a band that nests it.
@@ -997,20 +1047,22 @@ export const register: Register = on => {
     const ui = $.ui.resolve(e)
     const { Box, Text, Button } = ui
     const list = await read($, agents)
-    const isWorking = !f.isFinished || list.some(a => a.status === 'running')
+    const isWorking = (f !== null && !f.isFinished) || list.some(a => a.status === 'running')
     // Opens the progress pane: the steps and actions behind the bar, and the helpers. Always
     // there, so what a request did is one click away; it counts the helpers once there are some.
     const crewButton = (
       <Button key="mellu-helpers" label={list.length > 0 ? `${s.details} ×${list.length}` : s.details} plain onPress={() => void togglePane($)} />
     )
-    const figure = side(f)
+    const u = await read($, usage)
+    const spent = r?.spentUsd ?? (r && u.costUsd !== null && r.costAtStart !== null ? Math.max(0, u.costUsd - r.costAtStart) : null)
+    const cost = f ? costTag(spent, r?.estimate, f.isFinished) : null
     const dismiss = (
       <Button
         key="mellu-dismiss"
         label="✕"
         plain
         role="dismiss"
-        onPress={() => update($, panel, prev => ({ ...prev, dismissedAt: r.startedAt }))}
+        onPress={() => update($, panel, prev => (d ? { ...prev, isEstimateOff: true } : { ...prev, dismissedAt: r?.startedAt ?? 0 }))}
       />
     )
 
@@ -1024,7 +1076,9 @@ export const register: Register = on => {
         <Box flexDirection="column">
           {rest}
           <Box flexDirection="row" alignItems="center" gap={1}>
-            <Svg source={rowSvg(f, width, isWorking)} alt={`${f.title}: ${label(f)}${figure ? `, ${figure}` : ''}`} width={width} height={H} />
+            {notice
+              ? <Svg source={noticeSvg(notice, width)} alt={`${notice.title}: ${notice.tag}, ${notice.note}`} width={width} height={H} />
+              : f && <Svg source={rowSvg(f, width, isWorking, cost)} alt={[`${f.title}: ${label(f)}`, side(f), cost?.text].filter(Boolean).join(', ')} width={width} height={H} />}
             {crewButton}
             {dismiss}
           </Box>
@@ -1033,9 +1087,30 @@ export const register: Register = on => {
     }
 
     const cols = e.props.bodyColumns
+    const TONE = { now: ACCENT, ok: DONE, over: 'warning' } as const
+    if (notice) {
+      return (
+        <Box flexDirection="column">
+          {rest}
+          <Box flexDirection="row" gap={2}>
+            <Box flexShrink={0}>
+              <Text color={TONE[notice.tone]}>● </Text>
+              <Text>{notice.title}</Text>
+            </Box>
+            <Text bold color={TONE[notice.tone]}>{notice.tag}</Text>
+            <Text dimColor wrap="truncate-end">{notice.note}</Text>
+            {crewButton}
+            {dismiss}
+          </Box>
+        </Box>
+      )
+    }
+    if (f === null) return next(e)
+    const tag = cost === null ? '' : cols < 110 ? cost.short : cost.text
+    const figure = tag && cols < 80 ? '' : side(f)
     const titleW = Math.max(8, Math.min(30, f.title.length + 2, Math.floor(cols / 3)))
-    // The figure is long once it carries a cost beside its estimate; the bar gives way.
-    const width = Math.max(6, Math.min(40, cols - titleW - 22 - figure.length))
+    // The bar gives way to the cost.
+    const width = Math.max(6, Math.min(40, cols - titleW - 22 - figure.length - (tag ? tag.length + 2 : 0)))
     return (
       <Box flexDirection="column">
         {rest}
@@ -1047,6 +1122,7 @@ export const register: Register = on => {
           <Text color={f.isFinished ? DONE : ACCENT}>{barText(f, width)}</Text>
           <Text bold>{label(f)}</Text>
           {figure ? <Text dimColor>{figure}</Text> : null}
+          {tag && cost ? <Text bold color={TONE[cost.tone]}>{tag}</Text> : null}
           <Text color={CLAY}>▣</Text>
           {crewButton}
           {dismiss}

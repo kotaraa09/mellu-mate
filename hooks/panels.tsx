@@ -3,7 +3,7 @@
 //
 // A beginner could not see how far a request had got, or what it cost, without asking -
 // and asking is another paid message. And each feature was a command to remember. The
-// record feeds the status line here and the progress bar above the prompt
+// record feeds the panel here and the progress bar above the prompt
 // (hooks/savvy-progress). All of it runs outside the model: it adds nothing to any request.
 //
 // This is a Claude Code hooks module (early access). Where installed plugins may not load
@@ -12,12 +12,11 @@
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
-import type { Fresh, Request, Step, Usage, Waiting } from '../types'
+import type { Draft, Fresh, Request, Step, Usage, Waiting } from '../types'
 import { adviceFor, compactWindowOf, clearHeld, clearHistory, clearOnResume, clearOnStart, clearOnTurnEnd, floorNow, holdText, stillLong } from './clear-reminder'
-import { afterFigures, moneyRange } from './estimate'
 import { atEnd, atSubmit, cancelDraft, draftChanged } from './estimate-hooks'
 import { FEATURES, FEATURES_DESCRIPTION } from './features'
-import { AWAY_MS, NOTE_MODEL, NOTE_SYSTEM, NOTE_TIMEOUT_MS, NOTE_TOKENS, SUGGEST_AT, awayCost, awayLine, awayTail, carryOver, hasNote, holdNote, noteCost, notePrompt, shortLog, takeNote } from './fresh-start'
+import { AWAY_MS, NOTE_MODEL, NOTE_SYSTEM, NOTE_TIMEOUT_MS, NOTE_TOKENS, SUGGEST_AT, awayCost, carryOver, hasNote, holdNote, noteCost, notePrompt, shortLog, takeNote } from './fresh-start'
 import { HELPERS_DESCRIPTION, helperEnded } from './savvy-progress/register'
 import { type Os, toolsNote } from './tools-check'
 import { ASK_CLAUDE, CHECK_EVERY_MS, PLUGIN_STEP, RELEASES, installedFrom, latestFrom, newer, updateSteps } from './update'
@@ -32,6 +31,7 @@ const request = atom({ plugin: 'mellu', key: 'request' } as const, null)
 const usage = atom({ plugin: 'mellu', key: 'usage' } as const, {
   costUsd: null, contextTokens: null, contextWindow: null, contextPercent: null,
 })
+const draft = atom({ plugin: 'mellu', key: 'draft' } as const, null)
 // The helpers panel's list and clock (savvy-progress/), written here when a helper's turn ends.
 const helpers = atom({ plugin: 'mellu', key: 'agents' } as const, [])
 const helpersNow = atom({ plugin: 'mellu', key: 'agentsNow' } as const, 0)
@@ -80,11 +80,6 @@ export const share = (percent: number): string => (percent < 1 ? '<1%' : `${Math
 export const contextBar = (percent: number | null, width: number): string => {
   const full = percent === null ? 0 : Math.max(0, Math.min(width, Math.round((percent / 100) * width)))
   return '█'.repeat(full) + '░'.repeat(width - full)
-}
-
-export const duration = (ms: number): string => {
-  const s = Math.max(0, Math.round(ms / 1000))
-  return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`
 }
 
 // --- the step list, from Claude's own -------------------------------------------------
@@ -520,7 +515,6 @@ const checkAway = async ($: any) => {
   const cost = awayCost(String(await $.session.model()), (await readUsage($)).contextTokens, floorNow())
   if (!cost) return
   await update($, away, () => cost)
-  $.ui.status(awayLine(cost))
 }
 
 // --- the tools check (tools-check.ts) -----------------------------------------------------
@@ -613,7 +607,9 @@ const refreshLater = ($: any, atStart: boolean) => {
   figuresWork = figuresWork.then(() => refresh($, atStart)).catch(() => undefined)
 }
 
-// Reads the session's figures and redraws the status line, from the record as it is now.
+// Reads the session's figures, which the bar and the panels draw from. The cost used to be on
+// Claude Code's status line too: the desktop app puts that in a row with the folder, the
+// branch, the model and every other plugin's, and cut it short (2026-12-17).
 // `atStart`: this is the request's starting cost.
 const refresh = async ($: any, atStart: boolean) => {
   const u = await readUsage($)
@@ -628,17 +624,6 @@ const refresh = async ($: any, atStart: boolean) => {
       .then((x: any) => compactWindowOf(x?.context?.breakdown, u.contextWindow), () => null)
     clearOnTurnEnd(u.contextTokens, compact ?? u.contextWindow)
   }
-  const spent = u.costUsd !== null && r.costAtStart !== null ? u.costUsd - r.costAtStart : null
-  const waiting = r.waiting?.length ?? 0
-  // The estimate shown before the request rides beside its cost (hooks/estimate.ts).
-  const usual = r.estimate ? ` (usual ${moneyRange(r.estimate.usd)})` : ''
-  const gone = r.endedAt === null ? null : await read($, away)
-  if (gone) return $.ui.status(awayLine(gone))
-  $.ui.status(r.endedAt === null
-    ? `Mellu.mate: ${stepLine(r.steps) ?? r.recent?.[r.recent.length - 1] ?? `${r.tools} actions`} · ${money(spent)}${usual}`
-    : waiting
-      ? `Mellu.mate: waiting for ${waiting === 1 ? r.waiting?.[0]?.label : `${waiting} background tasks`} · ${money(spent)}${usual}`
-      : `Mellu.mate: last request ${spent === null ? money(spent) : afterFigures(spent, r.estimate)}, ${duration(r.endedAt - r.startedAt)}`)
 }
 
 // The request's title: the person's own words. The desktop app wraps pasted text in
@@ -661,7 +646,6 @@ const startRequest = async ($: any, said: string) => {
     startedAt: now, endedAt: null, steps: [], recent: [], tools: 0, costAtStart: null, waiting: [],
   }
   await update($, request, () => r)
-  $.ui.status('Mellu.mate: working')
   refreshLater($, true)
   // The estimate the user saw while typing, kept on the request for the figures after it.
   // In the background: it reads the history file the first time.
@@ -711,7 +695,6 @@ const resumeRequest = async ($: any) => {
   // What it waited on has reported, or Claude would not be carrying on; the next Stop lists
   // whatever is still running.
   await update($, request, (r) => (r ? { ...r, endedAt: null, waiting: [] } : r))
-  $.ui.status('Mellu.mate: working')
   refreshLater($, false)
 }
 
@@ -782,14 +765,13 @@ export const register: Register = (on) => {
   // request back by about a second, and the state write alone by 0.4s. No response has
   // arrived yet, so the cost read a moment later is still the starting cost. The /clear
   // reminder reads files only on the one message it holds.
-  // Each change to the draft: once it settles, the status line says what a request like it
+  // Each change to the draft: once it settles, the bar says what a request like it
   // usually costs, before the user presses Enter (hooks/estimate-hooks.ts).
   on('prompt.edit', async ($, e, next) => {
     const box = await next(e)
     draftChanged($, box.text,
       async () => { const r = await read($, request); return r !== null && r.endedAt === null },
-      () => { void read($, request).then((r) => (r ? refreshLater($, false) : $.ui.status(undefined))) },
-      async () => { const a = await read($, away); return a ? awayTail(a) : '' })
+      async (d: Draft | null) => { await update($, draft, () => d) })
     return box
   })
 
@@ -810,6 +792,7 @@ export const register: Register = (on) => {
     }
     // The message stores the conversation again, and a note written before it is out of date.
     void update($, away, () => null)
+    void update($, draft, () => null)
     if (!text.trimStart().startsWith('/')) void update($, fresh, (f) => (f.status === 'idle' ? f : NO_NOTE))
     // A background task's report is Claude carrying on with the request, not a new one: as a
     // new request, the bar and the progress panel took "<task-notification>..." as its title.

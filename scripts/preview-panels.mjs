@@ -57,27 +57,38 @@ let source = sources['panels.tsx'];
 // the step bar and the step marks can be looked at in a session where Claude keeps no step
 // list. `/mellu-preview-demo waiting` shows the same request after its turn ended, with a
 // test run still going in the background, and `/mellu-preview-demo done` the same request
-// finished, its cost beside the estimate shown before it. `/mellu-preview-demo away` shows the
-// welcome back without an hour's wait. The released plugin never has this command.
+// finished, its cost beside the estimate shown before it. `over` the same past its
+// usual range, `typing` what a draft usually costs, and `away` the welcome back without an
+// hour's wait. The released plugin never has this command.
 const REGISTER = `await $.command.register({ name: '${NAME}', `;
 if (!source.includes(REGISTER)) throw new Error('hooks/panels.tsx: no command.register line to add the demo beside');
 source = source.replace(REGISTER, `await $.command.register({ name: '${NAME}-demo', description: 'Fill the preview progress bar with a sample request' })\n    ${REGISTER}`);
 const DEMO = `
+  // The installed Mellu.mate draws its own bar in the same place. Two of them, one above the
+  // other, is what nobody should see, so the preview's stands alone while it shows one.
+  on('ui.render', { component: 'AbovePromptList' }, async ($, e, next) => {
+    const rows = e.props.rows
+    return next(rows.some((r) => r.plugin === '${NAME}') ? { ...e, props: { ...e.props, rows: rows.filter((r) => r.plugin !== 'mellu') } } : e)
+  })
   on('command.run', { command: '${NAME}-demo' }, async ($, e) => {
     if (/away/.test(String(e.args ?? ''))) {
       const cost = awayCost('claude-opus-5-5', 300000, floorNow())
       await update($, away, () => cost)
-      if (cost) $.ui.status(awayLine(cost))
       return { text: 'The preview panel now shows the welcome back, with a sample of 300k tokens.' }
     }
+    if (/typing/.test(String(e.args ?? ''))) {
+      await update($, draft, () => ({ estimate: { kind: 'bug', source: 'own', count: 9, usd: [0.22, 0.38], ms: [180000, 300000], fiveHour: [2, 5] }, limitNow: 26 }) as any)
+      return { text: 'The preview bar now shows what a draft usually costs.' }
+    }
+    const over = /over/.test(String(e.args ?? ''))
     const waiting = /waiting/.test(String(e.args ?? ''))
-    const done = /done/.test(String(e.args ?? ''))
+    const done = over || /done/.test(String(e.args ?? ''))
     const now = await $.clock.now()
     const u = await readUsage($)
     await update($, request, () => ({
       text: 'Make a website for my bakery', startedAt: now - 134000, endedAt: waiting || done ? now - 2000 : null, tools: 14,
       kind: 'feature', estimate: { kind: 'feature', source: 'own', count: 9, usd: [0.22, 0.48], ms: [90000, 240000], fiveHour: [2, 5] },
-      ...(done ? { spentUsd: 0.42 } : {}),
+      ...(done ? { spentUsd: over ? 0.93 : 0.42 } : {}),
       waiting: waiting ? [{ id: 'w1', label: 'Run the tests' }] : [],
       recent: ['Read STATE.md', 'Wrote index.html', 'Changed style.css', 'Ran the checks', 'Changed page2.html'],
       costAtStart: u.costUsd === null ? null : Math.max(0, u.costUsd - 0.42),

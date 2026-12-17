@@ -183,15 +183,14 @@ export const shareRange = ([lo, hi]: [number, number]): string => {
 export const fiveHourOf = (limits: LimitReading[]): LimitReading | null => limits.find((l) => l.kind === 'five_hour') ?? null
 
 // The status line while the user types: what this request usually costs.
-export function beforeLine(kind: Kind, e: ShownEstimate | null, limits: LimitReading[]): string {
-  const name = KIND_NAMES[kind]
-  if (!e) return `Mellu.mate: ${name}, no estimate yet. It shows after 5 ${PLURAL[kind]} in this project`
-  const parts = [`usually ${moneyRange(e.usd)}`, minutesRange(e.ms)]
-  const now = fiveHourOf(limits)
-  if (e.fiveHour) parts.push(`about ${shareRange(e.fiveHour)} of your 5-hour limit${now ? ` (now ${Math.round(now.percentUsed)}%)` : ''}`)
-  else if (now) parts.push(`5-hour limit now ${Math.round(now.percentUsed)}%`)
-  const note = e.source === 'tests' ? ` (from test runs: yours after 5 ${PLURAL[kind]})` : ''
-  return `Mellu.mate: ${name}, ${parts.join(', ')}${note}`
+export const draftTitle = (e: ShownEstimate): string => KIND_NAMES[e.kind].replace(/^./, (c) => c.toUpperCase())
+export const draftTag = (e: ShownEstimate, isShort = false): string => `${isShort ? '' : 'usually '}${moneyRange(e.usd)}`
+export function draftNote(e: ShownEstimate, limitNow: number | null): string {
+  const parts = [minutesRange(e.ms)]
+  const now = limitNow === null ? null : Math.round(limitNow)
+  if (e.fiveHour) parts.push(`about ${shareRange(e.fiveHour)} of your 5-hour limit${now === null ? '' : ` (now ${now}%)`}`)
+  else if (now !== null) parts.push(`5-hour limit now ${now}%`)
+  return parts.join(', ') + (e.source === 'tests' ? ` (from test runs: yours after 5 ${PLURAL[e.kind]})` : '')
 }
 
 // Where the real cost fell against the range.
@@ -201,13 +200,17 @@ export const verdict = (usd: number, e: ShownEstimate): 'inside' | 'above' | 'be
   return usd > hi ? 'above' : usd < lo ? 'below' : 'inside'
 }
 
-// The figures beside the estimate, once the request is done: on the bar and the status line.
-export function afterFigures(usd: number | null, e: ShownEstimate | null | undefined): string {
-  if (usd === null) return ''
-  const real = usd < 0.01 ? 'under $0.01' : cents(usd)
-  if (!e) return real
-  const v = verdict(usd, e)
-  return `${real} (usual ${moneyRange(e.usd)}${v === 'inside' ? '' : `, ${v}`})`
+// The cost on the bar, while a request runs and once it is done: beside the range it was
+// given, in a word, so nobody has to compare two figures. Null when there is nothing to say
+// yet. `short` is for a narrow window.
+export type CostTag = { text: string; short: string; tone: 'now' | 'ok' | 'over' }
+export function costTag(usd: number | null, e: ShownEstimate | null | undefined, isOver: boolean): CostTag | null {
+  if (usd === null || (!isOver && usd < 0.01)) return null
+  const short = usd < 0.01 ? 'under $0.01' : cents(usd)
+  const v = e ? verdict(usd, e) : null
+  if (v === 'above') return { text: `${short}, more than usual`, short, tone: 'over' }
+  if (!isOver) return { text: `${short} so far`, short, tone: 'now' }
+  return { text: v === null ? short : `${short}, ${v === 'below' ? 'less than' : 'as'} usual`, short, tone: 'ok' }
 }
 
 // --- the project's own history ------------------------------------------------------------

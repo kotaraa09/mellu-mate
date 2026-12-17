@@ -173,12 +173,11 @@ export function awayCost(model: string, tokens: number | null, floor: number): A
 
 const usd = (n: number): string => `$${n.toFixed(2)}`
 
-// The status line's words, above the prompt where the user is about to type.
-export const awayLine = (a: Away): string =>
-  `Mellu.mate: you've been away a while. Your next message here costs about ${usd(a.goOnUsd)} extra, or about ${usd(a.freshUsd)} with /mellu-fresh`
-
-// Added to the estimate while the user types, so the two figures never disagree.
-export const awayTail = (a: Away): string => ` · plus about ${usd(a.goOnUsd)} because you were away (about ${usd(a.freshUsd)} with /mellu-fresh)`
+// On the bar above the text box, where the user is about to type.
+export const awayTag = (a: Away): string => `about ${usd(a.goOnUsd)} extra`
+export const awayNote = (a: Away): string => `on your next message here, or about ${usd(a.freshUsd)} with /mellu-fresh`
+// Beside the estimate while the user types, so the two figures never disagree.
+export const awayTail = (a: Away): string => ` + ${usd(a.goOnUsd)}`
 
 // --- the note, held between /clear and the conversation it opens --------------------------
 // Module state: /clear does not reload the module.

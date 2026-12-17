@@ -39,6 +39,14 @@ export type Request = {
   spentUsd?: number | null
 }
 
+// The draft in the text box, once it settles: what a request like it usually costs, for the
+// bar above the box (hooks/estimate-hooks.ts).
+export type Draft = {
+  estimate: ShownEstimate
+  // How much of the 5-hour limit is used now, in percent; null off a subscription.
+  limitNow: number | null
+}
+
 // What kind of request the words read as: hooks/estimate.ts.
 export type Kind = 'bug' | 'feature' | 'page' | 'rename' | 'question' | 'other'
 
@@ -151,6 +159,8 @@ export type Panel = {
   isAutoOpened: boolean
   // The request whose bar the user closed (its startedAt); the next request shows again.
   dismissedAt: number
+  // The user closed the estimate shown while typing: none again this session.
+  isEstimateOff?: boolean
 }
 
 declare module 'claude-code' {
@@ -158,6 +168,8 @@ declare module 'claude-code' {
     mellu: {
       request: Request | null
       usage: Usage
+      // What the bar shows while the user types; null with no draft, or no estimate for it.
+      draft: Draft | null
       agents: AgentRun[]
       agentsPanel: Panel
       agentsNow: number
