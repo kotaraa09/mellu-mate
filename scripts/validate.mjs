@@ -194,7 +194,7 @@ if (skillNames.length === 0) err('skills/', 'no skills found');
 const READ_ONLY_TOOLS = new Set([
   'Read', 'Glob', 'Grep', 'NotebookRead', 'WebFetch', 'WebSearch', 'TodoWrite',
 ]);
-const AGENT_KEYS = new Set(['name', 'description', 'tools', 'model', 'color']);
+const AGENT_KEYS = new Set(['name', 'description', 'tools', 'model', 'color', 'omitClaudeMd']);
 const agentDefs = [];
 const agentsDir = join(root, 'agents');
 if (existsSync(agentsDir)) {

@@ -186,7 +186,17 @@ You never need these for the common jobs. They cost nothing until you type them.
 /mellu:plain [off]        short answers in plain words
 /mellu:autoship pr        stop asking before commit, push and pull request (off, commit, push, pr, merge)
 /mellu:what-went-wrong    explain where a past session went wrong, step by step
+/mellu:ideas <question>   ideas from several viewpoints, or a verdict between options
 ```
+
+</details>
+
+<details>
+<summary><b>Ideas, and choosing between options</b></summary>
+
+<br>
+
+`/mellu:ideas what should I add next?` asks four small helpers at once, each from its own viewpoint: for example a first-day user, someone trying to make it fail, or someone with one afternoon and no money. None sees the others' answers. Claude then drops what your project already does, names the traps and recommends one to three. `/mellu:ideas should I charge for it, or keep it free?` gives each option a helper that argues for it, then a verdict. The helpers run on Claude Sonnet and cost about $0.03 to $0.04 each. It builds nothing.
 
 </details>
 
@@ -303,9 +313,9 @@ Three moments cost more, and Mellu.mate tells you about each one: reopening an o
 
 <br>
 
-`node scripts/measure-cost.mjs` measures the figures above (about $1 a run), and CI fails if this page quotes different ones. CI also estimates the plugin's own share on every push, from the size of its files: <!--cost:871,322,493,56-->**~871 tokens per turn**: ~322 of rules, ~493 of skill descriptions, ~56 of agent descriptions. `skills/registry.json` sets a ceiling of 1,400, and the build fails above it.
+`node scripts/measure-cost.mjs` measures the figures above (about $1 a run), and CI fails if this page quotes different ones. CI also estimates the plugin's own share on every push, from the size of its files: <!--cost:894,322,493,79-->**~894 tokens per turn**: ~322 of rules, ~493 of skill descriptions, ~79 of agent descriptions. `skills/registry.json` sets a ceiling of 1,400, and the build fails above it.
 
-<!--always-on:8-->Eight skills stay loaded so plain sentences reach them. Seven are the steps in the table under "Just say what you want", plus setup. The eighth is humanizer, which rewrites text that reads as AI-written. The six occasional skills load only when typed, so they cost nothing per turn. One read-only agent, the diff reviewer that `ship` uses, costs ~56. This ceiling cannot count MCP tools. The three bundled servers are loaded by name only until a tool is needed, and graft lists no tools in a project without a map.
+<!--always-on:8-->Eight skills stay loaded so plain sentences reach them. Seven are the steps in the table under "Just say what you want", plus setup. The eighth is humanizer, which rewrites text that reads as AI-written. The six occasional skills load only when typed, so they cost nothing per turn. Two read-only agents cost ~79: the diff reviewer that `ship` uses, and the small helper behind `/mellu:ideas`. This ceiling cannot count MCP tools. The three bundled servers are loaded by name only until a tool is needed, and graft lists no tools in a project without a map.
 
 </details>
 
