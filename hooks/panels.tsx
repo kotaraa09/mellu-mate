@@ -383,8 +383,9 @@ export const assumeCards = (yes: boolean | null) => { cardsKnown = yes === null 
 // The skills a person asks for in a prompt ("use the phenomenal skill to ..."), which no
 // button of the panel runs: listed under "Available skills" so a user learns they exist.
 // `companion` marks one Mellu.mate suggests (reference/skills-catalogue.md) but does not
-// ship: shown only where it is installed. scripts/validate.mjs holds the list to skills/ and
-// to the catalogue.
+// ship: shown only where it is installed. scripts/validate.mjs holds the list to skills/,
+// commands/ and the catalogue, and fails when a new one that only a person can start has
+// neither a button here nor a place in this list.
 export const AVAILABLE_SKILLS: { name: string; title: string; note: string; ask: string; companion?: true }[] = [
   { name: 'phenomenal', title: 'Phenomenal',
     note: 'Designs a website or UI to an award-winning standard: one strong idea, a signature moment, motion and custom details',
@@ -392,6 +393,9 @@ export const AVAILABLE_SKILLS: { name: string; title: string; note: string; ask:
   { name: 'humanizer', title: 'Humanizer',
     note: 'Rewrites text that sounds like AI so it reads like a person wrote it, without changing what it says',
     ask: 'Use the humanizer skill to reword the About page' },
+  { name: 'ideas', title: 'Ideas',
+    note: 'Asks several helpers for ideas, each from a different viewpoint, then picks the best. Also settles a choice between options. Costs about $0.15',
+    ask: '/mellu:ideas what should I add to my shop next?' },
   { name: 'impeccable', title: 'Impeccable', companion: true,
     note: 'Designs, critiques and polishes an interface: it opens a browser, looks at what it built and fixes what looks off',
     ask: 'Use the impeccable skill to polish the settings screen' },

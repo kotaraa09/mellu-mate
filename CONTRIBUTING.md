@@ -72,6 +72,9 @@ reloading; check it in the desktop app and in a terminal.
   2.1.323 and later will not install or load the plugin below it; older versions ignore it.
   If a change relies on something a newer Claude Code added, raise the floor to that
   version, or keep a fallback for older ones.
+- **Show what a person has to start.** A new skill or command with `disable-model-invocation: true`
+  goes in the control panel: in `AVAILABLE_SKILLS` (`hooks/panels.tsx`), or as a button. The build
+  fails without it.
 - **Third-party skills** need a `PROVENANCE.md` and their licence. See
   [`skills/humanizer/`](skills/humanizer/) for an example.
 
