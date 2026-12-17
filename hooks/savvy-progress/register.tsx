@@ -191,6 +191,18 @@ ${crab(W - CRAB_W + 1, 0, 'other', false, false, 0.8)}
 </svg>`
 }
 
+// How wide the drawing may be beside its two buttons, in CSS pixels. The desktop draws each
+// button as a chip and cuts what does not fit, so the room they take is measured from their
+// words. At a fixed 96 pixels "Details" was cut at the window's edge and the close button was
+// off it, and further off once "Details ×6" counted the helpers (2026-12-17). A column is
+// reported as 8 pixels, but 98 of them came to 747, not 784: the band keeps some at its sides.
+const GAP = 8
+export const chipWidth = (text: string): number => Math.ceil(textWidth(text, 14)) + 20
+export const barWidth = (columns: number, details: string): number => {
+  const slot = Math.min(columns * 8 - 40, Math.floor(columns * 7.6))
+  return Math.max(180, Math.min(1600, slot - GAP - chipWidth(details) - GAP - chipWidth('✕')))
+}
+
 const rowSvg = (f: Flow, W: number, isWorking: boolean): string => {
   // The title takes what it needs, up to 40% of the row; the bar takes the rest.
   // The figure at the right takes what it needs: a cost beside its estimate is long.
@@ -1046,8 +1058,9 @@ export const register: Register = on => {
     const isWorking = (f !== null && !f.isFinished) || list.some(a => a.status === 'running')
     // Opens the progress pane: the steps and actions behind the bar, and the helpers. Always
     // there, so what a request did is one click away; it counts the helpers once there are some.
+    const details = list.length > 0 ? `${s.details} ×${list.length}` : s.details
     const crewButton = (
-      <Button key="mellu-helpers" label={list.length > 0 ? `${s.details} ×${list.length}` : s.details} plain onPress={() => void togglePane($)} />
+      <Button key="mellu-helpers" label={details} plain onPress={() => void togglePane($)} />
     )
     const dismiss = (
       <Button
@@ -1062,9 +1075,7 @@ export const register: Register = on => {
     // The desktop only: a terminal's table has Svg too, but most terminals draw it as nothing.
     if (e.surface === 'desktop' && 'Svg' in ui) {
       const { Svg } = ui
-      // About 8 CSS px per reported column; the rest is the count, the dismiss
-      // and their gaps. No floor above the slot: a row wider than it would wrap.
-      const width = Math.max(180, Math.min(1600, (e.props.bodyColumns || 100) * 8 - 96))
+      const width = barWidth(e.props.bodyColumns || 100, details)
       return (
         <Box flexDirection="column">
           {rest}
