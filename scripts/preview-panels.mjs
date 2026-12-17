@@ -30,7 +30,7 @@ const NAME = 'mellu-preview';
 const mod = join(target, NAME);
 
 // Mellu.mate's hooks module: the entry and the files it starts.
-const FILES = ['register.tsx', 'panels.tsx', 'clear-reminder.ts', 'savvy-progress/register.tsx', 'estimate.ts', 'estimate-hooks.ts', 'estimate-defaults.ts', 'tools-check.ts', 'update.ts', 'features.tsx', 'fresh-start.ts', 'kept.ts'];
+const FILES = ['register.tsx', 'panels.tsx', 'clear-reminder.ts', 'savvy-progress/register.tsx', 'estimate.ts', 'estimate-hooks.ts', 'estimate-defaults.ts', 'tools-check.ts', 'update.ts', 'features.tsx', 'fresh-start.ts', 'kept.ts', 'rules.ts'];
 const swaps = [
   [/plugin: 'mellu'/g, `plugin: '${NAME}'`],
   [/'mellu-controls'/g, `'${NAME}-controls'`],
@@ -44,6 +44,9 @@ const swaps = [
   [/pane: '◔'/g, "pane: '◔ P'"],
   // The copy has no plugins/ of its own, so it uses this repository's.
   [/\$\{\$\.plugin\.root\}\$\{KEPT_SCRIPT\}/g, `${root.replaceAll('\\', '/')}/plugins/blast-radius/scripts/kept.mjs`],
+  // The copy has no scripts/ or rules/ of its own, so it uses this repository's.
+  [/\$\{\$\.plugin\.root\}\$\{RULES_SCRIPT\}/g, `${root.replaceAll('\\', '/')}/scripts/project-rules.mjs`],
+  [/askAboutEdited\(rules\.edited, \$\.plugin\.root\)/g, `askAboutEdited(rules.edited, '${root.replaceAll('\\', '/')}')`],
 ];
 const sources = Object.fromEntries(FILES.map((f) => [f, readFileSync(join(root, 'hooks', f), 'utf8')]));
 // Every swap must hit somewhere: one that missed would leave the real plugin's state, pane ids
@@ -59,8 +62,8 @@ let source = sources['panels.tsx'];
 // the step bar and the step marks can be looked at in a session where Claude keeps no step
 // list. `/mellu-preview-demo waiting` shows the same request after its turn ended, with a
 // test run still going in the background, and `/mellu-preview-demo done` the same request
-// finished. `typing` shows what a draft usually costs, and `away` the welcome back, without
-// an hour's wait. The released plugin never has this command.
+// finished. `typing` shows what a draft usually costs, `away` the welcome back, without
+// an hour's wait, and `rules` the offer to update an older project's rules. The released plugin never has this command.
 const REGISTER = `await $.command.register({ name: '${NAME}', `;
 if (!source.includes(REGISTER)) throw new Error('hooks/panels.tsx: no command.register line to add the demo beside');
 source = source.replace(REGISTER, `await $.command.register({ name: '${NAME}-demo', description: 'Fill the preview progress bar with a sample request' })\n    ${REGISTER}`);
@@ -82,6 +85,15 @@ const DEMO = `
       await update($, away, () => cost)
       await update($, draft, () => ({ estimate: null, limitNow: 26 }))
       return { text: 'The preview panel now shows the welcome back, with a sample of 300k tokens.' }
+    }
+    if (/rules/.test(String(e.args ?? ''))) {
+      const edited = /edited/.test(String(e.args ?? ''))
+      await update($, rulesInfo, () => ({
+        news: ["Claude writes only the code you need, checks what people type in, and leaves alone what you didn't ask about.",
+          'Claude knows about /mellu:phenomenal, for designs that stand out.'],
+        updates: edited ? ['.claude/rules/code-standards.md'] : ['.claude/rules/workflow.md', '.claude/rules/code-standards.md'],
+        edited: edited ? ['.claude/rules/workflow.md'] : [], status: 'idle' }))
+      return { text: 'The preview panel now offers the newer rules, as an older project would see it.' }
     }
     if (/typing/.test(String(e.args ?? ''))) {
       await update($, draft, () => ({ estimate: { kind: 'bug', source: 'own', count: 9, usd: [0.22, 0.38], ms: [180000, 300000], fiveHour: [2, 5] }, limitNow: 26 }) as any)

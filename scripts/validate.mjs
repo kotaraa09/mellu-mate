@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { join, basename, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COST_FILE, costFingerprint } from './cost-inputs.mjs';
+import { staleHistory } from './project-rules.mjs';
 
 // The plugin root, derived from where this file sits rather than from the caller's cwd.
 // This validates *this plugin*, whose layout is fixed relative to the script - so reading
@@ -1072,6 +1073,19 @@ if (!Array.isArray(denyRules)) {
     if (!inRules.has(rule)) {
       err('rules/permissions.json', `does not deny ${JSON.stringify(rule)}, which the template does - a project set up by kickoff runs without that guardrail`);
     }
+  }
+}
+
+// --- 13a. every shipped version of the rules is on record ---------------------
+// project-rules.mjs replaces a project's copy only when history.json knows it. A version
+// missing from there looks like the user's own wording: every project set up with it would
+// be told "you changed this yourself", and never updated.
+{
+  let added = null;
+  try { added = staleHistory({ rules: join(root, 'rules') }); } catch (e) { err('rules/history.json', `cannot be read: ${e.message}`); }
+  for (const name of added ?? []) {
+    err('rules/history.json', `does not have rules/${name} as it is now, so projects set up with it could never be updated. ` +
+      'Run: node scripts/project-rules.mjs --record "<what is new, in plain words>"');
   }
 }
 

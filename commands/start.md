@@ -18,6 +18,12 @@ in progress, what is next, and what is blocked.** So check before you run anythi
 2. If it is missing, or it still carries the `<!-- easyclaude:not-kicked-off -->` marker,
    run `kickoff` normally. Nothing is at risk.
 3. If it exists without that marker, this project is already set up. Say so in one line.
+   Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/project-rules.mjs" --check`. If it prints
+   `"offer": true`, that is most likely why they came: tell them in plain words what `news`
+   says, and ask whether to update this project's rules. On a yes, run the same command with
+   `--apply`. For a file under `edited`, which they changed themselves, say what is new in it
+   and add only what they agree to. On a no, run it with `--later`. Then stop.
+   If there is no offer, go on.
    Then ask whether they want to re-run setup, and say plainly that it rewrites the state
    file. Wait for an answer. Do not run anything until they say yes.
 4. If they say no, tell them the one thing they most likely wanted instead: `/mellu:skills`

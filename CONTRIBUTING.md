@@ -66,6 +66,10 @@ reloading; check it in the desktop app and in a terminal.
 - **Keep the per-turn cost down.** Every rule, skill description and agent description is
   paid on every turn. `skills/registry.json` sets a ceiling, and the build fails above it.
   If the README quotes a cost, update it with your change.
+- **Record a change to `rules/`.** Setup copies those files into projects, and
+  `scripts/project-rules.mjs` updates a copy only when `rules/history.json` knows it. After a
+  change, run `node scripts/project-rules.mjs --record "<what is new, in plain words>"`: the
+  control panel shows that sentence to people. Pass `""` for a change nobody would notice.
 - **Measure behaviour, do not assume it.** An instruction in a skill does not always change
   what Claude does. A change to behaviour needs a case in [`evals/`](evals/README.md).
 - **Write for beginners.** Text a user sees uses short sentences and plain words.

@@ -12,7 +12,7 @@
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
-import type { Draft, Fresh, Kept, KeptTalk, Request, Step, Usage, Waiting } from '../types'
+import type { Draft, Fresh, Kept, KeptTalk, Request, RulesInfo, Step, Usage, Waiting } from '../types'
 import { adviceFor, compactWindowOf, clearHeld, clearHistory, clearOnResume, clearOnStart, clearOnTurnEnd, floorNow, holdText, stillLong } from './clear-reminder'
 import { atEnd, atSubmit, cancelDraft, draftChanged } from './estimate-hooks'
 import { FEATURES, FEATURES_DESCRIPTION } from './features'
@@ -21,6 +21,7 @@ import { ago, askToRestore, keptFrom, keptNote, keptTitle, keptTotal, size } fro
 import { HELPERS_DESCRIPTION, helperEnded } from './savvy-progress/register'
 import { type Os, toolsNote } from './tools-check'
 import { ASK_CLAUDE, CHECK_EVERY_MS, PLUGIN_STEP, RELEASES, installedFrom, latestFrom, newer, updateSteps } from './update'
+import { askAboutEdited, rulesFrom, rulesNote } from './rules'
 
 const CONTROLS = 'mellu-controls'
 // Each pane's tab is its icon alone: with the control panel, the progress panel, the file tree
@@ -52,6 +53,8 @@ const updateInfo = atom({ plugin: 'mellu', key: 'update' } as const, { current: 
 // What Blast Radius kept, and what the panel is asking about it; see kept.ts.
 const keptItems = atom({ plugin: 'mellu', key: 'kept' } as const, [])
 const keptTalk = atom({ plugin: 'mellu', key: 'keptTalk' } as const, {})
+// Newer rules than the ones this project was set up with; see rules.ts.
+const rulesInfo = atom({ plugin: 'mellu', key: 'rules' } as const, null)
 
 export const LEVELS = ['off', 'commit', 'push', 'pr', 'merge'] as const
 
@@ -618,6 +621,38 @@ const emptyKept = async ($: any) => {
   await update($, keptTalk, () => (ok ? {} : { said: 'It could not be emptied. Is one of the files open in another program?' }))
 }
 
+// --- newer rules for this project (rules.ts) ----------------------------------------------
+const RULES_SCRIPT = '/scripts/project-rules.mjs'
+// Once per load of the module, in the background, when the control panel first draws.
+let rulesChecked = false
+const runRules = async ($: any, flag: '--check' | '--apply' | '--later'): Promise<string> => {
+  const r = await $.process.run(['node', `${$.plugin.root}${RULES_SCRIPT}`, flag, await $.session.root()], { timeoutMs: 20_000 })
+  if (r.exitCode !== 0) throw new Error(r.stderr)
+  return r.stdout
+}
+const checkProjectRules = async ($: any) => {
+  const found = rulesFrom(await runRules($, '--check'))
+  await update($, rulesInfo, (r) => (r === null || r.status === 'idle' ? found : r))
+}
+// The press is the yes. Files the user changed are never written: they stay in the box.
+const updateRules = async ($: any) => {
+  const before = await read($, rulesInfo)
+  if (!before || before.status === 'updating') return
+  await update($, rulesInfo, () => ({ ...before, status: 'updating' as const }))
+  let after: RulesInfo
+  try {
+    const left = rulesFrom(await runRules($, '--apply'))
+    after = { news: [], updates: before.updates, edited: left?.edited ?? [], status: 'done' }
+  } catch { after = { ...before, status: 'failed' } }
+  await update($, rulesInfo, () => after)
+}
+// "Not now", and handing the edited files to Claude, are both an answer: no more offers until
+// the rules change again.
+const closeRules = async ($: any) => {
+  await update($, rulesInfo, () => null)
+  await runRules($, '--later').catch(() => undefined)
+}
+
 export const pressedNote = (p: { label: string; isQueued: boolean }): string =>
   p.isQueued ? `Sent: ${p.label}. It starts when Claude finishes the current request.` : `Sent: ${p.label}.`
 
@@ -889,10 +924,10 @@ export const register: Register = (on) => {
     // Read side by side, and the figures fresh: the panel shows how full the conversation is
     // now, not as it was at the end of the last request.
     // The split is /context's own `summary` count: estimated here, with no request to the API.
-    const [s, kept, live, brief, last, asking, now, context, upd, engineCards, showSkills, f, gone, keeps, talk] = await Promise.all([
+    const [s, kept, live, brief, last, asking, now, context, upd, engineCards, showSkills, f, gone, keeps, talk, rules] = await Promise.all([
       readSettings($), read($, usage), readUsage($), read($, controlsBrief), read($, pressed), read($, clearAsk), $.clock.now(),
       $.session.usage({ breakdown: 'summary' }).then((x: any) => x?.context, () => null),
-      read($, updateInfo), engineDrawsCards($), read($, skillsShown), read($, fresh), read($, away), read($, keptItems), read($, keptTalk),
+      read($, updateInfo), engineDrawsCards($), read($, skillsShown), read($, fresh), read($, away), read($, keptItems), read($, keptTalk), read($, rulesInfo),
     ])
     // A companion skill shows only where it is installed, looked for once the list opens.
     const skillsListed = showSkills
@@ -901,6 +936,7 @@ export const register: Register = (on) => {
       : []
     if (!updateChecked) { updateChecked = true; void checkForUpdate($).catch(() => undefined) }
     if (!keptWanted) { keptWanted = true; void refreshKept($).catch(() => undefined) }
+    if (!rulesChecked) { rulesChecked = true; void checkProjectRules($).catch(() => undefined) }
     const { Link } = table
     const hasUpdate = upd.current !== null && upd.latest !== null && newer(upd.latest, upd.current)
     // At the top, where an application shows its own update. Gone once it is installed.
@@ -1217,6 +1253,39 @@ export const register: Register = (on) => {
         {!talk.asks && keeps.length > 0 && <Box><Button key="kept-empty" plain dimColor label="Empty" onPress={() => update($, keptTalk, () => ({ asks: 'empty' }))} /></Box>}
       </Box>
     )
+    const askRules = rules && rules.edited.length > 0 && (
+      <Button key="rules-ask" label="Ask Claude what's new" onPress={() => press($, 'rules-ask', "Ask Claude what's new", async () => {
+        await closeRules($)
+        await say($, askAboutEdited(rules.edited, $.plugin.root))
+      })} />
+    )
+    const rulesBox = rules && (rules.status === 'updating'
+      ? box('rules-updating', 'suggestion', <Text wrap="wrap">Updating this project's rules...</Text>)
+      : rules.status === 'done'
+        ? box('rules-done', 'success', [
+          <Text key="t" color="success" wrap="wrap">This project has the new rules. Claude follows them from your next chat.</Text>,
+          ...(rules.edited.length ? [<Text key="n" size="footnote" color="subtle" wrap="wrap">{rulesNote({ ...rules, updates: [] })}</Text>] : []),
+          <Box key="b" gap={1}>{askRules}<Button key="rules-close" label="Close" onPress={() => closeRules($)} /></Box>,
+        ])
+        : rules.status === 'failed'
+          ? box('rules-failed', 'error', [
+            <Text key="t" color="error" wrap="wrap">The rules could not be updated. Is one of the files open in another program?</Text>,
+            <Box key="b" gap={1}>
+              <Button key="rules-again" label="Try again" onPress={() => updateRules($)} />
+              <Button key="rules-close" label="Close" onPress={() => update($, rulesInfo, () => null)} />
+            </Box>,
+          ])
+          : box('rules-new', 'suggestion', [
+            <Text key="t" weight="semibold" wrap="wrap">Better rules for this project</Text>,
+            <Text key="w" color="subtle" wrap="wrap">{`Claude follows the rules this project was set up with. Mellu.mate has newer ones${rules.news.length ? ':' : '.'}`}</Text>,
+            ...rules.news.map((n, i) => <Text key={`rule-${i}`} wrap="wrap">{`• ${n}`}</Text>),
+            <Text key="n" size="footnote" color="subtle" wrap="wrap">{rulesNote(rules)}</Text>,
+            <Box key="b" gap={1}>
+              {rules.updates.length > 0 && <Button key="rules-update" variant="primary" label="Update rules" onPress={() => updateRules($)} />}
+              {rules.updates.length === 0 && askRules}
+              <Button key="rules-later" label="Not now" onPress={() => closeRules($)} />
+            </Box>,
+          ]))
     return (
       <Box flexDirection="column" paddingX={1} gap={1}>
         <Box key="header" justifyContent="space-between" alignItems="center" gap={1}>
@@ -1225,6 +1294,7 @@ export const register: Register = (on) => {
         </Box>
         {updateBox}
         {freshBox}
+        {rulesBox}
         {note && (
           <Box key="pressed-note" borderStyle="round" borderColor="success" paddingX={1}>
             <Text color="success" wrap="wrap">{note}</Text>
