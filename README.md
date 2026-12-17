@@ -104,8 +104,8 @@ Inside a terminal session of Claude Code, `/plugin marketplace add kotaraa09/mel
 - Lists your app feature by feature in a "Your app" panel, marks the features that changed since your last saved version, and marks as Checked the ones whose tests passed after that change.
 - After a bug fix, tries the new test on the code from before the fix. If it passes there too, it would never catch that bug, and Claude has to write a better one.
 - Works with Claude Code's plan mode: you approve a plan once, and are not asked again.
-- Draws your app as a picture, with stories you can follow step by step (`/mellu:how-it-works`), and says which parts it read and which it guessed.
-- Cuts, joins, shrinks and captions videos you have, and makes silent loops for a page (`/mellu:edit-video`).
+- Draws your app as a picture, with stories you can follow step by step (`/mellu:blueprint`), and says which parts it read and which it guessed.
+- Cuts, joins, shrinks and captions videos you have, and makes silent loops for a page (`/mellu:montage`).
 - Checks Thai on a page: the typeface, the room for tone marks, and where lines break.
 
 </details>
@@ -209,9 +209,9 @@ You never need these for the common jobs. They cost nothing until you type them.
 /mellu:plain [off]        short answers in plain words
 /mellu:autoship pr        stop asking before commit, push and pull request (off, commit, push, pr, merge)
 /mellu:what-went-wrong    explain where a past session went wrong, step by step
-/mellu:ideas <question>   ideas from several viewpoints, or a verdict between options
-/mellu:how-it-works       a picture of how your app works, with a plain-words walk through it
-/mellu:edit-video <what>  cut, join, shrink or caption a video, or make a loop for a page
+/mellu:eureka <question>  ideas from several viewpoints, or a verdict between options
+/mellu:blueprint          a picture of how your app works, with a plain-words walk through it
+/mellu:montage <what>     cut, join, shrink or caption a video, or make a loop for a page
 ```
 
 </details>
@@ -221,7 +221,7 @@ You never need these for the common jobs. They cost nothing until you type them.
 
 <br>
 
-`/mellu:ideas what should I add next?` asks four small helpers at once, each from its own viewpoint: for example a first-day user, someone trying to make it fail, or someone with one afternoon and no money. None sees the others' answers. Claude then drops what your project already does, names the traps and recommends one to three. `/mellu:ideas should I charge for it, or keep it free?` gives each option a helper that argues for it, then a verdict. The helpers run on Claude Sonnet and cost about $0.03 to $0.04 each. It builds nothing.
+`/mellu:eureka what should I add next?` asks four small helpers at once, each from its own viewpoint: for example a first-day user, someone trying to make it fail, or someone with one afternoon and no money. None sees the others' answers. Claude then drops what your project already does, names the traps and recommends one to three. `/mellu:eureka should I charge for it, or keep it free?` gives each option a helper that argues for it, then a verdict. The helpers run on Claude Sonnet and cost about $0.03 to $0.04 each. It builds nothing.
 
 </details>
 
@@ -230,7 +230,7 @@ You never need these for the common jobs. They cost nothing until you type them.
 
 <br>
 
-`/mellu:how-it-works` reads your app and makes one page you can keep: what people see, what does the work, what is remembered, and which other services it uses. Press a step of a story, such as "someone buys a plant", and the part it goes through lights up. A script checks the page against your project, so it cannot name a file that is not there, and a link Claude did not read in the code is marked as a guess. The page is a file, `docs/HOW-IT-WORKS.html`, and works without the internet.
+`/mellu:blueprint` reads your app and makes one page you can keep: what people see, what does the work, what is remembered, and which other services it uses. Press a step of a story, such as "someone buys a plant", and the part it goes through lights up. A script checks the page against your project, so it cannot name a file that is not there, and a link Claude did not read in the code is marked as a guess. The page is a file, `docs/HOW-IT-WORKS.html`, and works without the internet.
 
 </details>
 
@@ -239,7 +239,7 @@ You never need these for the common jobs. They cost nothing until you type them.
 
 <br>
 
-`/mellu:edit-video` works on videos you already have: keep one part, join several, make one small enough to send, put captions on it (Thai included), or turn a moment into a silent loop for a page. It runs on your own computer with FFmpeg, which is free; if it is missing, Claude asks before installing it. The original is never changed. Claude cannot hear, so captions need your words or a caption file, and you should play the result once.
+`/mellu:montage` works on videos you already have: keep one part, join several, make one small enough to send, put captions on it (Thai included), or turn a moment into a silent loop for a page. It runs on your own computer with FFmpeg, which is free; if it is missing, Claude asks before installing it. The original is never changed. Claude cannot hear, so captions need your words or a caption file, and you should play the result once.
 
 </details>
 
@@ -386,7 +386,7 @@ Four moments cost more, and Mellu.mate tells you about each one: reopening an ol
 
 `node scripts/measure-cost.mjs` measures the figures above (about $1 a run), and CI fails if this page quotes different ones. CI also estimates the plugin's own share on every push, from the size of its files: <!--cost:894,322,493,79-->**~894 tokens per turn**: ~322 of rules, ~493 of skill descriptions, ~79 of agent descriptions. `skills/registry.json` sets a ceiling of 1,400, and the build fails above it.
 
-<!--always-on:8-->Eight skills stay loaded so plain sentences reach them. Seven are the steps in the table under "Just say what you want", plus setup. The eighth is humanizer, which rewrites text that reads as AI-written. The occasional skills and the commands load only when typed, so they cost nothing per turn. Two read-only agents cost ~79: the diff reviewer that `ship` uses, and the small helper behind `/mellu:ideas`. In a terminal, the newer Claude models have no step list, so Mellu.mate adds one of its own for the progress panel, about 200 tokens per turn. This ceiling cannot count MCP tools. The three bundled servers are loaded by name only until a tool is needed, and graft lists no tools in a project without a map.
+<!--always-on:8-->Eight skills stay loaded so plain sentences reach them. Seven are the steps in the table under "Just say what you want", plus setup. The eighth is humanizer, which rewrites text that reads as AI-written. The occasional skills and the commands load only when typed, so they cost nothing per turn. Two read-only agents cost ~79: the diff reviewer that `ship` uses, and the small helper behind `/mellu:eureka`. In a terminal, the newer Claude models have no step list, so Mellu.mate adds one of its own for the progress panel, about 200 tokens per turn. This ceiling cannot count MCP tools. The three bundled servers are loaded by name only until a tool is needed, and graft lists no tools in a project without a map.
 
 </details>
 

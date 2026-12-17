@@ -377,15 +377,15 @@ export const AVAILABLE_SKILLS: { name: string; title: string; note: string; ask:
   { name: 'humanizer', title: 'Humanizer',
     note: 'Rewrites text that sounds like AI so it reads like a person wrote it, without changing what it says',
     ask: 'Use the humanizer skill to reword the About page' },
-  { name: 'ideas', title: 'Ideas',
+  { name: 'eureka', title: 'Eureka',
     note: 'Asks several helpers for ideas, each from a different viewpoint, then picks the best. Also settles a choice between options. Costs about $0.15',
-    ask: '/mellu:ideas what should I add to my shop next?' },
-  { name: 'how-it-works', title: 'How my app works',
+    ask: '/mellu:eureka what should I add to my shop next?' },
+  { name: 'blueprint', title: 'Blueprint',
     note: 'Draws your app as a picture you can keep: its parts, and what happens step by step when someone uses it',
-    ask: '/mellu:how-it-works' },
-  { name: 'edit-video', title: 'Edit my video',
+    ask: '/mellu:blueprint' },
+  { name: 'montage', title: 'Montage',
     note: 'Cuts, joins, shrinks or captions a video you have, or makes a silent loop for a page. Free, on this computer',
-    ask: '/mellu:edit-video cut the first 10 seconds off my video' },
+    ask: '/mellu:montage cut the first 10 seconds off my video' },
   { name: 'impeccable', title: 'Impeccable', companion: true,
     note: 'Designs, critiques and polishes an interface: it opens a browser, looks at what it built and fixes what looks off',
     ask: 'Use the impeccable skill to polish the settings screen' },
@@ -1250,7 +1250,7 @@ export const register: Register = (on) => {
     const main = head.action && {
       continue: <Button key="continue" variant="primary" label="Keep going" onPress={ask('continue', 'Keep going', 'keep going')} />,
       progress: <Button key="see-progress" label="See progress" onPress={() => openProgress($)} />,
-      ideas: <Button key="ideas" variant="primary" label="Suggest something" onPress={command('ideas', 'Suggest something', 'mellu:ideas', 'What should I add to this project next?')} />,
+      ideas: <Button key="ideas" variant="primary" label="Suggest something" onPress={command('ideas', 'Suggest something', 'mellu:eureka', 'What should I add to this project next?')} />,
     }[head.action]
 
     // --- this chat: its size, and the two buttons pressed most ---------------------------

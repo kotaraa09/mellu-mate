@@ -664,7 +664,7 @@ breaks('the control panel naming a skill that does not exist', '12c',
   /AVAILABLE_SKILLS lists "humaniser", but skills\/humaniser does not exist/);
 
 breaks('a new manual command the control panel does not show', '12c',
-  // Not ideas: the first page has a button for it, and that counts as shown.
+  // Not eureka: the first page has a button for it, and that counts as shown.
   (d) => editText(d, 'hooks/panels.tsx', (t) => t.replace(/  \{ name: 'phenomenal',[\s\S]*?\n(?=  \{ name:)/, '')),
   /"phenomenal" runs only when a person asks for it, and the control panel does not show it/);
 
