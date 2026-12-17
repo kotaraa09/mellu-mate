@@ -46,7 +46,7 @@ Where it helps, it does more work and costs more: about $0.23 against $0.13 for 
 - Lists what the new feature must do in your words, marks what it guessed, and lets you tick what must work. Each line you tick gets a test.
 - Keeps the plan in `docs/STATE.md`, so a new session the next day knows what "finish the rest" means.
 - Runs the checks you approved on your computer after each change, and will not let Claude say "done" while one of them fails.
-- Looks at the web page it changed before it calls it done, in sharp pictures at computer and phone size. It takes them with the Chrome or Edge already on your computer, in the background, and also reports broken scripts, missing pictures and sideways scrolling. With neither, it offers once to download a small free one from Google (100-125 MB), only after your yes, into `~/.claude/mellu-browser`; deleting that folder removes it.
+- Looks at the web page it changed before it calls it done, in sharp pictures at computer and phone size. It takes them with the Chrome or Edge already on your computer, in the background, and also reports broken scripts, missing pictures and sideways scrolling. With neither, it offers once to download a small free one from Google (100-125 MB), only after your yes, into `~/.claude/mellu-browser`; deleting that folder removes it. Recent Ubuntu versions do not let such a browser run, so there it points you to Chrome.
 - Suggests a free library before it hand-writes a calendar, a map or a chart.
 - Blocks a few destructive commands, such as force pushes and reading `.env`.
 - Shows what `rm -rf`, `git reset --hard` or a database migration would delete or change before it runs, with Proceed and Cancel buttons ([Blast Radius](plugins/blast-radius/PROVENANCE.md)).
