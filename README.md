@@ -206,7 +206,7 @@ So far only Replicate images were tested end to end. `node scripts/gen/generate.
 
 <br>
 
-Three MCP servers come with Mellu.mate: **playwright** (a real browser), **inspo** (design examples from real sites) and **graft** (a map of your own code, once `npx -y @trailhq/trail-code@0.30.5 build` has made one in the project). Claude Code loads a server's tool details only when a tool is needed, so they cost little until used, and `/mcp` switches any of them off. graft runs with its usage reporting off. `/mellu:connect` adds the servers that need a key, from a form in `.env`, and only the ones you fill in. Keys stay in `.env`, which Claude cannot read, and never appear in a command line. Nothing is connected by default, because each server adds its tool list to every turn.
+Three MCP servers come with Mellu.mate: **playwright** (a real browser), **inspo** (design examples from real sites) and **graft** (a map of your own code, once `npx -y @trailhq/trail-code@0.30.5 build` has made one in the project). Claude Code loads a server's tool details only when a tool is needed, so they cost little until used, and `/mcp` switches any of them off. graft runs with its usage reporting off. `/mellu:connect` adds the servers that need a key, from a form in `.env`, and only the ones you fill in. Keys stay in `.env`, which Claude cannot read, and never appear in a command line. Apart from those three, nothing is connected until you ask for it.
 
 </details>
 
@@ -324,7 +324,7 @@ node scripts/bench.mjs      # the outcome benchmark above (needs a login, costs 
 
 <br>
 
-One is built in: [humanizer](skills/humanizer/), which rewrites text that reads as AI-written. It is instructions only, with no code to run; [`skills/registry.json`](skills/registry.json) records why it is here. Everything else is offered from [`reference/skills-catalogue.md`](reference/skills-catalogue.md), a list checked against GitHub, and scanned with [NVIDIA SkillSpector](https://github.com/NVIDIA/SkillSpector) before install. Each installed skill costs 25 to 60 tokens on every turn, so the catalogue recommends single plugins, not whole marketplaces.
+One is built in: [humanizer](skills/humanizer/), which rewrites text that reads as AI-written. It is instructions only, with no code to run; [`skills/registry.json`](skills/registry.json) records why it is here. Everything else is offered from [`reference/skills-catalogue.md`](reference/skills-catalogue.md), a list checked against GitHub, and scanned with [NVIDIA SkillSpector](https://github.com/NVIDIA/SkillSpector) before install. Each installed skill costs about 40 to 140 tokens on every turn, so the catalogue recommends single skills or plugins, not whole marketplaces.
 
 </details>
 

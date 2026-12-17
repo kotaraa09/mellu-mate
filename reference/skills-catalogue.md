@@ -7,7 +7,9 @@
 
      Every entry was checked against the GitHub API on 2026-09-19: the repository exists,
      the licence is the one GitHub reports, and the contents are what the entry claims.
-     Star counts and skill counts were rechecked on 2026-12-16 and will drift.
+     Star counts and skill counts were rechecked on 2026-12-16 and will drift. Where an entry
+     says "measured", the figure was counted that day from the descriptions themselves,
+     leaving out skills that load only when typed.
 
      Two entries are built in and the rest are not. "Already built in" below is shipped
      with this plugin and needs no decision. Everything under it is somebody else's
@@ -60,16 +62,24 @@ The two above are already paid for.
 
 After you install it, it costs you on every turn. Claude Code loads the name and
 description of every installed skill into every turn of every session, whether the turn
-needs it or not. The bill is roughly `(name + description) / 4` tokens per skill, which
-lands between 25 and 60 tokens for a normal one.
+needs it or not. The bill is roughly `(name + description) / 4` tokens per skill. In the
+sets measured below, that averages 40 to 140 tokens a skill. A skill marked
+`disable-model-invocation` costs nothing until it is typed.
 
-That arithmetic is why some entries below carry a skill count in bold. A marketplace with
-50 skills costs somewhere near 1,200 to 3,000 tokens on every turn.
+That arithmetic is why some entries below carry a skill count in bold. Quote the measured
+figure when an entry has one. Without one, a set of 50 skills costs somewhere near 2,000 to
+7,000 tokens on every turn.
 **Installing one 50-skill marketplace can cost more than this
 whole framework, forever, on projects that never use it.**
 
 So: install a plugin, not a marketplace, wherever the repository allows it. Adding a
 marketplace is free and lists what is inside. Installing from it is the part that charges.
+
+Some marketplaces hold one plugin with every skill in it, so there is nothing to pick from.
+For those, the entry gives an `npx skills` line that takes single skills.
+
+Keep `-a claude-code` on every `npx skills` line. Run by Claude without it, the installer may
+put the skill in `.agents/skills/`, which Claude Code does not read.
 
 ## design
 
@@ -79,8 +89,9 @@ Anti-slop design rules for building, auditing and redesigning a UI. Prose only: 
 scripts, no binaries, no hooks, nothing that runs on your machine. It carries built-in
 themes and refuses the hero-then-three-features shape every model reaches for.
 
-- `npx skills@latest add nutlope/hallmark`
-- MIT. **1 skill.** One large file, around 66KB, which loads only when the skill fires.
+- `npx skills@latest add nutlope/hallmark -a claude-code`
+- MIT. **1 skill**, about 66 tokens per turn (measured). One large file, around 66KB, which
+  loads only when the skill fires.
 - Pick this if you mainly want the output to stop looking generic.
 
 ### impeccable - the heavy pick
@@ -89,11 +100,15 @@ The same design ground, plus a loop hallmark does not have: it drives a real bro
 screenshots what it built, critiques the screenshot, and fixes it.
 
 - `/plugin marketplace add pbakaus/impeccable`, then `/plugin` and install it from the list
-- Apache-2.0. **1 skill plus several agents.**
+- Apache-2.0. **1 skill plus 5 agents**, about 250 tokens per turn (measured).
 - Warning: it installs hooks and runs an engine binary that downloads itself on first use.
   Upstream's own README warns those hooks run whether or not the session approves the
-  command they launch. `hooks/hooks.json` already owns `SessionStart`, `UserPromptSubmit` and `Stop`. Prefer
-  the plugin route over `npx impeccable install`, which writes hooks directly.
+  command they launch. The launcher checks the download against a list of checksums.
+- Warning: its hooks run on `SessionStart`, `PostToolUse` and `Stop`, and Mellu.mate has hooks
+  on all three. Both run: at the start of a session, after each edit, and at the end of a turn.
+- It fetches design directions from impeccable.style, and asks once about telemetry before it
+  does. `IMPECCABLE_OFFLINE=1` stops all of its network fetches.
+- Prefer the plugin route over `npx impeccable install`, which writes hooks directly.
 
 ### emilkowalski/skills - motion and interface craft
 
@@ -101,20 +116,28 @@ Animation and interface taste from the author of Sonner and Vaul. Separate skill
 reviewing animations, finding animation opportunities, picking a UI library, and Apple
 design conventions.
 
-- `npx skills@latest add emilkowalski/skills`
-- MIT. **22 skills**, so budget roughly 700 to 1,200 tokens per turn if you take all of them.
+- `npx skills@latest add emilkowalski/skills --skill animate improve-animations -a claude-code`
+  takes two of them. Change the names to the ones that fit.
+- MIT. **22 skills**, about 2,300 tokens per turn for the whole set (measured), so take the few
+  you need.
 - This is the one to add when motion is the weak part, not layout.
 
-### UX/UI pro max - for people who want all of it
+### The full design stack - for people who want all of it
+
+This is a combination of entries above, not a repository. It is not
+`nextlevelbuilder/ui-ux-pro-max-skill`, a separate project that this catalogue does not
+recommend.
 
 hallmark plus impeccable plus emilkowalski/skills, with the `inspo` and `playwright` MCP
 servers that come with Mellu.mate underneath them.
 
 Say this part out loud before anyone agrees to it. Two design skills with near-identical
 descriptions will compete for the same turn, and the wrong one will win some of them.
-Three design sources cost roughly 500 to 800 tokens on every turn. The two MCP servers add
-their tool schemas on top. On a design-heavy project that is money well spent. On anything
-else it is a standing tax on turns that never open a stylesheet.
+The three sources cost about 2,600 tokens on every turn if you take all of them (measured),
+and emilkowalski/skills is most of that. The two MCP servers come with Mellu.mate already, and
+Claude Code loads their tool details only when a tool is needed. On a design-heavy project
+that can be worth it. On anything else it is a standing tax on turns that never open a
+stylesheet.
 
 Recommend it only when the user asks for the maximum and understands the bill.
 
@@ -141,8 +164,14 @@ Engineering skills including a TDD skill that refuses to let production code get
 before a failing test. Also code review, bug diagnosis, domain modelling, and merge
 conflict resolution.
 
-- `/plugin marketplace add mattpocock/skills`, then `/plugin` and pick from the list
-- MIT. **20 engineering skills** plus other groups. Install the ones you want, not the set.
+- One skill: `npx skills@latest add mattpocock/skills --skill tdd -a claude-code`. The TDD skill
+  hands off to `codebase-design` and `code-review` at some steps, so add those if you want them.
+- The whole set: `claude plugin install mattpocock-skills@claude-plugins-official`. It is one
+  plugin, so there is no picking from a list.
+- MIT. **27 skills**, about 570 tokens per turn for the set (measured). 16 of them load only when
+  typed.
+- Warning: the TDD skill stops before the first test to agree with you where tests should go.
+  That is a technical question, and hard to answer if you do not read code.
 - Overlap to name honestly: Mellu.mate already ships `write-tests` and `debug`. The TDD
   skill is stricter than `write-tests` and will argue with a build-first habit, which is
   the point of it.
@@ -163,12 +192,17 @@ Code already ships this before installing it; several Anthropic skills come buil
 
 ### coreyhaines31/marketingskills
 
-Fifty marketing skills: copywriting, SEO audit, pricing, CRO, cold email, launch,
+53 marketing skills: copywriting, SEO audit, pricing, CRO, cold email, launch,
 positioning, analytics, ads.
 
-- `/plugin marketplace add coreyhaines31/marketingskills`, then `/plugin`
-- MIT. **53 skills.** This is the entry the cost warning above was written for. Install the
-  three or four that match the work, and leave the other forty-nine out.
+- `npx skills@latest add coreyhaines31/marketingskills --skill cro copywriting -a claude-code`
+  takes two of them. Change the names to the ones that fit. `--list` in place of `--skill` and
+  the names shows them all.
+- Warning: do not use its plugin. The marketplace holds one plugin, `marketing-skills`, and it
+  installs all 53.
+- MIT. **53 skills**, about 4,900 tokens per turn for the whole set (measured), or about 90 each.
+  Install the three or four that match the work, and leave the rest out.
+- Its README lists paid partners, and some skills come with scripts to run.
 
 ### AgricIDaniel/claude-seo
 
@@ -205,11 +239,12 @@ and Roblox, plus cross-engine ones: game AI, procedural generation, dialogue, sa
 Split into one plugin per engine, so you install the one you use.
 
 - Add the marketplace `gamedev-skills/awesome-gamedev-agent-skills`, then install one plugin:
-  `godot` (**16 skills**), `unity` (**8**), `unreal` (**6**), `web-engines` (**6**) or
-  `other-engines` (**10**). `disciplines` (**15**) and `genres` (**9**) are separate.
+  `godot` (**16 skills**, about 1,550 tokens per turn), `unity` (**9**, about 880), `unreal`
+  (**6**, about 580), `web-engines` (**7**, about 690) or `other-engines` (**12**, about 1,150).
+  `disciplines` (**16**, about 1,550) and `genres` (**9**, about 850) are separate. All measured.
 - Apache-2.0. Around 15,600 stars, pushed 2026-12-16.
-- Warning: the `gamedev` plugin in the same marketplace is **all 75 skills**, roughly 2,000 to
-  4,500 tokens on every turn. Do not install it.
+- Warning: the `gamedev` plugin in the same marketplace is **all 83 skills**, about
+  8,000 tokens on every turn (measured). Do not install it.
 
 ### jame581/GodotPrompter - the heavy Godot pick
 
@@ -217,8 +252,8 @@ Godot 4 only, in depth: GDScript and C#, scenes, signals, UI, physics, shaders, 
 export, with checklists for each.
 
 - Add the marketplace `jame581/GodotPrompter`, then install `godot-prompter`.
-- MIT. Around 1,060 stars, pushed 2026-12-11. **70 skills in one plugin**, so roughly 1,750 to
-  4,250 tokens on every turn. Take it only if Godot is all you build.
+- MIT. Around 1,060 stars, pushed 2026-12-11. **69 skills in one plugin**, about 2,700
+  tokens on every turn (measured). Take it only if Godot is all you build.
 
 ### Randroids-Dojo/skills, the godot plugin - the light Godot pick
 

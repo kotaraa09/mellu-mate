@@ -44,15 +44,16 @@
     {
       "name": "impeccable",
       "source": "https://github.com/pbakaus/impeccable",
-      "commit_reviewed": "f2c7051853848826aac2f4646581d62a732155ad",
+      "commit_reviewed": "637e3adaa1adc72a38bbb80c82e1f200f239ceec",
+      "reviewed": "On 2026-12-16: the plugin's hooks, its agent descriptions, the README, and the launcher's checksum step. The engine binary was not read.",
       "license": "Apache-2.0",
       "author": "Paul Bakaus; derives in part from Anthropic's frontend-design skill",
       "install": "/plugin marketplace add pbakaus/impeccable",
       "verdict": "Offered by /mellu:skills as the heavy design pick, and described in full in reference/skills-catalogue.md. It drives a real browser, screenshots its own output and critiques it, which is a genuinely different loop. It also installs hooks and runs a downloaded binary, so it is a deliberate choice, not a default.",
       "why_not_vendored": [
         "It ships executable code: launcher scripts, a JS browser bundle, and an engine binary that downloads on first run into ~/.impeccable/bin/. The bar above says code is read line by line before vendoring, and a binary fetched at run time cannot be read at all.",
-        "Its installer writes provider-native hooks into .claude/settings.local.json. Upstream's own README warns those run independently of model-tool approval, so a first edit can fetch and cache the engine even in a session that denied the command.",
-        "Those hooks land on the same events hooks/hooks.json already owns. This is the graft init argument again: the good part is worth having, the installer is not something to run for someone without saying so."
+        "Its installer writes provider-native hooks into .claude/settings.local.json. Upstream's own README warns those run independently of model-tool approval, so a first edit can fetch and cache the engine even in a session that denied the command. The launcher verifies the download against engine-checksums.txt, which shows it is the published file, not what the file does.",
+        "Those hooks land on SessionStart, PostToolUse and Stop, which hooks/hooks.json already uses. This is the graft init argument again: the good part is worth having, the installer is not something to run for someone without saying so."
       ]
     },
     {
