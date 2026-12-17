@@ -39,14 +39,16 @@ import { NEEDS_SHELL } from './connect-core.mjs';
 // falls back to a bundled list when it cannot reach the service.
 const SCAN_ARGS = ['--no-llm', '--format', 'json'];
 
-const UVX_SPEC = 'git+https://github.com/NVIDIA/skillspector.git';
+// One version, checked: the newest would run whatever was pushed an hour ago. 3.13 because one
+// of its parts has no build for 3.14.
+const UVX_SPEC = 'git+https://github.com/NVIDIA/skillspector.git@v2.14.0';
 
 // How to get one, in the order a person should try. uv first because it needs no clone
 // and no virtualenv of your own; Docker second because it needs no Python at all.
 export const INSTALL_HELP = [
   'SkillSpector is not installed. Pick one:',
   '',
-  '  uv tool install git+https://github.com/NVIDIA/skillspector.git',
+  `  uv tool install --python 3.13 ${UVX_SPEC}`,
   '  (uv itself: https://docs.astral.sh/uv/getting-started/installation/)',
   '',
   'or, with Docker instead of Python:',

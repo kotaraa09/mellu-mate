@@ -5,7 +5,7 @@
 // machinery kept breaking without anyone seeing it.
 import { test, assert, assertMatch, run, repoRoot, projectDir } from './harness.mjs';
 import { readEnv } from '../scripts/env.mjs';
-import { readFileSync, writeFileSync, mkdirSync, appendFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync, appendFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -378,10 +378,10 @@ test('session-start: a fresh template fork goes to kickoff, not the opener', asy
     'the template ships a state file, and only the marker says it was never set up.');
 });
 
-test('session-start: code with no state offers adopt mode, and does not start the interview', async () => {
-  const r = await opener({ 'package.json': '{}' });
-  assertMatch(r.out, /adopt mode/, 'an existing codebase must be offered adopt mode.');
-  assertMatch(r.out, /Do not start its interview unless/, 'the interview must wait for a yes.');
+// Setup used to be offered here, in every session of a project that was never set up.
+test('session-start: code with no state is not asked about setup, and gets no interview', async () => {
+  const r = await opener({ 'package.json': '{}', 'mkdocs.yml': '', 'docs/index.md': '' });
+  assert(!/kickoff|set it up|not set up/.test(r.out), `setup happens by itself now:\n${r.out}`);
 });
 
 test('session-start: a set-up project opens with its state, read by the script', async () => {
@@ -556,16 +556,6 @@ test('session-start: CLAUDE.local.md beside AGENTS.md is reported, since Claude 
   assertMatch(r.out, /CLAUDE\.local\.md[^\n]*AGENTS\.md/, 'the user must hear why their AGENTS.md is not read.');
   const fine = await opener({ 'docs/STATE.md': STATE, 'AGENTS.md': '# rules', 'index.html': '' });
   assert(!/CLAUDE\.local\.md/.test(fine.out), `nothing to report without CLAUDE.local.md:\n${fine.out}`);
-});
-
-// With no shell - the eval runner on Windows, or a user who declined commands - kickoff
-// could not run its scans, so the opener sends them. Only when they found something.
-test('session-start: the setup offer carries the scans when they found something, and only then', async () => {
-  const plain = await opener({ 'package.json': '{}', 'src/app.js': '' });
-  assert(!/kickoff's scans/.test(plain.out), `a plain project must pay nothing for the scans:\n${plain.out}`);
-  const site = await opener({ 'mkdocs.yml': '', 'docs/index.md': '', 'web/package.json': '{}', 'api/go.mod': '' });
-  assertMatch(site.out, /kickoff's scans[\s\S]*planning\/STATE\.md[\s\S]*2 apps/,
-    'a docs site and two apps must reach kickoff even when it cannot run a command.');
 });
 
 test('session-start: no debt means no Debt line', async () => {
@@ -1033,12 +1023,12 @@ test('prompt hook: a cheap-session file the repo commits does not arm cheap mode
   assert(!/Do not start the task/.test(r.out), `a committed cheap-session held the task:\n${r.out}`);
 });
 
-// The /clear reminder outside cheap mode is a mod now (hooks/clear-reminder.ts): it holds
-// the message with a note, before any token is paid. The hook must add nothing for it.
+// Outside cheap mode the control panel says when a conversation is long (hooks/chat-size.ts).
+// The hook must add nothing for it.
 test('prompt hook: outside cheap mode a long conversation gets no /clear line', async () => {
   const { dir, file } = transcript([30_000, 150_000]);
   const r = await promptHook(dir, file, 'keep going', `advice-${Date.now()}-${Math.random()}`);
-  assert(r.out.trim() === '', `the /clear reminder belongs to the mod now:\n${r.out}`);
+  assert(r.out.trim() === '', `the panel says this now, for no tokens:\n${r.out}`);
 });
 
 test('prompt hook: a calendar, a map or a chart gets the library line; code does not', async () => {
@@ -1451,6 +1441,85 @@ const stepsTranscript = (turns) => {
 const stepsHook = (dir, file, session = `s-steps-${process.pid}-${Math.random()}`) => run(script('steps-check.mjs'), {
   cwd: dir, env: { CLAUDE_PROJECT_DIR: dir },
   input: JSON.stringify({ session_id: session, transcript_path: file, tool_name: 'Edit' }),
+});
+
+// --- setup that happens by itself ----------------------------------------------------
+// With the first change in a project nobody set up; see auto-setup.mjs.
+const { needsSetup } = await import('../scripts/auto-setup.mjs');
+const firstEdit = async (files, { edited = 'src/app.js', turns = [['add a page', ['Edit']]], git = true, agent } = {}) => {
+  const { dir, file } = stepsTranscript(turns);
+  writeAll(dir, files);
+  if (git) spawnSync('git', ['init', '-q'], { cwd: dir });
+  const hook = async (path = edited) => {
+    const r = await run(script('steps-check.mjs'), { cwd: dir, env: { CLAUDE_PROJECT_DIR: dir },
+      input: JSON.stringify({ session_id: `s-auto-${process.pid}-${Math.random()}`, transcript_path: file, tool_name: 'Edit', tool_input: { file_path: join(dir, path) }, ...(agent ? { agent_id: agent } : {}) }) });
+    assert(r.code === 0, `the hook failed:\n${r.out}`);
+    return r.stdout ? JSON.parse(r.stdout).hookSpecificOutput.additionalContext : '';
+  };
+  return { dir, hook, text: await hook(), has: (rel) => existsSync(join(dir, rel)), get: (rel) => readFileSync(join(dir, rel), 'utf8') };
+};
+
+test('auto setup: the first change sets an old project up, once, and asks nothing', async () => {
+  const p = await firstEdit({ 'package.json': '{}', 'src/app.js': '' });
+  for (const rel of ['docs/STATE.md', '.claude/rules/workflow.md', '.claude/rules/code-standards.md', '.claude/settings.json', '.gitignore']) assert(p.has(rel), `${rel} is missing.`);
+  const state = p.get('docs/STATE.md');
+  assert(state.startsWith('# State') && !/not-kicked-off|run kickoff/.test(state), `the plan must open the next session as a set-up project's:\n${state}`);
+  assertMatch(state, /ten most recent/, 'its notes come along.');
+  const blocked = JSON.parse(readFileSync(join(repoRoot, 'rules', 'permissions.json'), 'utf8')).deny;
+  assert(blocked.every((d) => JSON.parse(p.get('.claude/settings.json')).permissions.deny.includes(d)), 'every blocked command must be there.');
+  assertMatch(p.get('.gitignore'), /^\.env$/m, 'keys must not be saved.');
+  assertMatch(p.text, /Finish the user's request first/, 'what they asked for comes first.');
+  assertMatch(p.text, /Do not ask whether to set it up/);
+  assertMatch(p.text, /verify\.json[\s\S]*Do not approve them/, "running a project's commands stays the person's yes.");
+  assert(!needsSetup(p.dir) && await p.hook() === '', 'the second change must add nothing.');
+  assertMatch((await openIn(p.dir)).out, /\*\*Now:\*\*/, 'the next session opens with the plan.');
+});
+
+test('auto setup: nothing that exists is overwritten', async () => {
+  const mine = { 'package.json': '{}', 'src/app.js': '', 'AGENTS.md': '# mine', '.gitignore': 'dist/\n.env\n', '.claude/rules/workflow.md': '# my rules\n',
+    '.claude/settings.json': JSON.stringify({ model: 'opus', permissions: { allow: ['Bash(ls)'], deny: ['Bash(mine)'] } }, null, 4) };
+  const p = await firstEdit(mine);
+  assert(p.get('AGENTS.md') === '# mine' && p.get('.claude/rules/workflow.md') === '# my rules\n', 'their own files were changed.');
+  const settings = JSON.parse(p.get('.claude/settings.json'));
+  assert(settings.model === 'opus' && settings.permissions.allow[0] === 'Bash(ls)' && settings.permissions.deny[0] === 'Bash(mine)' && settings.permissions.deny.length > 10, 'settings are added to.');
+  assert(p.get('.gitignore').startsWith('dist/\n.env\n') && p.get('.gitignore').match(/^\.env$/gm).length === 1, `lines are added once:\n${p.get('.gitignore')}`);
+  assert(!/Write AGENTS\.md/.test(p.text) && /AGENTS\.md exists/.test(p.text), 'their AGENTS.md is added to, not written.');
+});
+
+test('auto setup: a published docs/ folder is kept clean', async () => {
+  const p = await firstEdit({ 'mkdocs.yml': '', 'docs/index.md': '# Site', 'web/package.json': '{}', 'api/go.mod': '', 'src/app.js': '' });
+  assert(p.has('planning/STATE.md') && !p.has('docs/STATE.md'), 'planning notes went onto a public site.');
+  assert(JSON.parse(p.get('.claude/easyclaude.json')).files.state === 'planning/STATE.md', 'the place must be on record.');
+  assertMatch(p.text, /2 apps/, 'both apps must reach Claude.');
+});
+
+test('auto setup: a folder that is no project, one that said no, and settings that are not JSON', async () => {
+  const files = await firstEdit({ 'letter.txt': '', 'photo.jpg': '' }, { git: false });
+  assert(files.text === '' && !files.has('.claude'), 'a folder of files is not a project.');
+  const off = await firstEdit({ 'package.json': '{}', 'src/app.js': '', '.claude/easyclaude.json': '{ "autoSetup": false }' });
+  assert(off.text === '' && !off.has('docs'), '"autoSetup": false must hold.');
+  const broken = await firstEdit({ 'package.json': '{}', 'src/app.js': '', '.claude/settings.json': '{ "model": ' });
+  assert(broken.get('.claude/settings.json') === '{ "model": ' && broken.has('docs/STATE.md'), 'a broken file is left, and the rest still happens.');
+  const home = projectDir();
+  writeAll(home, { 'package.json': '{}', 'src/app.js': '', 'Desktop/package.json': '{}', 'Desktop/a.js': '', 'shop/package.json': '{}', 'shop/a.js': '' });
+  const check = (dir) => spawnSync(process.execPath, ['--input-type=module', '-e',
+    `import { needsSetup } from ${JSON.stringify(new URL('../scripts/auto-setup.mjs', import.meta.url).href)}; console.log(needsSetup(process.argv[1]))`, dir],
+  { encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home } }).stdout.trim();
+  assert(check(home) === 'false' && check(join(home, 'Desktop')) === 'false', 'the home folder and the desktop are not projects.');
+  assert(check(join(home, 'shop')) === 'true', 'a project in the home folder is one.');
+});
+
+test('auto setup: a helper, or setup already going on, does not start it; a plan written first does', async () => {
+  const base = { 'package.json': '{}', 'src/app.js': '' };
+  const helper = await firstEdit(base, { agent: 'a1' });
+  assert(helper.text === '' && !helper.has('docs'), "a helper's change is not the moment.");
+  const typed = await firstEdit(base, { turns: [['<command-name>/mellu:start</command-name>', ['Write']]] });
+  assert(typed.text === '' && !typed.has('.claude'), 'kickoff does it with the user.');
+  // plan-feature writes the plan before any code: that file alone is not a setup.
+  const plan = await firstEdit({ ...base, 'docs/STATE.md': '# State\n## Next\n- [ ] Menu\n' }, { edited: 'docs/STATE.md' });
+  assert(plan.has('.claude/rules/workflow.md') && /- \[ \] Menu/.test(plan.get('docs/STATE.md')), 'the rest is added, and the plan stays.');
+  const old = await firstEdit({ ...base, 'docs/STATE.md': '# State\n' });
+  assert(old.text === '' && !old.has('.claude/rules'), 'a set-up project whose rules were deleted is left alone.');
 });
 
 test('steps check: a request with several changes and no list is asked for one, once', async () => {

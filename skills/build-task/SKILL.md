@@ -39,7 +39,7 @@ If the task changed a web page, look at it before you call it done. Start the si
 node ${CLAUDE_PLUGIN_ROOT}/scripts/shot.mjs http://localhost:3000
 ```
 
-It saves sharp pictures at computer and phone size, one per screen, and lists errors, missing files and sideways scrolling. Add `--click "Menu"` to see what a press opens. **Read every picture**, at both sizes, and fix what is cut off, overlapping, out of line or hard to read. Use a browser tool for steps that need typing, but do not judge the look from its screenshots: the desktop app shrinks them to the size of its panel.
+It saves sharp pictures at computer and phone size, one per screen, and lists errors, missing files and sideways scrolling. Add `--click "Menu"` to see what a press opens. **Read every picture**, at both sizes, and fix what is cut off, overlapping, out of line or hard to read. If the app is in Thai, `${CLAUDE_PLUGIN_ROOT}/reference/thai.md` says how Thai should look and read. Use a browser tool for steps that need typing, but do not judge the look from its screenshots: the desktop app shrinks them to the size of its panel.
 
 If a step fails, fix it — **do not report success on red, and do not describe the work as done, working, or complete while any step fails.**
 

@@ -30,7 +30,7 @@ const NAME = 'mellu-preview';
 const mod = join(target, NAME);
 
 // Mellu.mate's hooks module: the entry and the files it starts.
-const FILES = ['register.tsx', 'panels.tsx', 'clear-reminder.ts', 'savvy-progress/register.tsx', 'estimate.ts', 'estimate-hooks.ts', 'estimate-defaults.ts', 'tools-check.ts', 'update.ts', 'features.tsx', 'fresh-start.ts', 'kept.ts', 'rules.ts'];
+const FILES = ['register.tsx', 'panels.tsx', 'chat-size.ts', 'savvy-progress/register.tsx', 'estimate.ts', 'estimate-hooks.ts', 'estimate-defaults.ts', 'tools-check.ts', 'update.ts', 'features.tsx', 'fresh-start.ts', 'home.ts', 'kept.ts', 'rules.ts'];
 const swaps = [
   [/plugin: 'mellu'/g, `plugin: '${NAME}'`],
   [/'mellu-controls'/g, `'${NAME}-controls'`],
@@ -39,9 +39,11 @@ const swaps = [
   [/'mellu-features'/g, `'${NAME}-features'`],
   [/'mellu-fresh'/g, `'${NAME}-fresh'`],
   [/\/mellu-fresh/g, `/${NAME}-fresh`],
-  [/const CONTROLS_TITLE = '⚙'/g, "const CONTROLS_TITLE = '⚙ P'"],
-  [/const FEATURES_TITLE = '☰'/g, "const FEATURES_TITLE = '☰ P'"],
-  [/pane: '◔'/g, "pane: '◔ P'"],
+  [/const CONTROLS_TITLE = '⚙ Mellu'/g, "const CONTROLS_TITLE = '⚙ Mellu P'"],
+  [/const FEATURES_TITLE = '☰ Features'/g, "const FEATURES_TITLE = '☰ Features P'"],
+  [/pane: '◔ Progress'/g, "pane: '◔ Progress P'"],
+  // A project with no plan of its own shows a sample one, so the first page can be looked at.
+  [/readPlan\(\$\),/g, "readPlan($).then((t) => t ?? '## Next\\n- [ ] Send a confirmation email after each order'),"],
   // The copy has no plugins/ of its own, so it uses this repository's.
   [/\$\{\$\.plugin\.root\}\$\{KEPT_SCRIPT\}/g, `${root.replaceAll('\\', '/')}/plugins/blast-radius/scripts/kept.mjs`],
   // The copy has no scripts/ or rules/ of its own, so it uses this repository's.
@@ -177,7 +179,7 @@ const treeSwaps = {
   'hooks/store.ts': [storeSwap],
   'hooks/root.ts': [storeSwap],
   'hooks/jump.ts': [storeSwap],
-  'hooks/util.ts': [[/title: `Files: /g, 'title: `Preview files: ']],
+  'hooks/util.ts': [[/title: '▤ File tree'/g, "title: '▤ File tree P'"]],
   'types/index.d.ts': [[/^(\s*)filetree: \{/m, `$1'${TREE}': {`]],
   '.claude-plugin/plugin.json': [[/"name": "filetree"/, `"name": "${TREE}"`]],
 };

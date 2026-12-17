@@ -188,3 +188,19 @@ test('shot: real pictures at the real size, one per screen, with what a picture 
   const missed = await shots(parseArgs(['index.html', '--only', 'phone', '--click', 'Checkout']), { cwd: dir }).then(() => '', (e) => e.message);
   assertMatch(missed, /nothing to click that says "Checkout"/, 'a press that hits nothing is said, not pictured');
 });
+
+test('shot: says what is wrong with Thai text, and nothing about Thai that is right', async () => {
+  if (!findBrowser()) return console.log('    skipped: no Chrome or Edge here');
+  const dir = projectDir();
+  const page = (attrs, css) => `<!doctype html><html ${attrs}><meta name=viewport content="width=device-width"><style>h1,p{font:24px/1.6 sans-serif} ${css}</style><h1>ร้านต้นไม้</h1><p class="lead">ส่งต้นไม้ถึงบ้าน ทุกวันเสาร์</p>`;
+  writeFileSync(join(dir, 'good.html'), page('lang="th"', ''));
+  writeFileSync(join(dir, 'bad.html'), page('lang="en"', 'h1{letter-spacing:2px;line-height:1.05} .lead{word-break:break-all}'));
+  writeFileSync(join(dir, 'english.html'), '<!doctype html><html lang="en"><meta name=viewport content="width=device-width"><h1 style="letter-spacing:2px;line-height:1">Plants</h1>');
+  const look = async (f) => (await shots(parseArgs([f, '--only', 'phone']), { cwd: dir })).out.phone;
+  const good = await look('good.html');
+  assert(good.problems.length === 0 && good.hasThai, `nothing is wrong here: ${good.problems}`);
+  const bad = (await look('bad.html')).problems.join('\n');
+  for (const said of [/not marked as Thai.*h1, p\.lead/, /letter spacing.*: h1$/m, /lines too close together.*: h1$/m, /middle of a word.*p\.lead/]) assertMatch(bad, said);
+  const english = await look('english.html');
+  assert(english.problems.length === 0 && !english.hasThai, 'a page with no Thai hears nothing about it.');
+});

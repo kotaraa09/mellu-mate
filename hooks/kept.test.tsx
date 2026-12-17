@@ -37,6 +37,8 @@ const world = (on: On, { keeps = [DB, DIST] as any[], restored = { ok: true, sai
 const mount = ($: any) => $.ui.mount({ plugin: 'mellu', surface: 'terminal', ...pane })
 // The list is read in the background the first time the panel draws; the next drawing shows it.
 const drawn = async ($: any) => { await (await mount($)).unmount(); return mount($) }
+// Unfolded, one press.
+const opened = async ($: any) => pressed($, await drawn($), 'fold-trash')
 const pressed = async ($: any, ui: any, key: string) => { await ui.press({ key }); await ui.unmount(); return mount($) }
 
 describe('trash and copies', () => {
@@ -52,13 +54,28 @@ describe('trash and copies', () => {
   test('with nothing kept, the panel does not mention it', async ($, on) => {
     world(on, { keeps: [] })
     const ui = await drawn($)
-    expect(await ui.find({ key: 'kept' })).toBeUndefined()
+    expect(await ui.find({ key: 'fold-trash' })).toBeUndefined()
+    await ui.unmount()
+  })
+
+  test('one line says how many are kept, and folding it clears what it said', async ($, on) => {
+    world(on)
+    let ui = await drawn($)
+    expect(JSON.stringify(await ui.find({ key: 'fold-trash' }))).toMatch(/2 kept/)
+    expect(await ui.find({ key: 'put-back-a1' })).toBeUndefined()
+    ui = await pressed($, ui, 'fold-trash')
+    expect((await ui.find({ key: 'kept-empty' }) as any).props.label).toBe('Empty (4.2 MB)')
+    ui = await pressed($, ui, 'put-back-a1')
+    expect(await ui.find({ type: 'Text', text: /dist is back/ })).toBeDefined()
+    ui = await pressed($, ui, 'fold-trash')
+    ui = await pressed($, ui, 'fold-trash')
+    expect(await ui.find({ type: 'Text', text: /dist is back/ })).toBeUndefined()
     await ui.unmount()
   })
 
   test('files go back at one press', async ($, on) => {
     const ran = world(on)
-    let ui = await drawn($)
+    let ui = await opened($)
     ui = await pressed($, ui, 'put-back-a1')
     expect(ran).toEqual(['list', 'restore a1', 'list'])
     expect(await ui.find({ type: 'Text', text: /dist is back where it was/ })).toBeDefined()
@@ -68,7 +85,7 @@ describe('trash and copies', () => {
 
   test('a database asks first, since it replaces what is there', async ($, on) => {
     const ran = world(on)
-    let ui = await drawn($)
+    let ui = await opened($)
     ui = await pressed($, ui, 'put-back-b2')
     expect(ran).toEqual(['list'])
     expect(await ui.find({ type: 'Text', text: /Put dev\.db back as it was 1 minute ago\?/ })).toBeDefined()
@@ -81,7 +98,7 @@ describe('trash and copies', () => {
     world(on, { restored: { ok: false, why: 'pg_restore stopped' } })
     const sent: string[] = []
     on('prompt.submit', async (_$, e: any) => { sent.push(e.text); return { text: e.text } as any })
-    let ui = await drawn($)
+    let ui = await opened($)
     ui = await pressed($, ui, 'put-back-b2')
     ui = await pressed($, ui, 'kept-restore-yes')
     expect(await ui.find({ type: 'Text', text: /could not be put back: pg_restore stopped/ })).toBeDefined()
@@ -92,7 +109,7 @@ describe('trash and copies', () => {
 
   test('emptying asks first', async ($, on) => {
     const ran = world(on)
-    let ui = await drawn($)
+    let ui = await opened($)
     ui = await pressed($, ui, 'kept-empty')
     expect(ran).toEqual(['list'])
     ui = await pressed($, ui, 'kept-no')
@@ -100,7 +117,7 @@ describe('trash and copies', () => {
     ui = await pressed($, ui, 'kept-empty')
     ui = await pressed($, ui, 'kept-empty-yes')
     expect(ran).toEqual(['list', 'empty', 'list'])
-    expect(await ui.find({ key: 'kept' })).toBeUndefined()
+    expect(await ui.find({ key: 'fold-trash' })).toBeUndefined()
     await ui.unmount()
   })
 })

@@ -85,13 +85,15 @@ put the skill in `.agents/skills/`, which Claude Code does not read.
 
 ### hallmark - the light pick
 
-Anti-slop design rules for building, auditing and redesigning a UI. Prose only: no
-scripts, no binaries, no hooks, nothing that runs on your machine. It carries built-in
+Anti-slop design rules for building, auditing and redesigning a UI. It carries built-in
 themes and refuses the hero-then-three-features shape every model reaches for.
 
 - `npx skills@latest add nutlope/hallmark -a claude-code`
-- MIT. **1 skill**, about 66 tokens per turn (measured). One large file, around 66KB, which
-  loads only when the skill fires.
+- MIT. **1 skill**, about 66 tokens per turn (measured before version 2).
+- Warning: since version 2 it runs scripts of its own with Node, about 15 of them: they pick a
+  theme, take pictures of the page and check it. With a `TOGETHER_API_KEY` set, one makes images
+  at Together AI, which costs money. Another adds a hook to your settings, only if you run it.
+  For instructions alone, take emilkowalski/skills below.
 - Pick this if you mainly want the output to stop looking generic.
 
 ### impeccable - the heavy pick
@@ -225,6 +227,50 @@ guidelines, canvas design, skill authoring, and MCP server authoring.
 - `/plugin marketplace add anthropics/skills`, then `/plugin`
 - **19 skills.** Check first: Claude Code ships several of these already, and installing a
   second copy gives you two descriptions competing for the same turn.
+
+## research
+
+### Panniantong/Agent-Reach
+
+Reads what Claude's own web search cannot: subtitles of YouTube videos, GitHub, and web pages
+that block it.
+
+- Ask Claude to install it from the repository's `docs/install.md`. It needs Python, through `uv`.
+- MIT. 1 skill.
+- Warning: for sites that need a login it uses your browser's cookies, and the site may limit
+  your account. Use it for subtitles, GitHub and public pages only.
+
+### mvanhorn/last30days-skill
+
+What people said about something in the last 30 days, on Reddit, Hacker News and others.
+
+- `npx skills@latest add mvanhorn/last30days-skill -a claude-code`
+- Needs Python 3.12. Some of its sources need a paid key.
+
+## diagrams, slides and video
+
+### cathrynlavery/diagram-design - the light pick
+
+Draws a diagram as one web page file: 54 kinds, from flow charts to timelines.
+
+- `npx skills@latest add cathrynlavery/diagram-design -a claude-code`
+- MIT. **1 skill**, about 254 tokens per turn (measured). Nothing to install unless you want PNG.
+- For a picture of your own app, `/mellu:how-it-works` is built in.
+
+### hugohe3/ppt-master
+
+Real PowerPoint files you can edit, from a document or a topic.
+
+- Follow the repository's README. It needs Python and about 20 packages, and uses many tokens.
+
+### heygen-com/hyperframes
+
+Makes a video from a description: titles, charts and captions that move.
+
+- `/plugin marketplace add heygen-com/hyperframes`, then `/plugin`
+- Apache-2.0. Needs Node 22 and FFmpeg.
+- Warning: it reports usage, and suggests an account.
+- To cut, join, shrink or caption a video you already have, `/mellu:edit-video` is built in.
 
 ## game development
 

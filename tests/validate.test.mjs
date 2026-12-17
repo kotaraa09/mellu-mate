@@ -379,7 +379,7 @@ breaks('a template that can never reach kickoff', '11b',
   /template\/docs\/STATE\.md: must carry/);
 
 breaks('a session-start script that no longer knows the marker', '11b',
-  (d) => editText(d, 'scripts/session-start.mjs',
+  (d) => editText(d, 'scripts/auto-setup.mjs',
     (t) => t.replaceAll('<!-- easyclaude:not-kicked-off -->', '<!-- renamed -->')),
   /SessionStart hook must test for/);
 
@@ -664,8 +664,9 @@ breaks('the control panel naming a skill that does not exist', '12c',
   /AVAILABLE_SKILLS lists "humaniser", but skills\/humaniser does not exist/);
 
 breaks('a new manual command the control panel does not show', '12c',
-  (d) => editText(d, 'hooks/panels.tsx', (t) => t.replace(/  \{ name: 'ideas',[\s\S]*?\n(?=  \{ name:)/, '')),
-  /"ideas" runs only when a person asks for it, and the control panel does not show it/);
+  // Not ideas: the first page has a button for it, and that counts as shown.
+  (d) => editText(d, 'hooks/panels.tsx', (t) => t.replace(/  \{ name: 'phenomenal',[\s\S]*?\n(?=  \{ name:)/, '')),
+  /"phenomenal" runs only when a person asks for it, and the control panel does not show it/);
 
 breaks('a companion skill the catalogue does not describe', '12c',
   (d) => editText(d, 'reference/skills-catalogue.md', (t) => t.replace(/^### impeccable\b/m, '### impeccable-gone')),

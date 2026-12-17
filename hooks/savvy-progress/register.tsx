@@ -9,7 +9,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { AgentRun, Panel, Request, Step } from '../../types'
-import { clearOnStep } from '../clear-reminder'
+import { sizeOnStep } from '../chat-size'
 import { draftNote, draftTag, draftTitle } from '../estimate'
 import { awayNote, awayTag, awayTail } from '../fresh-start'
 
@@ -48,7 +48,7 @@ export type Flow = {
 }
 
 const s = {
-  pane: '◔',
+  pane: '◔ Progress',
   cost: 'Cost',
   tokens: 'Tokens',
   time: 'Time',
@@ -908,6 +908,8 @@ async function autoOpen($: EngineInterface): Promise<void> {
 // --- used by panels.tsx, which owns session.start and turn.complete ----------------------
 // Claude Code takes one hook per event from a plugin, and follows `$` only within one file,
 // so panels.tsx makes the calls and these give it the values.
+// The progress tab, for the control panel's button to open.
+export const progressPane = () => ({ id: PANE, title: tr().pane })
 // /mellu-helpers, registered in panels.tsx and answered here.
 export const HELPERS_DESCRIPTION =
   'Show or hide the progress panel: the steps of your request, what Claude did, and the helpers it started'
@@ -976,13 +978,13 @@ export const register: Register = on => {
   })
 
   // Each model request of a helper: live context, tokens and cost. A request of the main
-  // conversation goes to the /clear reminder instead, which measures the floor from it.
+  // conversation goes to chat-size.ts instead, which measures a fresh start's size from it.
   on('turn.step', async function* ($, e, next) {
     const result = yield* next(e)
     const agentId = e.agentId
     const usage = result.usage
     if (!agentId && usage) {
-      clearOnStep((usage.input_tokens || 0) + (usage.cache_read_input_tokens || 0) + (usage.cache_creation_input_tokens || 0))
+      sizeOnStep((usage.input_tokens || 0) + (usage.cache_read_input_tokens || 0) + (usage.cache_creation_input_tokens || 0))
     }
     if (!agentId || !usage) return result
 

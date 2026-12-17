@@ -23,7 +23,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, join, relative, resolve } from 'node:path';
+import { delimiter, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { SIZE, canRun, getBrowser, mayOffer, ownBrowser } from './own-browser.mjs';
 
@@ -160,6 +160,50 @@ const PROBLEMS = `(() => {
   return out
 })()`;
 
+// Thai on the page, when there is any: what breaks it that a picture may not show to someone who
+// does not read it. The rules are in reference/thai.md.
+const THAI = `(() => {
+  const thai = /[\\u0E01-\\u0E5B]/
+  const name = (e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\\s+/)[0] : '')
+  const own = (e) => [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join('')
+  const found = [...document.body.querySelectorAll('*')].filter((e) => !/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(e.tagName) && e.getClientRects().length && thai.test(own(e)))
+  if (!found.length) return null
+  const out = []
+  const say = (is, what) => { const bad = found.filter(is); if (bad.length) out.push('Thai text ' + what + ': ' + [...new Set(bad.map(name))].slice(0, 3).join(', ')) }
+  const style = new Map(found.map((e) => [e, getComputedStyle(e)]))
+  say((e) => !/^th\\b/i.test(e.closest('[lang]')?.lang ?? ''), 'is not marked as Thai (lang="th")')
+  say((e) => parseFloat(style.get(e).letterSpacing), 'has letter spacing, which pulls it apart')
+  say((e) => parseFloat(style.get(e).lineHeight) / parseFloat(style.get(e).fontSize) < 1.3, 'has lines too close together, so its marks touch or are cut off')
+  say((e) => style.get(e).wordBreak === 'break-all', 'may break in the middle of a word (word-break: break-all)')
+  // Drawn by a font of the page or by another one? Only the browser knows: see thaiFonts.
+  const families = new Set([...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/["']/g, '')))
+  const seen = new Set()
+  for (const e of found) {
+    const first = style.get(e).fontFamily.split(',')[0].replace(/["']/g, '').trim()
+    if (!families.has(first) || seen.has(first) || /[a-z]/i.test(own(e)) || e.childElementCount) continue
+    seen.add(first)
+    e.setAttribute('data-mellu-thai', first)
+  }
+  return { out, fonts: [...seen] }
+})()`;
+
+/** The page's own fonts that have no Thai letters, so the browser drew those with another. */
+async function thaiFonts(page, fonts) {
+  if (!fonts.length) return [];
+  await page('DOM.enable');
+  await page('CSS.enable');
+  const { root } = await page('DOM.getDocument');
+  const missing = [];
+  for (const font of fonts) {
+    const { nodeId } = await page('DOM.querySelector', { nodeId: root.nodeId, selector: `[data-mellu-thai="${CSS_TEXT(font)}"]` });
+    if (!nodeId) continue;
+    const { fonts: used } = await page('CSS.getPlatformFontsForNode', { nodeId });
+    if (used.length && !used.some((f) => f.isCustomFont)) missing.push(`Thai text is drawn in ${used[0].familyName}, because ${font} has no Thai letters`);
+  }
+  return missing;
+}
+const CSS_TEXT = (s) => s.replace(/["\\]/g, '\\$&');
+
 const clickOn = (what) => `(() => {
   const what = ${JSON.stringify(what)}
   const shown = (e) => e.getClientRects().length > 0
@@ -240,8 +284,10 @@ async function shoot(browser, name, size, o, address, dir) {
     }
   }
   for (const p of await run(PROBLEMS)) problems.add(p);
+  const thai = await run(THAI);
+  for (const p of thai ? [...thai.out, ...await thaiFonts(page, thai.fonts).catch(() => [])] : []) problems.add(p);
   await browser.send('Target.closeTarget', { targetId });
-  return { files, screens, problems: [...problems] };
+  return { files, screens, problems: [...problems], hasThai: thai !== null };
 }
 
 export async function shots(o, { cwd = process.cwd(), exe = findBrowser() } = {}) {
@@ -301,6 +347,9 @@ async function main() {
       console.log(`\n${name}, ${r.size.width}x${r.size.height}.${cut}`);
       for (const f of r.files) console.log(`  ${relative(process.cwd(), f).startsWith('..') ? f : relative(process.cwd(), f).replaceAll('\\', '/')}`);
       for (const p of r.problems.slice(0, 8)) console.log(`  PROBLEM: ${p}`);
+    }
+    if (Object.values(out).some((r) => r.hasThai)) {
+      console.log(`\nThere is Thai on this page. Read its words and where its lines break: ${join(dirname(fileURLToPath(import.meta.url)), '..', 'reference', 'thai.md').replaceAll('\\', '/')}`);
     }
     console.log('\nNothing is checked until you Read the pictures. Look for text cut off or overlapping, ' +
       'uneven gaps, things out of line, and text that is hard to read.');

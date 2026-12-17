@@ -52,6 +52,19 @@ None of this is in the original mod.
   with no `WHERE`, the same in an npm script or a `.sql` file, a delete of a database file,
   and SQL sent through a database connector (MCP). It says in plain words what would be lost,
   and when the database is not on this computer.
+- **One ordinary file is not asked about**, nor a delete that finds nothing: asking about a
+  leftover file teaches people to press without reading, and once left a command waiting ten
+  minutes. A database, `.env` or a key file is still held, and so is anything it cannot read
+  for certain.
+- **Deletes that do not name their files** (`hooks/many-files.mjs`): `find` with `-delete` or
+  `-exec rm`, `xargs rm`, `Get-ChildItem | Remove-Item`, `rm *.jpg`, and a delete in a loop.
+  It works out which files a `find` means without running it. With a condition it cannot
+  read, or names from another command, it still holds and says it could not measure.
+- **More ways git throws work away:** `checkout` and `restore` of named files or a folder,
+  `checkout -f`, `switch --discard-changes`, `stash drop` and `clear`, `branch -D`, and
+  deleting a branch on the server. It asks only when there is something to lose: one edited
+  file, or a branch whose commits are also elsewhere, is not asked about.
+- **Files a program writes again by itself** (`__pycache__`, `.DS_Store`) do not count.
 - **A trash.** "Move to trash" moves the files instead, for `rm`, `Remove-Item` and
   `git clean`. Several deletes on one line are measured and moved together.
 - **A copy first.** "Save a copy, then run" copies a SQLite file, or a PostgreSQL database
@@ -75,7 +88,8 @@ hooks. Mellu.mate lists it under `dependencies`, so it installs and updates with
 
 `hooks/blast-radius.test.ts` is Mellu.mate's: it checks the changes and additions with
 `claude plugin test plugins/blast-radius`. `tests/kept.test.mjs` in Mellu.mate checks the
-trash and the copies on real files and databases.
+trash and the copies on real files and databases. `tests/held.test.mjs` runs each delete for
+real and compares what is gone with what the report said.
 
 ## Updating
 

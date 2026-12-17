@@ -12,12 +12,16 @@
 // It reads only the end of the transcript. A request whose start is not in that part is a
 // long one that was already asked, or will be on the next request.
 //
+// The same hook sets a project up with the first change in it; see auto-setup.mjs. Here and not
+// in a hook of its own, because each one starts another Node after every edit.
+//
 // No dependencies: node: builtins only, same rule as validate.mjs.
 import { readFileSync, writeFileSync, openSync, readSync, fstatSync, closeSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { cheapArmed } from './personal.mjs';
+import { autoSetup } from './auto-setup.mjs';
 
 const TAIL_BYTES = 1024 * 1024;
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
@@ -99,7 +103,12 @@ if (process.argv[1]?.endsWith('steps-check.mjs')) {
   // A helper agent's edits are its own; the panel follows the main conversation.
   if (payload?.agent_id) process.exit(0);
   const root = process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd();
-  const text = stepsNudge(payload, { root });
+  let log = '';
+  try { log = tail(payload.transcript_path); } catch { /* none: nothing says kickoff is running */ }
+  const text = [
+    autoSetup(root, { edited: payload?.tool_input?.file_path ?? payload?.tool_input?.notebook_path ?? null, log }),
+    stepsNudge(payload, { root }),
+  ].filter(Boolean).join('\n\n');
   if (text) {
     process.stdout.write(JSON.stringify({
       hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: text },

@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>The README's moving picture</title>
+<!-- One screen for each frame, drawn by make.mjs. It is a drawing of the real panels, not a recording. -->
+<style>
+*{box-sizing:border-box}body{margin:0;font:17px/1.5 "Segoe UI",system-ui,sans-serif;color:#2c2a33;zoom:1.5}
+.f{height:calc(100vh / 1.5);padding:18px;background:#f4eefb;background-image:linear-gradient(#e6dcf3 1px,transparent 1px),linear-gradient(90deg,#e6dcf3 1px,transparent 1px);background-size:22px 22px;display:grid;grid-template-columns:1fr 292px;gap:14px;overflow:hidden}
+.w{background:#fffdfb;border:2px solid #cdbfe0;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.t{padding:9px 14px;font-size:13.5px;font-weight:600;color:#6d6180;border-bottom:2px solid #ece4f5;background:#faf6ff}
+.c{flex:1;padding:16px;display:flex;flex-direction:column;justify-content:flex-end;gap:11px;min-height:0}
+.u{align-self:flex-end;background:#e4d8f7;border-radius:14px 14px 4px 14px;padding:8px 14px;max-width:84%}.a{max-width:92%}
+.bar{margin:0 14px;border:2px solid #f0c9a6;background:#fff5ea;border-radius:10px;padding:6px 12px;font-size:14px;display:flex;justify-content:space-between;visibility:hidden}.bar.on{visibility:visible}
+.in{margin:8px 14px 14px;border:2px solid #cdbfe0;border-radius:12px;padding:9px 14px;min-height:46px;color:#2c2a33}.in i{font-style:normal;color:#9589a6}.in b{display:inline-block;width:2px;height:19px;background:#7b5cb0;vertical-align:-4px}
+.p{flex:1;padding:14px;display:flex;flex-direction:column;gap:9px;font-size:15px;min-height:0}.p h3{margin:0;font-size:17px;line-height:1.35}.p small{color:#6d6180;font-size:13.5px;line-height:1.45}
+.r{display:flex;gap:8px;align-items:center;padding:6px 10px;border:1.5px solid #e2d9ee;border-radius:9px}.r em{margin-left:auto;font-style:normal;font-size:12.5px;font-weight:600;border-radius:20px;padding:1px 9px}
+.ok{background:#d8f0d4;color:#2e6b2a}.ch{background:#fde6c8;color:#8a5310}.red{color:#b3312e;font-weight:600}
+.b{border-radius:9px;padding:7px 12px;font-weight:600;font-size:14.5px;border:1.5px solid #cdbfe0;background:#fff}.b.m{background:#7b5cb0;color:#fff;border-color:#7b5cb0}.b.now{outline:4px solid #f4b97f}
+.m1,.m2{border:1.5px solid #cdbfe0;border-top:5px solid #5b93c9;border-radius:9px;padding:6px 10px;font-size:14px;background:#fff}.m2{border-top-color:#d0813f}.m3{border-top-color:#68a05c}.m4{border-top-color:#967ac0}
+.map{display:grid;grid-template-columns:1fr 1fr;gap:26px 26px;position:relative}.map div{position:relative}.map svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.hot{box-shadow:0 0 0 4px #f4b97f}
+</style><body><script>
+const from = Number(new URLSearchParams(location.search).get('from') ?? 0)
+const frames = []
+const say = (who, text) => `<div class="${who}">${text}</div>`
+const type = (chat, bar, side, text) => { for (let n = 3; n < text.length + 6; n += 6) frames.push([0.07, chat, bar, side, text.slice(0, n) + '<b></b>']) ; frames.push([0.5, chat, bar, side, text + '<b></b>']) }
+const add = (time, chat, bar, side) => frames.push([time, chat, bar, side, '<i>Say what you want</i>'])
+const feature = (n, c, w) => `<div class="r">${n}${w ? `<em class="${c}">${w}</em>` : ''}</div>`
+const features = (w, c) => ['☰ Features', `<h3>What your app does</h3>${feature('Plant list')}${feature('Cart')}${feature('Checkout', c, w)}${feature('Order page')}`]
+const steps = (n) => ['⚙ Mellu', `<h3>Fix the checkout</h3>${['Find the cause', 'Fix it', 'Add a test', 'Run all checks'].map((s, i) => `<div class="r">${i < n ? '●' : i === n ? '◐' : '○'} ${s}</div>`).join('')}`]
+const home = ['⚙ Mellu', '<h3>What should we do next?</h3><small>Type what you want, or let Claude suggest something.</small><div class="b m">Suggest something</div><div class="b">Ship<br><small>Commit and push</small></div><div class="b">Undo<br><small>Go back a step</small></div>']
+const ask1 = "the checkout breaks when there's no discount code"
+type('', '', home, ask1)
+let chat = say('u', ask1)
+for (let n = 0; n < 4; n++) add(0.65, chat, `<span>Fixing the checkout</span><span>${n} of 4 steps</span>`, steps(n))
+chat += say('a', '<b>Paying without a discount code works now.</b> I also added a test, so you will know if it ever breaks again.')
+add(2.6, chat, '', features('Checked', 'ok'))
+const ask2 = 'clean up the photos folder'
+type(chat, '', features('Checked', 'ok'), ask2)
+chat = say('a', 'Paying without a discount code works now.') + say('u', ask2)
+const hold = (now) => ['⚠ Blast Radius', `<h3>Claude wants to delete files</h3><div class="red">Would delete 214 files (1.2 GB)</div><small>photos/shop-front.jpg<br>photos/team-2024.jpg<br>+ 212 more</small><div class="b m ${now ? 'now' : ''}">Move to trash</div><div class="b">Delete for good</div><div class="b">Cancel</div>`]
+add(1.9, chat, '<span>Waiting for your answer</span><span></span>', hold(false))
+add(0.6, chat, '<span>Waiting for your answer</span><span></span>', hold(true))
+chat += say('a', 'They are in the trash, not gone. <b>Put back</b> brings them home whenever you want.')
+add(2.4, chat, '', ['⚙ Mellu', '<h3>Trash and copies</h3><div class="r">photos <em class="ch">214 files</em></div><div class="b">Put back</div><small>Nothing is deleted until you empty it.</small>'])
+const ask3 = '/mellu:how-it-works'
+type(chat, '', home, ask3)
+chat = say('a', 'They are in the trash, not gone.') + say('u', ask3) + say('a', 'Here is your shop as a picture. Press a step, and see where it goes.')
+const map = (hot) => { const b = (i, c, n, s) => `<div class="m1 ${c} ${hot === i ? 'hot' : ''}"><b>${n}</b><br><small>${s}</small></div>`
+  return ['▤ How my app works', `<div class="map">${b(0, '', 'Shop', 'shows the plants')}${b(1, 'm2', 'Payment', 'adds it all up')}${b(2, 'm3', 'Orders', 'keeps every one')}${b(3, 'm4', 'Bank', 'takes the money')}</div><small>${['1. They put a plant in the cart', '2. The total is checked again', '4. The order is kept', '3. The card is charged'][hot]}</small>`] }
+for (const i of [0, 1, 3, 2]) add(0.95, chat, '', map(i))
+add(1.4, chat, '', map(2))
+document.title = JSON.stringify(frames.map((f) => f[0]))
+document.body.insertAdjacentHTML('beforeend', frames.slice(from, from + 20).map(([, c, bar, [tab, side], input]) => `<div class="f"><div class="w"><div class="t">Claude Code</div><div class="c">${c}</div><div class="bar ${bar ? 'on' : ''}">${bar}</div><div class="in">${input}</div></div><div class="w"><div class="t">${tab}</div><div class="p">${side}</div></div></div>`).join(''))
+document.body.insertAdjacentHTML('beforeend', `<!-- times ${document.title} -->`)
+</script>

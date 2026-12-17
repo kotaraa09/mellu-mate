@@ -51,7 +51,8 @@ Never loop generations to "get a better one" without asking. Two attempts, then 
 
 1. **Check whether the asset already exists.** Look in `design/brand/`, `public/`, `assets/`. Regenerating something already on disk is pure waste.
 2. **Read `design/tokens.md`** if the project has one. Feed the palette and mood into the prompt so generated art matches the interface instead of fighting it.
-3. **Check the reference index** at `design/refs/INDEX.md` for the intended visual direction.
+3. **For a photograph, look for a free one first.** A real picture of bread beats a made one, and costs nothing. Search Wikimedia Commons, Openverse or Unsplash, open the picture's own page to read its licence, and show the user two or three to choose from. Where the licence asks for a credit, put it in the footer. Log the address and the licence in `docs/asset-log.md`.
+4. **Check the reference index** at `design/refs/INDEX.md` for the intended visual direction.
 
 ## Writing the prompt
 
@@ -83,6 +84,7 @@ Match the extension to the modality — the script infers output format from it.
 
 - The script appends to `docs/asset-log.md` automatically. Don't duplicate that by hand.
 - **Check the file is actually usable** — open it, confirm dimensions and that it isn't broken. A 4 KB output usually means the generation failed upstream.
+- **Video and sound: look and listen with tools**, since opening a file proves little. `node ${CLAUDE_PLUGIN_ROOT}/scripts/video.mjs info <file>` prints its length, size and loudness, says when a part is silent or black, and saves pictures from it. Read those.
 - **Watch the size.** Anything over ~500 KB going into git deserves a mention; suggest compression or an asset host instead.
 - **Licensing varies by model** and by whether the output is used commercially. If this is going into something shipped, say so once and point the user at the model's page. Don't guess on their behalf.
 
