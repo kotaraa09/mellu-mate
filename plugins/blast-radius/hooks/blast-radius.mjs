@@ -77,15 +77,20 @@ export function register(on) {
         ? { summary: `${risk.label} in ${risk.dir}`, lines: [], note: `Couldn't find the folder ${risk.dir}, so I couldn't measure what this would change.` }
         : await measure($, risk, cwd);
       summary = mine.report.summary;
-      if (cwd !== null) {
-        await offerToKeep($, mine, cwd);
+      if (isSmall(risk, mine.report)) {
+        mine.decision = "small";
+      } else if (cwd !== null) {
+        // An offer that cannot be made leaves the question as it is, not the command refused.
+        await offerToKeep($, mine, cwd).catch(() => undefined);
       }
 
-      opened = await $.ui.open({ id: PANE_ID, title: "Blast Radius", focus: true, rows: paneRows(mine.report) });
-      if (!opened.isPlaced) {
-        mine.where = "band";
+      if (mine.decision === null) {
+        opened = await $.ui.open({ id: PANE_ID, title: "Blast Radius", focus: true, rows: paneRows(mine.report) });
+        if (!opened.isPlaced) {
+          mine.where = "band";
+        }
+        $.ui.invalidate("ui.render");
       }
-      $.ui.invalidate("ui.render");
 
       const startedAt = await $.clock.now();
       while (mine.decision === null) {
@@ -134,6 +139,9 @@ export function register(on) {
       $.ui.invalidate("ui.render");
     }
 
+    if (decision === "small") {
+      return next(e);
+    }
     if (decision === "proceed") {
       $.ui.toast("Blast Radius: running it");
       return next(e);
@@ -182,6 +190,28 @@ async function isSomeoneThere($) {
   return isInteractive || (await $.session.surfaces().catch(() => [])).length > 0;
 }
 
+/**
+ * One ordinary file, or nothing, and no doubt about it. Asking about those teaches people to
+ * press without reading, and leaves Claude waiting over a leftover file. A database or a file
+ * of keys is not ordinary: neither is in git. Nor is a second risk on the same line.
+ */
+function isSmall(risk, report) {
+  if (risk.kind !== "rm" || !risk.isPlain || risk.also.length > 0) {
+    return false;
+  }
+  if (report.isMeasured) {
+    return report.files <= 1 && !report.isPrecious;
+  }
+  // "$TMPDIR/build.log": the folder is not known here, but without -r it is this one file.
+  const name = risk.targets.length === 1 && !risk.parts[0].isRecursive ? risk.targets[0].split(/[\\/]/).pop() : "";
+  return /^[^$`%*?[\]]+$/.test(name) && !isDatabaseFile(name) && !isKeyFile(name);
+}
+
+/** Keys and passwords. They are kept out of git, so nothing else brings one back. */
+function isKeyFile(path) {
+  return /(^|[\\/])\.env(\.(?!example$)[^\\/]*)?$|\.(pem|key|p12|pfx|jks|keystore)$|(^|[\\/])id_(rsa|ed25519)$/i.test(path);
+}
+
 // Waits POLL_MS inside a `$` call. Node, not `sleep`: Windows has none, and Mellu.mate
 // needs Node anyway.
 async function pause($) {
@@ -220,7 +250,7 @@ function classify(command, shell = "bash") {
   }
   const also = [...new Set(risks.filter((r) => r !== first && !(first.kind === "rm" && r.kind === "rm")).map((r) => r.label))];
   return first.kind === "rm"
-    ? { ...first, parts: deletes, targets: deletes.flatMap((d) => d.targets), isForced: shell === "bash" && deletes.every((d) => d.isForced), also }
+    ? { ...first, parts: deletes, targets: deletes.flatMap((d) => d.targets), isForced: shell === "bash" && deletes.every((d) => d.isForced), isPlain: deletes.every((d) => d.isPlain), also }
     : { ...first, also };
 }
 
@@ -234,6 +264,15 @@ function withoutTexts(command, shell) {
   }
   return command.replace(/^(.*?)<<-?[ \t]*(['"]?)(\w+)\2([^\n]*)\n[\s\S]*?\n[ \t]*\3(?=[\s)]|$)/gm, (all, before, _quote, _end, after) =>
     (/(^|[\s;|&(/])(ba|z|da|k)?sh(\s+-\w+)*\s*$|\bssh\b/.test(before) || /\|\s*(sudo\s+)?(ba|z|da|k)?sh\b/.test(after) ? all : `${before} << ${after}`));
+}
+
+/**
+ * Whether the words of a segment are the words the shell will see. With a backslash, braces or
+ * a quote in the middle of a word they may not be: `rm -rf my\\ dir` reads as two names that
+ * are not there, and deletes a folder.
+ */
+function isPlain(raw) {
+  return !/[\\{}"'`(]/.test(raw.replace(/(^|\s)("[^"\\]*"|'[^']*')(?=\s|$)/g, " ").replace(/^\s*\(+|\)+\s*$/g, ""));
 }
 
 /** The risky commands on a line, the start of each command, and the folder it ends in. */
@@ -259,6 +298,7 @@ function segmentsOf(command, shell) {
     }
     const risk = classifySegment(words, dir, pushed, shell);
     if (risk !== null && risk.cd === undefined) {
+      risk.isPlain = shell === "powershell" || isPlain(raw);
       risks.push(risk);
     } else if (risk !== null) {
       dir = risk.cd; // a cd, pushd or popd moved the folder
@@ -378,7 +418,7 @@ function classifySegment(words, dir, pushed, shell = "bash") {
       }
       // One file is not worth a question, unless it is a whole database.
       if (recursive || force || targets.some(isDatabaseFile)) {
-        return { kind: "rm", label: `${cmd} ${flags.join(" ")}`.trim(), targets, dir };
+        return { kind: "rm", label: `${cmd} ${flags.join(" ")}`.trim(), targets, dir, isRecursive: recursive };
       }
       return null;
     }
@@ -398,7 +438,7 @@ function classifySegment(words, dir, pushed, shell = "bash") {
       const force = flags.some((f) => f === "--force" || (/^-[^-]/.test(f) && f.includes("f")));
       const targets = args.filter((a) => !a.startsWith("-") || a === "-");
       if (recursive || force || targets.some(isDatabaseFile)) {
-        return { kind: "rm", label: `rm ${flags.join(" ")}`.trim(), targets, dir, isForced: force };
+        return { kind: "rm", label: `rm ${flags.join(" ")}`.trim(), targets, dir, isForced: force, isRecursive: recursive };
       }
     }
     if (cmd === "git") {
@@ -570,6 +610,7 @@ async function walk($, path, tally, cwd) {
     if (isDatabaseFile(p) && !/-(wal|journal)$/.test(p)) {
       tally.databases.push(shown(p));
     }
+    tally.hasKeys ||= isKeyFile(p);
     if (tally.lines.length < LIST_MAX) {
       tally.lines.push(shown(p));
     }
@@ -625,15 +666,15 @@ async function measureRm($, risk, cwd) {
     }
   }
   if (paths.length === 0) {
-    return { summary: `delete nothing: no file matches ${risk.targets.join(" ")}`, lines: [], note: "The paths don't exist, so it has nothing to remove." };
+    return { summary: `delete nothing: no file matches ${risk.targets.join(" ")}`, lines: [], note: "The paths don't exist, so it has nothing to remove.", files: 0, isMeasured: true };
   }
-  const tally = { files: 0, bytes: 0, lines: [], databases: [], isCut: false };
+  const tally = { files: 0, bytes: 0, lines: [], databases: [], hasKeys: false, isCut: false };
   for (const path of paths) {
     await walk($, path, tally, cwd);
   }
   const found = paths.length;
   if (!tally.files) {
-    return { summary: `delete ${found} ${found === 1 ? "path" : "paths"} with no files in ${found === 1 ? "it" : "them"}`, lines: [], note: `Paths: ${risk.targets.join(" ")}`, paths };
+    return { summary: `delete ${found} ${found === 1 ? "path" : "paths"} with no files in ${found === 1 ? "it" : "them"}`, lines: [], note: `Paths: ${risk.targets.join(" ")}`, paths, files: 0, isMeasured: !tally.isCut };
   }
   const atLeast = tally.isCut ? "at least " : "";
   return {
@@ -645,6 +686,8 @@ async function measureRm($, risk, cwd) {
     paths,
     files: tally.files,
     bytes: tally.bytes,
+    isMeasured: !tally.isCut,
+    isPrecious: tally.databases.length > 0 || tally.hasKeys,
   };
 }
 

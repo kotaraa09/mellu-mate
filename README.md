@@ -49,7 +49,7 @@ Where it helps, it does more work and costs more: about $0.23 against $0.13 for 
 - Looks at the web page it changed before it calls it done, in sharp pictures at computer and phone size. It takes them with the Chrome or Edge already on your computer, in the background, and also reports broken scripts, missing pictures and sideways scrolling. With neither, it offers once to download a small free one from Google (100-125 MB), only after your yes, into `~/.claude/mellu-browser`; deleting that folder removes it. Recent Ubuntu versions do not let such a browser run, so there it points you to Chrome.
 - Suggests a free library before it hand-writes a calendar, a map or a chart.
 - Blocks a few destructive commands, such as force pushes and reading `.env`.
-- Holds a command that would delete files or wipe a database, and shows what you would lose. You can move the files to a trash, or save a copy of the database first, and put either back later ([Blast Radius](plugins/blast-radius/PROVENANCE.md)).
+- Holds a command that would delete a folder or several files, or wipe a database, and shows what you would lose. You can move the files to a trash, or save a copy of the database first, and put either back later ([Blast Radius](plugins/blast-radius/PROVENANCE.md)).
 - Stops a commit that would save an API key or a password, and says which file the key is in.
 - Answers in your language and in plain words; `/mellu:plain off` turns the plain words off.
 - Shows its progress in a bar above the prompt, and puts each feature on a button in a control panel.

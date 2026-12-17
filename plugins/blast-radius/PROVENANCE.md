@@ -52,6 +52,10 @@ None of this is in the original mod.
   with no `WHERE`, the same in an npm script or a `.sql` file, a delete of a database file,
   and SQL sent through a database connector (MCP). It says in plain words what would be lost,
   and when the database is not on this computer.
+- **One ordinary file is not asked about**, nor a delete that finds nothing: asking about a
+  leftover file teaches people to press without reading, and once left a command waiting ten
+  minutes. A database, `.env` or a key file is still held, and so is anything it cannot read
+  for certain.
 - **A trash.** "Move to trash" moves the files instead, for `rm`, `Remove-Item` and
   `git clean`. Several deletes on one line are measured and moved together.
 - **A copy first.** "Save a copy, then run" copies a SQLite file, or a PostgreSQL database

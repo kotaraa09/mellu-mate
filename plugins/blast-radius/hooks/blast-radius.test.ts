@@ -6,18 +6,29 @@ import { expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
 // A Windows project: C:/p holds dist/ with two files and a folder of one.
+// Set when Mellu.mate registers its commands: then it is the plugin under test, not this one.
+let isMellus = false
 const windows = (on: On, ran: string[], kept?: (e: any) => unknown) => {
   const dirs: Record<string, { name: string; kind: 'file' | 'dir'; size: number }[]> = {
     'C:/p/dist': [{ name: 'app.js', kind: 'file', size: 2048 }, { name: 'img', kind: 'dir', size: 0 }, { name: 'index.html', kind: 'file', size: 1024 }],
     'C:/p/dist/img': [{ name: 'logo.png', kind: 'file', size: 4096 }],
+    'C:/p/one': [{ name: 'a.txt', kind: 'file', size: 10 }],
+    'C:/p/data': [{ name: 'dev.db', kind: 'file', size: 10 }],
+    'C:/p/my folder': [{ name: 'a.txt', kind: 'file', size: 10 }, { name: 'b.txt', kind: 'file', size: 10 }],
   }
+  const singles = ['C:/p/notes.txt', 'C:/p/more.txt', 'C:/p/.env', 'C:/p/dev.db']
   mock.clock(on, { now: 1_000_000 })
   const norm = (p: string) => p.replace(/\\/g, '/')
+  isMellus = false
+  on('command.register', async (_$, e: any) => { isMellus = true; return { value: { command: e.name } } as any })
+  on('session.start', async (_$, e: any) => ({ cwd: e.cwd }) as any)
   on('session.cwd', async () => ({ value: 'C:/p' }) as any)
+  on('session.root', async () => ({ value: 'C:/p' }) as any)
   on('env.get', async (_$, e: any) => ({ value: e.name === 'OS' ? 'Windows_NT' : e.name === 'USERPROFILE' ? 'C:/Users/me' : undefined }) as any)
   on('fs.stat', async (_$, e: any) => {
     const p = norm(e.path)
     if (p in dirs) return { value: { kind: 'dir', size: 0, mtimeMs: 0, isLink: false, realPath: p } } as any
+    if (singles.includes(p)) return { value: { kind: 'file', size: 10, mtimeMs: 0, isLink: false, realPath: p } } as any
     throw new Error(`not found: ${p}`)
   })
   on('fs.list', async (_$, e: any) => ({ value: (dirs[norm(e.path)] ?? []).map((d) => ({ ...d, mtimeMs: 0, isLink: false })) }) as any)
@@ -48,7 +59,13 @@ const held = async ($: any, ran: string[], tool: string, command: string) => {
   // The pane is drawn once the measure is done; until then the hold has nothing to show.
   let why = ''
   for (let i = 0; i < 200; i++) {
-    if (settled && ran.length === 0) return null
+    if (settled) {
+      // Not held. Right only where nothing here is loaded to hold it: a test that steps aside
+      // for any other reason passes while it checks nothing, as three did for a day.
+      await $.session.start({ cwd: 'C:/p', surface: 'terminal', isInteractive: true })
+      if (isMellus) return null
+      throw new Error(`not held: ${command} gave ${JSON.stringify(await call)}`)
+    }
     try {
       const ui = await $.ui.mount({ plugin: 'blast-radius', surface: 'terminal', ...pane })
       if (await ui.find({ key: 'proceed' })) return { ui, call }
@@ -109,11 +126,47 @@ test('nothing is held when nobody is at the screen', async ($, on) => {
   const ran: string[] = []
   windows(on, ran)
   on('session.surfaces', async () => ({ value: [] }) as any)
-  on('session.start', async (_$, e: any) => ({ cwd: e.cwd }) as any)
   await $.session.start({ cwd: 'C:/p', surface: null, isInteractive: false })
   const result: any = await $.tool.call({ tool: 'Bash', command: 'rm -rf dist' } as any)
   expect(result.deny).toBeUndefined()
   expect(ran.length).toBe(0)
+})
+
+// One leftover file once held a whole command for ten minutes, with nobody there to answer.
+test('deleting one ordinary file, or nothing at all, is not held', async ($, on) => {
+  const ran: string[] = []
+  windows(on, ran)
+  const probe = await held($, ran, 'Bash', 'rm -rf dist')
+  if (!probe) return
+  await probe.ui.press({ key: 'cancel' })
+  await probe.ui.unmount()
+  await probe.call
+  for (const [tool, command] of [
+    ['Bash', 'rm -f notes.txt'], ['Bash', 'rm -rf notes.txt'], ['Bash', 'rm -f "notes.txt" 2>/dev/null; npm test'], ['Bash', 'rm -f "$TMPDIR/x.log"'],
+    ['Bash', 'rm -rf one'], ['Bash', 'rm -rf not-there'], ['PowerShell', 'Remove-Item -Force notes.txt'], ['PowerShell', 'Remove-Item -Recurse -Force .\\not-there'],
+  ] as const) {
+    const opened = await Promise.race([
+      $.tool.call({ tool, command } as any).then((x: any) => (x.deny ? `refused ${command}` : 'ran')),
+      new Promise((resolve) => setTimeout(() => resolve(`held ${command}`), 1500)),
+    ])
+    expect(opened).toBe('ran')
+  }
+})
+
+test('one file is still held when it is a database or keys, or when it may be more than one', async ($, on) => {
+  const ran: string[] = []
+  windows(on, ran)
+  for (const command of [
+    'rm -f dev.db', 'rm -f .env', 'rm -f "$HOME/app/.env"', 'rm -f "$DIR"/*', 'rm -f "$FILE"', 'rm -rf data', 'rm -f notes.txt more.txt', 'rm -f notes.txt && rm -f more.txt', 'rm -rf "$DIR"',
+    // Read plainly, this names two things that are not there. The shell deletes a folder.
+    'rm -rf my\\ folder', 'rm -rf {dist,one}', 'rm -f notes.txt && git reset --hard',
+  ]) {
+    const hold = await held($, ran, 'Bash', command)
+    if (!hold) return
+    await hold.ui.press({ key: 'cancel' })
+    await hold.ui.unmount()
+    expect(((await hold.call) as any).deny).toMatch(/pressed Cancel/)
+  }
 })
 
 // The desktop app starts Claude Code as a program does, so it is not "interactive", and draws
@@ -122,7 +175,6 @@ test('a command is held in the desktop app, which does not call itself interacti
   const ran: string[] = []
   windows(on, ran)
   on('session.surfaces', async () => ({ value: ['desktop'] }) as any)
-  on('session.start', async (_$, e: any) => ({ cwd: e.cwd }) as any)
   await $.session.start({ cwd: 'C:/p', surface: null, isInteractive: false })
   const hold = await held($, ran, 'Bash', 'rm -rf dist')
   if (!hold) return
@@ -139,7 +191,6 @@ const keeping = (on: On, ran: string[], says: Record<string, unknown>, files: Re
     asked.push({ what: e.argv[2], input: JSON.parse(e.stdin ?? e.init?.stdin ?? 'null') })
     return says[e.argv[2]] ?? { ok: false, why: 'not set' }
   })
-  on('session.root', async () => ({ value: 'C:/p' }) as any)
   on('ui.toast', async () => ({ value: undefined }) as any)
   on('fs.read', async (_$, e: any) => {
     const text = files[String(e.path).replace(/\\/g, '/')]
