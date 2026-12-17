@@ -50,6 +50,9 @@ export function headline(text: string, max = 80): string {
   return `${one.slice(0, max - 1).replace(/\s+\S*$/, '')}…`
 }
 
+// The title of work that started by itself, from a background task's report (panels.tsx).
+export const BY_ITSELF = 'Background work'
+
 export type Head = {
   // A small line over the headline, what it is: "Next up".
   eyebrow: string | null
@@ -64,7 +67,8 @@ export function headFor(plan: Plan | null, r: Request | null, step: string | nul
   if (r && (r.waiting?.length ?? 0) > 0) {
     return { eyebrow: 'Almost done', title: headline(r.text || 'Your request'), note: `Waiting for: ${r.waiting![0]!.label}`, action: 'progress' }
   }
-  const done = r?.text ? `Just finished: ${headline(r.text, 60)}` : null
+  // Only what the person asked for is news to them.
+  const done = r?.text && r.text !== BY_ITSELF ? `Just finished: ${headline(r.text, 60)}` : null
   const stuck = plan?.blocked ? `In the way: ${headline(plan.blocked, 90)}` : null
   if (plan?.now) return { eyebrow: 'In progress', title: headline(plan.now), note: stuck ?? (plan.next ? `After that: ${headline(plan.next, 60)}` : done), action: 'continue' }
   if (plan?.next) return { eyebrow: 'Next up', title: headline(plan.next), note: stuck ?? done, action: 'continue' }

@@ -553,8 +553,12 @@ describe('the panels, drawn', () => {
     for (const [surface, cards] of [['terminal', true], ['desktop', true], ['terminal', false], ['vscode', true]] as const) {
       assumeCards(cards)
       const ui = await controlsAt($, surface, 'fold-settings')
-      for (const text of ['Commit and push', 'Go back a step', 'Keep the gist', 'Start empty', 'What it does', /Claude saves and uploads it\. Needs GitHub/, /Shorter replies/]) {
+      for (const text of ['Commit and push', 'Go back a step', 'Start empty, with a note of where you are', /Claude saves and uploads it\. Needs GitHub/, /Shorter replies/]) {
         expect(await ui.find({ type: 'Text', text })).toBeDefined()
+      }
+      // Each tab button names what opens, on every surface: inside the card, or in the label.
+      for (const [key, what] of [['features', /feature by feature/], ['helpers', /What Claude is doing now/], ['filetree', /Project files and changes/]] as const) {
+        expect(JSON.stringify(await ui.find({ key }))).toMatch(what)
       }
       expect(await ui.find({ key: 'autoship' })).toBeDefined()
       expect(await ui.find({ key: 'create-repo' })).toBeUndefined()

@@ -32,6 +32,8 @@ describe('what the panel opens with', () => {
     expect(headFor(plan, request({}), 'Reading the plan')).toEqual({ eyebrow: 'Working on it', title: 'Add a gift option', note: 'Reading the plan', action: 'progress' })
     expect(headFor(plan, request({ endedAt: 1, waiting: [{ id: 'a', label: 'Run the tests' }] }), null).note).toBe('Waiting for: Run the tests')
     expect(headFor(plan, request({ endedAt: 1 }), null)).toEqual({ eyebrow: 'Next up', title: 'Footer', note: 'Just finished: Add a gift option', action: 'continue' })
+    // Work that started by itself is not something they asked for.
+    expect(headFor(plan, request({ text: 'Background work', endedAt: 1 }), null).note).toBe(null)
     expect(headFor({ ...plan, blocked: 'no photos yet' }, null, null).note).toBe('In the way: no photos yet')
     expect(headFor({ now: null, next: null, blocked: null }, null, null).action).toBe('ideas')
     expect(headFor(null, null, null)).toEqual({ eyebrow: null, title: 'What would you like to make?', note: 'Type it below, in your own words.', action: null })

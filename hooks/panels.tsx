@@ -18,7 +18,7 @@ import { atEnd, atSubmit, cancelDraft, draftChanged } from './estimate-hooks'
 import { FEATURES, FEATURES_DESCRIPTION, FEATURES_TITLE } from './features'
 import { AWAY_MS, NOTE_MODEL, NOTE_SYSTEM, NOTE_TIMEOUT_MS, NOTE_TOKENS, SUGGEST_AT, awayCost, carryOver, hasNote, holdNote, noteCost, notePrompt, shortLog, takeNote } from './fresh-start'
 import { ago, askToRestore, keptFrom, keptNote, keptTitle, keptTotal, size } from './kept'
-import { type Fold, headFor, iconSvg, planFrom } from './home'
+import { BY_ITSELF, type Fold, headFor, iconSvg, planFrom } from './home'
 import { HELPERS_DESCRIPTION, helperEnded, progressPane } from './savvy-progress/register'
 import { type Os, toolsNote } from './tools-check'
 import { ASK_CLAUDE, CHECK_EVERY_MS, PLUGIN_STEP, RELEASES, installedFrom, latestFrom, newer, updateSteps } from './update'
@@ -332,11 +332,6 @@ const createRepo = async ($: any) => {
 // What each thing does is on it, in a few words someone can read at a glance. Until 2.0 each
 // had a sentence or two in small grey type with a switch to hide them: nobody read them, and
 // hidden they helped nobody. A button that needs a paragraph needs a better name.
-const MAIN_NOTES = {
-  continue: 'Claude builds this, then checks it',
-  progress: 'Opens the Steps tab',
-  ideas: 'Costs about $0.15',
-}
 const AUTOSHIP_NAME = 'When a task is done'
 // What the picked level does once a task's checks pass, and what it needs (commands/autoship.md
 // checks each before it is set).
@@ -731,7 +726,7 @@ export const continuesRequest = (origin: { kind?: string } | undefined, text: st
 
 // The request runs again, under the title the user gave it. With none, it gets a plain one.
 const resumeRequest = async ($: any) => {
-  if (!(await read($, request))) return startRequest($, 'Background work')
+  if (!(await read($, request))) return startRequest($, BY_ITSELF)
   // What it waited on has reported, or Claude would not be carrying on; the next Stop lists
   // whatever is still running.
   await update($, request, (r) => (r ? { ...r, endedAt: null, waiting: [] } : r))
@@ -987,6 +982,19 @@ export const register: Register = (on) => {
         {items.map((item, i) => <Box key={`${key}-${i}`} width={0} flexGrow={1} flexDirection="column">{item}</Box>)}
       </Box>
     )
+    // A row of its own for a button that opens a tab: three to a row left two words each, and
+    // "What it does" or "Changes" said nothing about what would open (2026-12-18).
+    const opens = (key: string, label: string, what: string, onPress: () => unknown) => cards
+      ? (
+        <Button key={key} label={label} variant="secondary" onPress={onPress}>
+          <Box width="100%" gap={1} alignItems="center">
+            {Svg ? <Svg width={16} height={16} alt="" source={iconSvg(key)} /> : <Text>{ICONS[key] ?? ''}</Text>}
+            <Text weight="semibold">{label}</Text>
+            <Text size="footnote" wrap="truncate">{what}</Text>
+          </Box>
+        </Button>
+      )
+      : <Button key={key} label={`${withIcon(key, label)} · ${what}`} onPress={onPress} />
     // A line that unfolds right here, with the whole row to press. One is open at a time.
     const folds = (key: Exclude<Fold, null>, name: string, value: string, inside: () => any) => {
       const isOpen = at === key
@@ -1239,8 +1247,8 @@ export const register: Register = (on) => {
           ])
           : [
             side('chat-buttons',
-              card('compact', 'Compact', 'Keep the gist', command('compact', 'Compact', 'compact')),
-              card('clear', 'Clear', 'Start empty', () => update($, clearAsk, () => true))),
+              card('compact', 'Compact', '', command('compact', 'Compact', 'compact')),
+              card('clear', 'Clear', '', () => update($, clearAsk, () => true))),
             card('fresh', 'Fresh start', 'Start empty, with a note of where you are', () => writeNote($)),
           ])}
       </Box>
@@ -1260,22 +1268,18 @@ export const register: Register = (on) => {
           <Text size="heading" weight="semibold" wrap="wrap">{head.title}</Text>
           {head.note && <Text wrap="wrap">{head.note}</Text>}
         </Box>
-        {main && (
-          <Box key="main" gap={1} alignItems="center">
-            <Box key="main-button" flexShrink={0}>{main}</Box>
-            {line(MAIN_NOTES[head.action!])}
-          </Box>
-        )}
+        {main && <Box key="main">{main}</Box>}
         {pressedBox}
         {side('work',
           card('ship', 'Ship', SHIP_NOTE(s.autoship, s.git), ask('ship', 'Ship', 'ship it')),
           card('undo', 'Undo', 'Go back a step', ask('undo', 'Undo', 'I want to undo the last change. Tell me what you would restore before you change anything.')))}
         {chat}
         {heading('tabs-heading', 'Open in a tab ↗')}
-        {side('tabs',
-          card('features', 'App', 'What it does', () => openApp($)),
-          card('helpers', 'Steps', 'Each step', () => openProgress($)),
-          card('filetree', 'Files', 'Changes', () => openFiles($)))}
+        <Box key="tabs" flexDirection="column" gap={1}>
+          {opens('features', 'App', 'Your app, feature by feature', () => openApp($))}
+          {opens('helpers', 'Steps', 'What Claude is doing now', () => openProgress($))}
+          {opens('filetree', 'Files', 'Project files and changes', () => openFiles($))}
+        </Box>
         <Box key="folds" flexDirection="column" gap={1}>
           {folds('settings', 'Settings', '', () => [
             row('autoship-row', AUTOSHIP_NAME, s.git ? LEVEL_NOTES[s.autoship] ?? null : NO_GIT_NOTE, level),
