@@ -5,7 +5,7 @@ import type { On } from 'claude-code'
 
 import { actionLabel, addRecent, assumeCards, AVAILABLE_SKILLS, applyPlan, applyTaskUpdate, continuesRequest, contextBar, contextParts, isPlanTool, fromTodos, isDevServer, money, requestTitle, sentByPerson, settingsFrom, stepLine, waitingOn } from './panels'
 import { adviceFor, compactWindowOf, afterStep, afterTurn, freshGuard, holdText, shouldHold } from './clear-reminder'
-import { barWidth, chipWidth, costumeOf, flowOf, label, side } from './savvy-progress/register'
+import { COSTUMES, barWidth, chipWidth, costumeOf, crab, flowOf, label, side } from './savvy-progress/register'
 import type { Request, Step } from '../types'
 
 const SURFACES = ['terminal', 'desktop'] as const
@@ -214,17 +214,51 @@ describe('the uniforms of the helpers', () => {
     expect(costumeOf('impeccable-asset-producer')).toBe('artist')
   })
 
-  test('a general helper dresses for the words of its task', () => {
-    expect(costumeOf('general-purpose', 'Fix the checkout bug')).toBe('coder')
-    expect(costumeOf('general-purpose', 'Make the shop page look better')).toBe('artist')
-    expect(costumeOf('general-purpose', 'Write the README for the shop')).toBe('writer')
-    expect(costumeOf('general-purpose', 'Plan the delivery calendar')).toBe('planner')
-    expect(costumeOf('general-purpose', 'Check the checkout page for mistakes')).toBe('reviewer')
+  // What people ask for, in the words Claude gives a helper's task. The first job word decides,
+  // except that a subject (security, a language, video, speed) says more than any verb.
+  const TASKS: Record<string, string[]> = {
+    debugger: ['Fix the checkout bug', 'Diagnose the login error', 'Fix the game crash', 'แก้บั๊กหน้าชำระเงิน'],
+    scientist: ['Test the checkout page', 'Write tests for the cart', 'Trial run p1', 'Benchmark the two versions', 'ทดสอบหน้าตะกร้า'],
+    reviewer: ['Check the checkout page for mistakes', 'Review the branch diff', 'Compare three libraries', 'ตรวจหน้าเว็บ'],
+    planner: ['Plan the delivery calendar', 'Design the database schema', 'วางแผนระบบจอง'],
+    thinker: ['Ideas: first-day beginner', 'Brainstorm shop names', 'Suggest three features', 'คิดชื่อร้าน'],
+    researcher: ['Research design repos', 'Find out what the weather API returns', 'Look up shipping rules', 'Read the plugin docs', 'ค้นหาวิธีรับเงิน'],
+    explore: ['Find where discounts are checked', 'Trace the order total', 'Locate the footer file'],
+    writer: ['Write the README for the shop', 'Write final report', 'Summarize the meeting', 'Draft release notes', 'เขียนคู่มือ'],
+    teacher: ['Explain the login flow', 'Make a tutorial for staff', 'อธิบายโค้ดหน้านี้'],
+    artist: ['Make the shop page look better', 'Design a logo', 'Draw the icons', 'ออกแบบหน้าแรก'],
+    analyst: ['Analyze last month sales data', 'Measure token costs', 'Calculate the budget', 'วิเคราะห์ยอดขาย'],
+    cleaner: ['Refactor the cart', 'Remove unused files', 'Rename the shop everywhere', 'จัดระเบียบไฟล์'],
+    courier: ['Deploy the site', 'Publish version 2', 'Migrate the orders table', 'Install the packages', 'เผยแพร่เว็บ'],
+    surfer: ['Fetch the pricing page', 'Download the font', 'Scrape the menu'],
+    marketer: ['Promote the new cake', 'SEO for the home page', 'Ads for Songkran', 'ทำโฆษณา'],
+    gamer: ['Build the second level', 'Add enemies to the cave', 'Make a quiz game', 'ทำเกมจับคู่'],
+    guard: ['Check the login for security holes', 'Look for leaked passwords', 'Review the permissions', 'ตรวจความปลอดภัย'],
+    translator: ['Translate the menu', 'Review the copy translated to Thai', 'แปลเมนูเป็นอังกฤษ'],
+    media: ['Trim the intro video', 'Add captions', 'Research video tools', 'ตัดต่อวิดีโอ'],
+    light: ['Make the home page faster', 'Find why the page is slow', 'ทำให้เว็บเร็วขึ้น'],
+    coder: ['Look at the checkout code', 'Build the booking form', 'Add a gift option', 'สร้างหน้าจอง'],
+    other: ['Workflow plugins', 'Pineapple'],
+  }
+  test('a general helper dresses for the words of its task, in English and in Thai', () => {
+    for (const [costume, tasks] of Object.entries(TASKS)) for (const task of tasks) expect(`${task}: ${costumeOf('general-purpose', task)}`).toBe(`${task}: ${costume}`)
   })
 
-  test('a helper with no job it names stays the plain crab, and a model tier keeps its costume', () => {
-    expect(costumeOf('general-purpose', 'Find out what the weather API returns')).toBe('other')
-    expect(costumeOf('general-purpose', 'Look at the checkout code')).toBe('coder')
+  test('agents people install dress for their names', () => {
+    for (const [type, costume] of [['security-auditor', 'guard'], ['test-runner', 'scientist'], ['debugger', 'debugger'], ['data-analyst', 'analyst'],
+      ['web-fetch', 'surfer'], ['claude-code-guide', 'teacher'], ['mellu:mellu-thinker', 'thinker'], ['code-simplifier', 'cleaner'], ['performance-optimizer', 'light'],
+      ['deployment-engineer', 'courier'], ['backend-developer', 'coder'], ['seo-specialist', 'marketer'], ['game-designer', 'artist'], ['research-analyst', 'analyst']] as const) {
+      expect(`${type}: ${costumeOf(type, 'Fix the bug')}`).toBe(`${type}: ${costume}`)
+    }
+  })
+
+  test('every job has a costume of its own drawn, and no two look the same', () => {
+    const drawn = Object.keys(TASKS).map((k) => crab(0, 0, k).replace(/c-[a-z]+/, ''))
+    for (const k of Object.keys(TASKS)) expect(Object.hasOwn(COSTUMES, k)).toBe(true)
+    expect(new Set(drawn).size).toBe(drawn.length)
+  })
+
+  test('a model tier keeps its costume', () => {
     expect(costumeOf('savvy-careful', 'Fix the checkout bug')).toBe('careful')
   })
 })
