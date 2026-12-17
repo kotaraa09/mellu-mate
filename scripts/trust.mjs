@@ -37,7 +37,7 @@ export const fingerprint = (steps) => sha(JSON.stringify(steps.map(what))).slice
 
 // One folder, however it was reached: a symlink, a short Windows name, a different case of
 // drive letter. Approving it once must hold for every way the hook is handed the path.
-function folderKey(root) {
+export function folderKey(root) {
   let p = resolve(root);
   try { p = realpathSync.native(p); } catch { /* a folder that is gone keys as given */ }
   return process.platform === 'win32' ? p.toLowerCase() : p;
@@ -59,11 +59,9 @@ export function isTrusted(root, steps) {
 // and private to the user, since it lists the folders they work in. Windows refuses the
 // rename while another process has the file open - a hook in a second session reading it -
 // so it tries a few times, and then writes in place: a whole record late beats none.
-export function trust(root, steps) {
-  const store = readStore();
-  store.projects[folderKey(root)] = fingerprint(steps);
-  const file = trustFile();
-  const text = JSON.stringify(store, null, 2) + '\n';
+// project-rules.mjs keeps its record the same way.
+export function writeRecord(file, record) {
+  const text = JSON.stringify(record, null, 2) + '\n';
   mkdirSync(dirname(file), { recursive: true });
   const temp = `${file}.${randomBytes(6).toString('hex')}.tmp`;
   writeFileSync(temp, text, { mode: 0o600 });
@@ -76,6 +74,12 @@ export function trust(root, steps) {
   }
   rmSync(temp, { force: true });
   writeFileSync(file, text, { mode: 0o600 });
+}
+
+export function trust(root, steps) {
+  const store = readStore();
+  store.projects[folderKey(root)] = fingerprint(steps);
+  writeRecord(trustFile(), store);
 }
 
 // The hook asks once per session for each set of commands. A user who says no, or does not

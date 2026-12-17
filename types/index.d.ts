@@ -107,6 +107,17 @@ export type UpdateInfo = {
   status: 'idle' | 'updating' | 'done' | 'failed'
 }
 
+// The rules setup copied into this project, against the ones Mellu.mate has now
+// (scripts/project-rules.mjs). Null until checked, and where there is nothing to say.
+export type RulesInfo = {
+  // What the newer rules change, in plain words, newest first.
+  news: string[]
+  // Files the update button writes, and files the user changed, which it never does.
+  updates: string[]
+  edited: string[]
+  status: 'idle' | 'updating' | 'done' | 'failed'
+}
+
 // After a break: what the next message costs for storing the conversation again, against a
 // fresh start (hooks/fresh-start.ts).
 export type Away = { tokens: number; goOnUsd: number; freshUsd: number }
@@ -191,6 +202,8 @@ declare module 'claude-code' {
       featurePicked: string | null
       // A newer release, and how its update went.
       update: UpdateInfo
+      // Newer rules for this project, and how updating them went.
+      rules: RulesInfo | null
     }
   }
 }
