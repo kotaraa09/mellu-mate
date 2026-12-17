@@ -53,6 +53,18 @@ const pane = (requestId: string) => ({
   } as any,
 })
 
+// The control panel on one of its pages: from the first, a press on each key in turn.
+const controlsAt = async ($: any, surface: string, ...keys: string[]) => {
+  const ui = await $.ui.mount({ plugin: 'mellu', surface, ...pane('mellu-controls') } as any)
+  for (const key of keys) await ui.press({ key })
+  return ui
+}
+// Back to the first page: the page is kept while the pane is drawn again.
+const home = async (ui: any) => {
+  while (await ui.find({ key: 'back' })) await ui.press({ key: 'back' })
+  await ui.unmount()
+}
+
 describe('the step line', () => {
   test('names the step in progress, counted from one', async () => {
     const steps = fromTodos([
@@ -525,55 +537,88 @@ describe('the panels, drawn', () => {
       return { text: '' }
     })
     for (const surface of SURFACES) {
-      const ui = await $.ui.mount({ plugin: 'mellu', surface, ...pane('mellu-controls') })
+      const ui = await controlsAt($, surface, 'all')
       await ui.select({ key: 'autoship', value: 'pr' })
       await ui.press({ key: 'skills' })
-      await ui.unmount()
+      await home(ui)
       // A second press of a button within a few seconds is taken as a double click.
       await clock.advance(10_000)
     }
     expect(ran).toEqual(['mellu:autoship pr', 'mellu:skills', 'mellu:autoship pr', 'mellu:skills'])
   })
 
-  test('the control panel says what each control does, hides the lines on request, and offers setup only before it', async ($, on) => {
+  test('the settings say what each one does, and hide the lines on request', async ($, on) => {
     project(on, { '.claude/autoship.json': JSON.stringify({ enabled: true, through: 'push' }) })
-    // Every surface says it: as a card on the terminal and the desktop app, and as a line
-    // under a plain button where a card would show its label alone or the engine is older.
     for (const [surface, cards] of [['terminal', true], ['desktop', true], ['terminal', false], ['vscode', true]] as const) {
       assumeCards(cards)
-      const ui = await $.ui.mount({ plugin: 'mellu', surface, ...pane('mellu-controls') })
-      const ship = await ui.find({ key: 'ship' })
-      expect(ship).toBeDefined()
+      const ui = await controlsAt($, surface, 'all')
       expect(await ui.find({ key: 'autoship' })).toBeDefined()
-      expect(await ui.find({ type: 'Text', text: /^When a task is done/ })).toBeDefined()
-      // The level picked says what it does, and in fine print what it needs: at push, a
-      // ship pushes too.
+      // The level picked says what it does, and in fine print what it needs.
       expect(await ui.find({ type: 'Text', text: /commits it and uploads the branch/ })).toBeDefined()
-      expect(await ui.find({ type: 'Text', text: 'Runs the checks, commits the work, then pushes it' })).toBeDefined()
       expect(await ui.find({ type: 'Text', text: /Needs a remote/ })).toBeDefined()
       expect(await ui.find({ type: 'Text', text: /Installs only the ones you pick/ })).toBeDefined()
-      expect(await ui.find({ key: 'setup' })).toBeDefined()
       expect(await ui.find({ key: 'create-repo' })).toBeUndefined()
-      await ui.unmount()
+      await home(ui)
     }
     assumeCards(null)
-    const full = await $.ui.mount({ plugin: 'mellu', surface: 'terminal', ...pane('mellu-controls') })
-    await full.press({ key: 'descriptions' })
-    await full.unmount()
-    // Hidden: the buttons and settings stay, the lines go.
-    const short = await $.ui.mount({ plugin: 'mellu', surface: 'terminal', ...pane('mellu-controls') })
-    expect(await short.find({ key: 'ship' })).toBeDefined()
-    expect(await short.find({ key: 'autoship' })).toBeDefined()
-    expect(await short.find({ type: 'Text', text: /commits it and uploads the branch/ })).toBeUndefined()
-    expect(await short.find({ type: 'Text', text: /Needs a remote/ })).toBeUndefined()
-    expect(await short.find({ type: 'Text', text: /Installs only the ones you pick/ })).toBeUndefined()
-    await short.unmount()
+    const ui = await controlsAt($, 'terminal', 'all', 'descriptions')
+    // Hidden: the settings stay, the lines go.
+    expect(await ui.find({ key: 'autoship' })).toBeDefined()
+    expect(await ui.find({ key: 'connect' })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /commits it and uploads the branch/ })).toBeUndefined()
+    expect(await ui.find({ type: 'Text', text: /Needs a remote/ })).toBeUndefined()
+    expect(await ui.find({ type: 'Text', text: /Installs only the ones you pick/ })).toBeUndefined()
+    await home(ui)
+  })
+
+  // One thing at a time: the first page has the next step, three buttons, and a way to the rest.
+  test('the first page shows the next step and nothing that belongs in the settings', async ($, on) => {
+    project(on, { 'docs/STATE.md': '# State\n\n## Next\n- [x] Order form\n- [ ] Send a confirmation email - mail.ts\n' })
+    const sent: string[] = []
+    on('prompt.submit', async (_$, e: any) => { sent.push(e.text); return { text: e.text } as any })
+    for (const surface of [...SURFACES, 'vscode', 'mobile'] as const) {
+      const ui = await controlsAt($, surface)
+      expect(await ui.find({ type: 'Text', text: 'Send a confirmation email' })).toBeDefined()
+      for (const key of ['continue', 'ship', 'undo', 'features', 'go-chat', 'all']) expect(await ui.find({ key })).toBeDefined()
+      for (const key of ['autoship', 'connect', 'skills', 'setup', 'fresh']) expect(await ui.find({ key })).toBeUndefined()
+      await ui.unmount()
+    }
+    const ui = await controlsAt($, 'desktop', 'continue')
+    expect(sent).toEqual(['keep going'])
+    await ui.unmount()
+  })
+
+  test('a project with no plan asks what to make, and never asks to be set up', async ($, on) => {
+    project(on, {})
+    const ui = await controlsAt($, 'desktop')
+    expect(await ui.find({ type: 'Text', text: 'What would you like to make?' })).toBeDefined()
+    expect(await ui.find({ key: 'continue' })).toBeUndefined()
+    expect(await ui.find({ key: 'setup' })).toBeUndefined()
+    await ui.unmount()
+  })
+
+  test('every page has a way back, and asking for the panel opens the first', async ($, on) => {
+    project(on, { 'docs/STATE.md': '# State\n' })
+    on('ui.open', async () => ({ value: { isPlaced: true } }) as any)
+    for (const key of ['go-chat', 'go-trash', 'go-skills']) {
+      const ui = await controlsAt($, 'terminal', 'all', key, 'back')
+      expect(await ui.find({ key: 'autoship' })).toBeDefined()
+      await ui.press({ key: 'back' })
+      expect(await ui.find({ key: 'ship' })).toBeDefined()
+      await ui.unmount()
+    }
+    const away = await controlsAt($, 'terminal', 'all', 'go-chat')
+    await away.unmount()
+    await $.command.run({ command: 'mellu-panels', args: '' } as any)
+    const ui = await controlsAt($, 'terminal')
+    expect(await ui.find({ key: 'ship' })).toBeDefined()
+    await ui.unmount()
   })
 
   // A user pressed a button, saw nothing happen, and pressed it again: the panel must answer
   // at once, and a second press must not send the request twice.
   test('a pressed button says so at once, and a second press sends nothing more', async ($, on) => {
-    project(on, { 'docs/STATE.md': '# State\n' })
+    project(on, { 'docs/STATE.md': '# State\n## Next\n- [ ] Footer\n' })
     const sent: string[] = []
     on('prompt.submit', async (_$, e: any) => { sent.push(e.text); return { text: e.text } as any })
     const ui = await $.ui.mount({ plugin: 'mellu', surface: 'terminal', ...pane('mellu-controls') })
@@ -581,7 +626,7 @@ describe('the panels, drawn', () => {
     await ui.press({ key: 'continue' })
     await ui.press({ key: 'continue' })
     expect(sent).toEqual(['keep going'])
-    expect(await ui.find({ type: 'Text', text: /Sent: Next task/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /Sent: Keep going/ })).toBeDefined()
     await ui.unmount()
   })
 
@@ -611,7 +656,7 @@ describe('the panels, drawn', () => {
       { name: 'Free space', tokens: 150_000, color: 'subtle', isDeferred: false, kind: 'free' },
     ] }
     for (const surface of SURFACES) {
-      const ui = await $.ui.mount({ plugin: 'mellu', surface, ...pane('mellu-controls') })
+      const ui = await controlsAt($, surface, 'go-chat')
       expect(await ui.find({ type: 'Text', text: /25% full/ })).toBeDefined()
       expect(await ui.find({ type: 'Text', text: /Messages 20%/ })).toBeDefined()
       expect(await ui.find({ type: 'Text', text: /System tools 3%/ })).toBeDefined()
@@ -626,7 +671,7 @@ describe('the panels, drawn', () => {
       expect(await ui.find({ type: 'Text', text: /Start a fresh conversation\?/ })).toBeUndefined()
       await ui.press({ key: 'clear' })
       await ui.press({ key: 'clear-yes' })
-      await ui.unmount()
+      await home(ui)
       await clock.advance(10_000)
     }
     expect(ran).toEqual(['compact', 'clear', 'compact', 'clear'])
@@ -644,10 +689,10 @@ describe('the panels, drawn', () => {
     ] }
     // 70% of a 200k window, too small for 400k: drawn over the bar, on every surface.
     for (const surface of SURFACES) {
-      const ui = await $.ui.mount({ plugin: 'mellu', surface, ...pane('mellu-controls') })
+      const ui = await controlsAt($, surface, 'go-chat')
       expect(await ui.find({ key: 'bar-mark' })).toBeDefined()
       expect(await ui.find({ type: 'Text', text: /\/compact or \/clear past 140k/ })).toBeDefined()
-      await ui.unmount()
+      await home(ui)
     }
   })
 
@@ -663,18 +708,14 @@ describe('the panels, drawn', () => {
       { name: 'Messages', tokens: 40_000, color: 'permission', isDeferred: false, kind: 'used' },
       { name: 'Free space', tokens: 60_000, color: 'subtle', isDeferred: false, kind: 'free' },
     ] }
-    const ui = await $.ui.mount({ plugin: 'mellu', surface: 'terminal', ...pane('mellu-controls') })
+    const ui = await controlsAt($, 'terminal', 'go-chat')
     expect(await ui.find({ type: 'Text', text: /\/compact or \/clear past 70k · Claude Code compacts by itself near 100k/ })).toBeDefined()
     await ui.unmount()
   })
 
-  test('the skills list is one row until opened, then names each skill and what it does', async ($, on) => {
+  test('the skills page names each skill and what it does', async ($, on) => {
     project(on, { 'docs/STATE.md': '# State\n' })
-    const ui = await $.ui.mount({ plugin: 'mellu', surface: 'terminal', ...pane('mellu-controls') })
-    expect(await ui.find({ type: 'Text', text: 'Phenomenal' })).toBeUndefined()
-    await ui.press({ key: 'skills-list' })
-    await ui.unmount()
-    const open = await $.ui.mount({ plugin: 'mellu', surface: 'terminal', ...pane('mellu-controls') })
+    const open = await controlsAt($, 'terminal', 'all', 'go-skills')
     for (const k of AVAILABLE_SKILLS.filter((k) => !k.companion)) {
       expect(await open.find({ key: `skill-${k.name}` })).toBeDefined()
     }
@@ -689,7 +730,7 @@ describe('the panels, drawn', () => {
   // session": a user who forgot it was on got told to /clear in every session (2026-12-16).
   test('cheap mode says it stays on until turned off, and since when', async ($, on) => {
     project(on, { 'docs/STATE.md': '# State\n', '.claude/cheap-session': '2026-12-16\n' })
-    const ui = await $.ui.mount({ plugin: 'mellu', surface: 'terminal', ...pane('mellu-controls') })
+    const ui = await controlsAt($, 'terminal', 'all')
     expect(await ui.find({ type: 'Text', text: /until you turn it off/ })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /On since 2026-12-16/ })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /for this session/ })).toBeUndefined()
@@ -701,11 +742,11 @@ describe('the panels, drawn', () => {
     const sent: string[] = []
     on('prompt.submit', async (_$, e: any) => { sent.push(e.text); return { text: e.text } as any })
     for (const surface of SURFACES) {
-      const ui = await $.ui.mount({ plugin: 'mellu', surface, ...pane('mellu-controls') })
+      const ui = await controlsAt($, surface, 'all')
       expect(await ui.find({ key: 'autoship' })).toBeUndefined()
       expect(await ui.find({ type: 'Text', text: /No git repository yet/ })).toBeDefined()
       await ui.press({ key: 'create-repo' })
-      await ui.unmount()
+      await home(ui)
     }
     // Pressed once on each surface within a minute: one request, not two turns.
     expect(sent.length).toBe(1)

@@ -139,13 +139,15 @@ const controls = {
   plugin: 'mellu', surface: 'terminal' as const, component: 'Pane' as const, requestId: 'mellu-controls',
   props: { title: 'x', isFocused: false, bodyColumns: 60, placement: 'dock' as const, scroll: { offset: 0, bodyRows: 30 }, view: {} } as any,
 }
+// The chat's own page, where Fresh start is.
+const chatPage = async ($: any) => { const ui = await $.ui.mount(controls); await ui.press({ key: 'go-chat' }); return ui }
 const settle = async () => { for (let i = 0; i < 20; i++) await Promise.resolve() }
 const finish = async ($: any) => { await $.turn.complete({ reason: 'answer', answer: 'Done.', durationMs: 1000, isAborted: false, turnId: 't1' } as any) }
 
 describe('Fresh start', () => {
   test('writes the note on Sonnet, shows it, and clears only after a yes', async ($, on) => {
     const { did } = project(on, answered)
-    const ui = await $.ui.mount(controls)
+    const ui = await chatPage($)
     await ui.press({ key: 'fresh' })
     await settle()
     expect(did.asked.length).toBe(1)
@@ -166,7 +168,7 @@ describe('Fresh start', () => {
 
   test('a first message that is stopped leaves the note for the next one', async ($, on) => {
     const { did } = project(on, answered)
-    const ui = await $.ui.mount(controls)
+    const ui = await chatPage($)
     await ui.press({ key: 'fresh' })
     await settle()
     await ui.press({ key: 'fresh-yes' })
@@ -182,7 +184,7 @@ describe('Fresh start', () => {
 
   test('"Stay here" clears nothing and keeps no note', async ($, on) => {
     const { did } = project(on, answered)
-    const ui = await $.ui.mount(controls)
+    const ui = await chatPage($)
     await ui.press({ key: 'fresh' })
     await settle()
     await ui.press({ key: 'fresh-no' })
@@ -196,7 +198,7 @@ describe('Fresh start', () => {
 
   test('with no note, nothing can be cleared', async ($, on) => {
     const { did } = project(on, () => ({ isAnswered: false, reason: 'api-error', status: 529, error: 'overloaded', usage: {} }))
-    const ui = await $.ui.mount(controls)
+    const ui = await chatPage($)
     await ui.press({ key: 'fresh' })
     await settle()
     expect(await ui.find({ type: 'Text', text: /Couldn't write the note, so nothing was cleared/ })).toBeDefined()
@@ -210,7 +212,7 @@ describe('Fresh start', () => {
     on('tool.call', async () => ({ result: {} }) as any)
     await $.prompt.submit({ text: 'make the logo bigger' } as any)
     await $.tool.call({ tool: 'Read', file_path: '/p/index.html' } as any)
-    const ui = await $.ui.mount(controls)
+    const ui = await chatPage($)
     await ui.press({ key: 'fresh' })
     await settle()
     expect(await ui.find({ type: 'Text', text: /still working, so nothing was cleared/ })).toBeDefined()
@@ -220,7 +222,7 @@ describe('Fresh start', () => {
 
   test('a message sent after the note takes the offer away', async ($, on) => {
     const { did } = project(on, answered)
-    const ui = await $.ui.mount(controls)
+    const ui = await chatPage($)
     await ui.press({ key: 'fresh' })
     await settle()
     await $.prompt.submit({ text: 'one more thing first' } as any)
@@ -233,7 +235,7 @@ describe('Fresh start', () => {
   test('a long chat gets one quiet line, a short one none', async ($, on) => {
     project(on, answered)
     contextTokens = SUGGEST_AT
-    const ui = await $.ui.mount(controls)
+    const ui = await chatPage($)
     expect(await ui.find({ type: 'Text', text: /This chat is getting long/ })).toBeDefined()
     await ui.unmount()
     contextTokens = SUGGEST_AT - 1
@@ -257,7 +259,8 @@ describe('Fresh start', () => {
     }
     expect(did.told.length).toBe(2)
     const ui = await $.ui.mount(controls)
-    expect(await ui.find({ type: 'Text', text: /past the red line, so every message costs more\. Use Fresh start/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /This chat is long, so every message costs more/ })).toBeDefined()
+    expect(await ui.find({ key: 'fresh' })).toBeDefined()
     await ui.unmount()
   })
 })
@@ -274,9 +277,10 @@ test('a button with its description inside never takes the white primary look', 
     throw e
   })
   if (!ui) return
-  for (const key of ['fresh', 'continue', 'ship']) {
+  for (const key of ['ship', 'undo', 'features', 'fresh', 'compact', 'clear']) {
+    if (key === 'fresh') await ui.press({ key: 'go-chat' })
     const card: any = await ui.find({ key })
-    // A card: the description is inside the button.
+    // A card: more than a label is inside the button.
     expect(JSON.stringify(card)).toMatch(/footnote/)
     expect(card.props.variant).toBe('secondary')
   }

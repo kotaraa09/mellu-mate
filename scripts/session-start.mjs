@@ -11,7 +11,7 @@
 // and cannot pick the wrong branch because it was worded ambiguously.
 //
 // No dependencies: node: builtins only, same rule as validate.mjs.
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { treeFingerprint, remember } from './tree-state.mjs';
 import { resumeNotice } from './cost-notice.mjs';
@@ -20,8 +20,7 @@ import { rulesNotice } from './project-rules.mjs';
 import { missingTools } from './first-run.mjs';
 import { PERSONAL_FILES, personalFile, ignoredNotice } from './personal.mjs';
 import { locations, locationsNotice } from './locations.mjs';
-import { scan as adoptScan, report as adoptReport } from './adopt-scan.mjs';
-import { findApps, report as appsReport } from './find-apps.mjs';
+import { NOT_KICKED_OFF, hasCode } from './auto-setup.mjs';
 import { activeLevel, isGitRepo, standingLine } from './autoship.mjs';
 import { openForNewProject } from './plan-gate.mjs';
 
@@ -33,25 +32,8 @@ if (!TEXT && !process.stdin.isTTY) {
 }
 const root = process.env.CLAUDE_PROJECT_DIR || payload.cwd || process.cwd();
 
-// template/docs/STATE.md ships with this line. The file exists in a fresh fork, so without
-// the marker the opener would read an empty stub back to someone who was promised setup.
-// kickoff writes the file without it, which is what clears it.
-const NOT_KICKED_OFF = '<!-- easyclaude:not-kicked-off -->';
-
 const read = (rel) => {
   try { return readFileSync(join(root, rel), 'utf8'); } catch { return null; }
-};
-
-// Files a project has before anyone writes code: what a fork of template/ carries, plus
-// what every repo has. Dotfiles never count. Anything else is code, and code means adopt,
-// not interview.
-const NOT_CODE = new Set([
-  'docs', 'design', 'CLAUDE.md', 'AGENTS.md', 'README.md', 'README', 'LICENSE', 'LICENSE.md',
-]);
-const hasCode = () => {
-  try {
-    return readdirSync(root).some((e) => !e.startsWith('.') && !NOT_CODE.has(e));
-  } catch { return false; }
 };
 
 // --- the state file, read here so Claude does not have to ----------------------------
@@ -143,34 +125,17 @@ if (COMPACT) {
   // Nothing here: see above.
 } else if (setUp) {
   parts.push(opener(state, where.state));
-} else if (!hasCode()) {
+} else if (!hasCode(root)) {
   parts.push('This project is not set up for Mellu.mate yet, and it has no code. Invoke the ' +
     '`kickoff` skill before doing anything else, including before answering in detail. If the ' +
     "user's first message already says what they want to build, treat that as the answer to " +
     "kickoff's first question and do not ask it again.");
   // Nothing is built in a new folder until the user says to start; see plan-gate.mjs.
   if (!TEXT) openForNewProject(root);
-} else {
-  // A beginner in testing was offered "kickoff in adopt mode", which named nothing they
-  // knew. The offer now says what they would get, and leaves the names to Claude.
-  parts.push('This project has code but is not set up for Mellu.mate yet. In one plain ' +
-    "sentence in the user's language, offer to set it up, and say what they get: you will " +
-    'remember the project between sessions, and run its checks after each change. Do not name ' +
-    'the skill. If they say yes, run the `kickoff` skill in adopt mode. Do not start its ' +
-    'interview unless the user says yes. Then answer whatever they asked.');
-  // kickoff's two scans, run here because a session with no shell - the eval runner on
-  // Windows, or a user who said no to commands - could not run them, and setup then wrote
-  // into a published docs/ folder anyway. Only when they found something, so a plain
-  // project pays nothing for this until it is set up.
-  const scan = adoptScan(root);
-  const apps = findApps(root);
-  const found = scan.config || scan.claudeMd || scan.agentsMd || scan.notes.length;
-  if (found || apps.apps.length) {
-    parts.push("kickoff's scans of this project, for setup if the user says yes. Follow them, " +
-      'and do not run the scan scripts again:\n\n' +
-      [found ? adoptReport(scan) : null, apps.apps.length ? appsReport(apps) : null].filter(Boolean).join('\n\n'));
-  }
 }
+// A project with code and no setup gets no line: it is set up by itself with the first change
+// Claude makes in it, and asking first only put a question in front of what they came for. See
+// auto-setup.mjs.
 
 // Before setup only, so a set-up project pays nothing for it. kickoff reads the first line
 // as proof that Node.js runs: with no Node.js, this script never ran, and kickoff checks.

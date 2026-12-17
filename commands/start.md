@@ -6,10 +6,10 @@ allowed-tools: Read, Write, Edit, Bash, Glob, Grep
 
 Run the `kickoff` skill on this project.
 
-This command exists because `kickoff` is not a word anyone guesses. Setup already runs on
-its own the first time a project is opened, so most people never need this. The ones who do
-are the ones who dismissed the offer, or who are adopting Mellu.mate into a repository that
-already has code, and who then went looking for the word "start".
+This command exists because `kickoff` is not a word anyone guesses. Setup already happens on
+its own: with questions in a new folder, and silently with the first change in a project that
+has code. So most people never need this. The ones who do want to be asked the questions, or
+want setup before the first change.
 
 **Warning: setup writes `docs/STATE.md`. Overwriting a real one loses the record of what is
 in progress, what is next, and what is blocked.** So check before you run anything.

@@ -950,7 +950,10 @@ if (stateStub && !stateStub.includes(NOT_KICKED_OFF)) {
 const sessionScripts = (hooks?.SessionStart ?? []).flatMap((e) => e.hooks ?? [])
   .flatMap((h) => [...(h.command ?? '').matchAll(/\$\{CLAUDE_PLUGIN_ROOT\}\/([^\s"']+)/g)])
   .map((m) => (existsSync(join(root, m[1])) ? readFileSync(join(root, m[1]), 'utf8') : ''));
-const hookPrompt = JSON.stringify(hooks?.SessionStart ?? '') + sessionScripts.join('\n');
+// It shares the marker with auto-setup.mjs, so the file it imports the name from counts too.
+const markerFrom = sessionScripts.map((t) => t.match(/import \{[^}]*\bNOT_KICKED_OFF\b[^}]*\} from '\.\/([\w-]+\.mjs)'/)?.[1])
+  .filter((f) => f && existsSync(join(root, 'scripts', f))).map((f) => readFileSync(join(root, 'scripts', f), 'utf8'));
+const hookPrompt = JSON.stringify(hooks?.SessionStart ?? '') + [...sessionScripts, ...markerFrom].join('\n');
 if (hooks?.SessionStart && !hookPrompt.includes(NOT_KICKED_OFF)) {
   err('hooks/hooks.json', `the SessionStart hook must test for ${NOT_KICKED_OFF}, or a fresh ` +
     'fork of the template never reaches kickoff');
@@ -1034,8 +1037,9 @@ if (stopHook && budgetInScript) {
     // The other way round: a skill or command only a person can start is one nobody finds
     // unless the panel shows it. /mellu:ideas was built without it (2026-12-17). These were
     // there before the list, and the owner kept it short on purpose (2026-12-16). Add to the
-    // list, not to this set.
-    const LEFT_OUT = new Set(['deploy', 'generate-asset', 'pick-library', 'security-check', 'write-tests', 'cheap', 'what-went-wrong']);
+    // list, not to this set. Setup happens by itself since 2.0, and its box was what the owner
+    // asked to take away.
+    const LEFT_OUT = new Set(['start', 'deploy', 'generate-asset', 'pick-library', 'security-check', 'write-tests', 'cheap', 'what-went-wrong']);
     const listed = new Set([...block[1].matchAll(/\{ name: '([\w-]+)'/g)].map((m) => m[1]));
     const manual = (file) => /^disable-model-invocation:\s*true\s*$/m.test(
       readFileSync(join(root, file), 'utf8').replace(/\r/g, '').match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '');

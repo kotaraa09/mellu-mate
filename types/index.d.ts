@@ -210,8 +210,8 @@ declare module 'claude-code' {
       agentsNow: number
       // The control panel leaves out the line under each control that says what it does.
       controlsBrief: boolean
-      // Whether the control panel's "Available skills" list is open.
-      skillsShown: boolean
+      // The page the control panel shows (hooks/home.ts).
+      page: 'home' | 'all' | 'chat' | 'trash' | 'skills'
       // The control panel button pressed last, until its request is on its way: the panel
       // says so at once, and a second press of it does nothing. Null when none is.
       pressed: Pressed | null
@@ -228,8 +228,6 @@ declare module 'claude-code' {
       // The trash and the database copies, and what the panel is asking about them.
       kept: Kept[]
       keptTalk: KeptTalk
-      // Whether that list is open; one closed line until pressed.
-      keptShown: boolean
       // Newer rules for this project, and how updating them went.
       rules: RulesInfo | null
     }

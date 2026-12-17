@@ -74,7 +74,7 @@ export function unlessAborted(err: unknown): null {
 }
 
 export function paneArgs(root: string, focus = false) {
-  return { id: PANE, ...settings.paneGround, title: `Files: ${root.split('/').pop() || root}`, ...(focus ? { focus: true as const } : {}) }
+  return { id: PANE, ...settings.paneGround, title: '▤ Files', ...(focus ? { focus: true as const } : {}) }
 }
 
 export function openPane($: EngineInterface, root: string, focus = false) {

@@ -18,16 +18,16 @@ import { atEnd, atSubmit, cancelDraft, draftChanged } from './estimate-hooks'
 import { FEATURES, FEATURES_DESCRIPTION } from './features'
 import { AWAY_MS, NOTE_MODEL, NOTE_SYSTEM, NOTE_TIMEOUT_MS, NOTE_TOKENS, SUGGEST_AT, awayCost, carryOver, hasNote, holdNote, noteCost, notePrompt, shortLog, takeNote } from './fresh-start'
 import { ago, askToRestore, keptFrom, keptNote, keptTitle, keptTotal, size } from './kept'
+import { type Page, headFor, iconSvg, planFrom } from './home'
 import { HELPERS_DESCRIPTION, helperEnded } from './savvy-progress/register'
 import { type Os, toolsNote } from './tools-check'
 import { ASK_CLAUDE, CHECK_EVERY_MS, PLUGIN_STEP, RELEASES, installedFrom, latestFrom, newer, updateSteps } from './update'
 import { askAboutEdited, rulesFrom, rulesNote } from './rules'
 
 const CONTROLS = 'mellu-controls'
-// Each pane's tab is its icon alone: with the control panel, the progress panel, the file tree
-// and the feature map open, names were cut to a few letters each. The same icons as the
-// control panel's buttons.
-const CONTROLS_TITLE = '⚙'
+// Each pane's tab is an icon and one word: ⚙ Mellu, ☰ App, ◔ Progress, ▤ Files. The icons alone
+// left people guessing which was which, and full titles ran out of room with four panes open.
+const CONTROLS_TITLE = '⚙ Mellu'
 
 const request = atom({ plugin: 'mellu', key: 'request' } as const, null)
 const usage = atom({ plugin: 'mellu', key: 'usage' } as const, {
@@ -39,8 +39,8 @@ const helpers = atom({ plugin: 'mellu', key: 'agents' } as const, [])
 const helpersNow = atom({ plugin: 'mellu', key: 'agentsNow' } as const, 0)
 // Whether the control panel leaves out the line under each control. Off: each says what it does.
 const controlsBrief = atom({ plugin: 'mellu', key: 'controlsBrief' } as const, false)
-// Whether the control panel's "Available skills" list is open. Closed: one row.
-const skillsShown = atom({ plugin: 'mellu', key: 'skillsShown' } as const, false)
+// The page the panel shows; see home.ts.
+const page = atom({ plugin: 'mellu', key: 'page' } as const, 'home' as Page)
 // The button pressed last, while its note shows (see press), and the /clear question.
 const pressed = atom({ plugin: 'mellu', key: 'pressed' } as const, null)
 const clearAsk = atom({ plugin: 'mellu', key: 'clearAsk' } as const, false)
@@ -53,7 +53,6 @@ const updateInfo = atom({ plugin: 'mellu', key: 'update' } as const, { current: 
 // What Blast Radius kept, and what the panel is asking about it; see kept.ts.
 const keptItems = atom({ plugin: 'mellu', key: 'kept' } as const, [])
 const keptTalk = atom({ plugin: 'mellu', key: 'keptTalk' } as const, {})
-const keptShown = atom({ plugin: 'mellu', key: 'keptShown' } as const, false)
 // Newer rules than the ones this project was set up with; see rules.ts.
 const rulesInfo = atom({ plugin: 'mellu', key: 'rules' } as const, null)
 
@@ -300,6 +299,15 @@ async function readSettings($: any): Promise<Settings> {
   try { statePath = JSON.parse(locations ?? 'null')?.files?.state ?? statePath } catch { /* default */ }
   const state = statePath === 'docs/STATE.md' ? usual : await readText($, root, statePath)
   return settingsFrom({ autoship, cheap, local, state, git })
+}
+
+// The plan's own text, from wherever this project keeps it.
+async function readPlan($: any): Promise<string | null> {
+  let root: string
+  try { root = await $.session.root() } catch { return null }
+  let path = 'docs/STATE.md'
+  try { path = JSON.parse((await readText($, root, '.claude/easyclaude.json')) ?? 'null')?.files?.state ?? path } catch { /* default */ }
+  return readText($, root, path)
 }
 
 // --- drawing helpers --------------------------------------------------------------------
@@ -745,6 +753,8 @@ const endRequest = async ($: any, aborted = false) => {
 }
 
 const openControls = async ($: any) => {
+  // Asked for, it opens on its first page: Fresh start's note and the notices are there.
+  await update($, page, () => 'home')
   void $.ui.open({ id: CONTROLS, title: CONTROLS_TITLE })
 }
 
@@ -868,13 +878,14 @@ export const register: Register = (on) => {
     // Read side by side, and the figures fresh: the panel shows how full the conversation is
     // now, not as it was at the end of the last request.
     // The split is /context's own `summary` count: estimated here, with no request to the API.
-    const [s, kept, live, brief, last, asking, now, context, upd, engineCards, showSkills, f, gone, keeps, talk, showKept, rules] = await Promise.all([
+    const [s, kept, live, brief, last, asking, now, context, upd, engineCards, at, f, gone, keeps, talk, rules, r, stateMd, root] = await Promise.all([
       readSettings($), read($, usage), readUsage($), read($, controlsBrief), read($, pressed), read($, clearAsk), $.clock.now(),
       $.session.usage({ breakdown: 'summary' }).then((x: any) => x?.context, () => null),
-      read($, updateInfo), engineDrawsCards($), read($, skillsShown), read($, fresh), read($, away), read($, keptItems), read($, keptTalk), read($, keptShown), read($, rulesInfo),
+      read($, updateInfo), engineDrawsCards($), read($, page), read($, fresh), read($, away), read($, keptItems), read($, keptTalk), read($, rulesInfo), read($, request),
+      readPlan($), $.session.root().catch(() => ''),
     ])
     // A companion skill shows only where it is installed, looked for once the list opens.
-    const skillsListed = showSkills
+    const skillsListed = at === 'skills'
       ? (await Promise.all(AVAILABLE_SKILLS.map(async (k) => (!k.companion || await companionInstalled($, k.name) ? k : null))))
         .filter((k): k is typeof AVAILABLE_SKILLS[number] => k !== null)
       : []
@@ -1157,12 +1168,10 @@ export const register: Register = (on) => {
                 <Button key="away-stay" label="Stay here" onPress={dismiss} />
               </Box>,
             ])
-    // What was deleted or copied, with its way back. One closed line at the bottom, like the
-    // skills list, and only while there is something: open in the middle, it pushed the settings
-    // out of view (2026-12-17). Closing it also clears what it last said.
+    // What was deleted or copied, with its way back.
     const asksFor = keeps.find((k) => k.id === talk.asks)
     const stuck = keeps.find((k) => k.id === talk.failed?.id)
-    const keptItemsList = showKept && (
+    const keptItemsList = (
       <Box key="kept-items" flexDirection="column" gap={1}>
         {talk.busy && line('Working on it...')}
         {talk.said && <Text key="kept-said" color="success" wrap="wrap">{talk.said}</Text>}
@@ -1198,14 +1207,6 @@ export const register: Register = (on) => {
         {!talk.asks && keeps.length > 0 && <Box><Button key="kept-empty" plain dimColor label={keptTotal(keeps) > 0 ? `Empty (${size(keptTotal(keeps))})` : 'Empty'} onPress={() => update($, keptTalk, () => ({ asks: 'empty' }))} /></Box>}
       </Box>
     )
-    const keptBox = (keeps.length > 0 || talk.said) && (
-      <Box key="kept" flexDirection="column" gap={1}>
-        {heading('kept-heading', 'Trash and copies',
-          <Button key="kept-list" plain dimColor label={showKept ? 'Hide' : `Show ${keeps.length}`}
-            onPress={async () => { await update($, keptTalk, (t) => (t.busy ? t : {})); await update($, keptShown, (shown) => !shown) }} />)}
-        {keptItemsList}
-      </Box>
-    )
     const askRules = rules && rules.edited.length > 0 && (
       <Button key="rules-ask" label="Ask Claude what's new" onPress={() => press($, 'rules-ask', "Ask Claude what's new", async () => {
         await closeRules($)
@@ -1239,40 +1240,64 @@ export const register: Register = (on) => {
               <Button key="rules-later" label="Not now" onPress={() => closeRules($)} />
             </Box>,
           ]))
-    return (
+    const go = (to: Page) => async () => {
+      // Leaving the trash also clears what it last said or asked.
+      if (at === 'trash') await update($, keptTalk, (t) => (t.busy ? t : {}))
+      await update($, page, () => to)
+    }
+    const pressedBox = note && (
+      <Box key="pressed-note" borderStyle="round" borderColor="success" paddingX={1}>
+        <Text color="success" wrap="wrap">{note}</Text>
+      </Box>
+    )
+    // A line that opens something: its name on the left, how it stands on the right.
+    const opens = (key: string, name: string, value: string, onPress: () => unknown, about?: string) => (
+      <Box key={`${key}-line`} flexDirection="column">
+        <Box justifyContent="space-between" alignItems="center" gap={1}>
+          <Button key={key} plain label={name} onPress={onPress} />
+          <Text color="subtle" wrap="truncate">{value ? `${value} ›` : '›'}</Text>
+        </Box>
+        {about && !brief && line(about)}
+      </Box>
+    )
+    const screen = (name: string, back: Page, ...children: any[]) => (
       <Box flexDirection="column" paddingX={1} gap={1}>
-        <Box key="header" justifyContent="space-between" alignItems="center" gap={1}>
-          <Text size="heading" weight="bold" wrap="truncate">Command center</Text>
-          <Text color="subtle" tabular wrap="truncate">{`This session ${money(u.costUsd)}`}</Text>
+        <Box key="header" alignItems="center" gap={1}>
+          <Button key="back" plain label={`‹ ${back === 'home' ? 'Back' : 'All settings'}`} onPress={go(back)} />
         </Box>
-        {updateBox}
+        <Text key="page-name" size="heading" weight="semibold" wrap="truncate">{name}</Text>
         {freshBox}
-        {rulesBox}
-        {note && (
-          <Box key="pressed-note" borderStyle="round" borderColor="success" paddingX={1}>
-            <Text color="success" wrap="wrap">{note}</Text>
-          </Box>
-        )}
-        {!s.setUp && (
-          <Box flexDirection="column" borderStyle="round" borderColor="suggestion" paddingX={1}>
-            <Text weight="semibold">Set up this project</Text>
-            {line('Writes docs/STATE.md, the checks and the rules, so Mellu.mate remembers the project between sessions and runs its checks after each change.')}
-            <Box><Button key="setup" variant="primary" label="Set up" onPress={command('setup', 'Set up', 'mellu:start')} /></Box>
-          </Box>
-        )}
-        <Box key="build" flexDirection="column" gap={1}>
-          {heading('build-heading', 'Build')}
-          {group([
-            { key: 'continue', label: 'Next task', primary: s.setUp, onPress: ask('continue', 'Next task', 'keep going'),
-              note: s.setUp ? 'Claude builds the next task in your plan (docs/STATE.md) and runs the checks' : 'Claude carries on with what it was doing' },
-            { key: 'ship', label: 'Ship', note: SAVE_NOTE(s.autoship, s.git), onPress: ask('ship', 'Ship', 'ship it'),
-              needs: s.git && ['push', 'pr', 'merge'].includes(s.autoship) ? LEVEL_NEEDS[s.autoship] : null },
-            { key: 'undo', label: 'Undo', note: 'Restores files from git. Claude shows what it would restore, then waits for your OK',
-              onPress: ask('undo', 'Undo', 'I want to undo the last change. Tell me what you would restore before you change anything.') },
-          ], true)}
+        {pressedBox}
+        {children}
+      </Box>
+    )
+    const fullness = percent === null ? 'size not known yet' : `${Math.round(percent)}% full`
+
+    if (at === 'chat') return screen('This chat', 'all', conversation)
+    if (at === 'trash') {
+      return screen('Trash and copies', 'all',
+        keeps.length > 0 || talk.said || talk.failed || talk.busy ? keptItemsList : line('Nothing is kept right now. Deleted files and database copies show up here.'))
+    }
+    if (at === 'skills') {
+      return screen('Available skills', 'all', (
+        <Box key="skills-items" flexDirection="column" gap={1}>
+          {fine('Ask for one by name in your message, as in each example')}
+          {skillsListed.map((k) => (
+            <Box key={`skill-${k.name}`} flexDirection="column">
+              <Text weight="bold" wrap="wrap">
+                {k.title}
+                {k.companion && <Text size="caption" weight="regular" color="subtle">{'  · installed separately'}</Text>}
+              </Text>
+              {line(k.note)}
+              <Text size="caption" color="subtle" italic wrap="wrap">{`Try: "${k.ask}"`}</Text>
+            </Box>
+          ))}
         </Box>
+      ))
+    }
+    if (at === 'all') {
+      return screen('All settings', 'home',
         <Box key="settings" flexDirection="column" gap={1}>
-          {heading('settings-heading', 'Settings')}
           {/* With no git, the row says so even with the descriptions hidden: the button alone does not say why. */}
           {row('autoship-row', AUTOSHIP_NAME, !s.git ? NO_GIT_NOTE : brief ? null : LEVEL_NOTES[s.autoship] ?? null, level,
             !s.git ? NO_GIT_NEEDS : LEVEL_NEEDS[s.autoship])}
@@ -1281,57 +1306,93 @@ export const register: Register = (on) => {
             s.cheap && s.cheapSince ? `On since ${s.cheapSince}` : null)}
           {row('plain-row', 'Plain answers', brief ? null : PLAIN_NOTE, toggle(s.plain, 'plain', 'plain',
             command('plain', 'Plain answers on', 'mellu:plain', 'on'), command('plain', 'Plain answers off', 'mellu:plain', 'off')))}
+        </Box>,
+        <Box key="lines" flexDirection="column" gap={brief ? 0 : 1}>
+          {opens('go-chat', 'This chat', fullness, go('chat'), 'What fills it, and the ways to make it smaller')}
+          {opens('go-trash', 'Trash and copies', keeps.length ? `${keeps.length} kept` : 'Empty', go('trash'), 'Files and databases you chose to keep before a command removed them')}
+          {opens('helpers', 'Progress', '', command('helpers', 'Progress', 'mellu-helpers'), 'Each step of the request and every subagent, with its cost and time')}
+          {opens('filetree', 'Files', '', command('filetree', 'Files', 'filetree'), 'Files Claude reads and edits, with each diff since the last commit')}
+          {opens('go-skills', 'Available skills', `${AVAILABLE_SKILLS.length}`, go('skills'), 'Skills you ask for by name')}
+          {opens('skills', 'Find more skills', '', command('skills', 'Find more skills', 'mellu:skills'), 'Suggests skills and plugins for this project. Installs only the ones you pick')}
+          {opens('connect', 'Connect MCP', '', command('connect', 'Connect MCP', 'mellu:connect'), 'Advanced. Adds the MCP servers whose key you fill in .env. Playwright, inspo and graft are already included')}
+        </Box>,
+        <Box key="more" justifyContent="flex-end">
+          <Button key="descriptions" plain dimColor label={brief ? 'Show descriptions' : 'Hide descriptions'}
+            onPress={() => update($, controlsBrief, (hidden) => !hidden)} />
+        </Box>)
+    }
+
+    // --- the first page: see home.ts ---------------------------------------------------
+    const plan = planFrom(stateMd)
+    const head = headFor(plan, r, r ? stepLine(r.steps) ?? r.recent?.at(-1) ?? null : null)
+    const main = head.action && {
+      continue: <Button key="continue" variant="primary" label="Keep going" onPress={ask('continue', 'Keep going', 'keep going')} />,
+      progress: <Button key="helpers" label="See progress" onPress={command('helpers', 'Progress', 'mellu-helpers')} />,
+      ideas: <Button key="ideas" variant="primary" label="Suggest something" onPress={command('ideas', 'Suggest something', 'mellu:ideas', 'What should I add to this project next?')} />,
+    }[head.action]
+    // A picture over its word where the surface draws one inside a button, and words alone elsewhere.
+    const tile = (key: string, label: string, onPress: () => void) => cards && Svg
+      ? (
+        <Box key={`${key}-tile`} width={0} flexGrow={1} flexDirection="column" hover={{ scope: `mellu-tip-${key}` }}>
+          <Button key={key} label={label} variant="secondary" onPress={onPress}>
+            <Box flexDirection="column" alignItems="center">
+              <Svg width={22} height={22} alt="" source={iconSvg(key)} />
+              <Text size="footnote">{label}</Text>
+            </Box>
+          </Button>
         </Box>
-        <Box key="views" flexDirection="column" gap={1}>
-          {/* What these open is only to look at: the heading says so once for all three. */}
-          {heading('views-heading', 'Panels')}
-          {group([
-            { key: 'features', label: 'Features', note: 'Your app, feature by feature, and what changed lately. Opens beside the chat',
-              onPress: command('features', 'Features', FEATURES) },
-            { key: 'filetree', label: 'File tree', note: 'Files Claude reads and edits, with each diff since the last commit',
-              onPress: command('filetree', 'File tree', 'filetree') },
-            { key: 'helpers', label: 'Progress', note: 'Each step of the request and every subagent, with its cost and time',
-              onPress: command('helpers', 'Progress', 'mellu-helpers') },
-          ])}
+      )
+      : <Button key={key} label={withIcon(key, label)} onPress={onPress} />
+    const tip = (key: string, text: string) => (
+      <Box key={`${key}-tip`} display="none" hover={{ scope: `mellu-tip-${key}`, display: 'flex' }}>{line(text)}</Box>
+    )
+    // One notice at a time, the one waiting for an answer first. The next shows once it is gone.
+    const notice = freshBox || updateBox || rulesBox || null
+    return (
+      <Box flexDirection="column" paddingX={1} gap={1}>
+        <Text key="project" color="subtle" wrap="truncate">{String(root).split(/[\\/]/).filter(Boolean).pop() ?? ''}</Text>
+        {notice}
+        <Box key="head" flexDirection="column">
+          {head.eyebrow && <Text size="footnote" color="suggestion" weight="medium">{head.eyebrow}</Text>}
+          <Text size="title" weight="semibold" wrap="wrap">{head.title}</Text>
+          {head.note && <Text color="subtle" wrap="wrap">{head.note}</Text>}
         </Box>
-        <Box key="tools" flexDirection="column" gap={1}>
-          {heading('tools-heading', 'Tools')}
-          {group([
-            { key: 'skills', label: 'Find skills', note: 'Suggests skills and plugins for this project. Installs only the ones you pick',
-              onPress: command('skills', 'Find skills', 'mellu:skills') },
-            { key: 'connect', label: 'Connect MCP', note: 'Adds the MCP servers whose key you fill in .env',
-              needs: 'Advanced. Playwright, inspo and graft are already included',
-              onPress: command('connect', 'Connect MCP', 'mellu:connect') },
-          ])}
+        {main && <Box key="main">{main}</Box>}
+        {pressedBox}
+        <Box key="tiles" flexDirection="row" gap={1}>
+          {tile('ship', 'Ship', ask('ship', 'Ship', 'ship it'))}
+          {tile('undo', 'Undo', ask('undo', 'Undo', 'I want to undo the last change. Tell me what you would restore before you change anything.'))}
+          {tile('features', 'My app', command('features', 'My app', FEATURES))}
         </Box>
-        <Box key="available-skills" flexDirection="column" gap={1}>
-          {/* Closed by default: one row that says the list is there. Nothing in it is pressed;
-              a skill is asked for in a message, as the example under each says. */}
-          {heading('skills-heading', 'Available skills',
-            <Button key="skills-list" plain dimColor label={showSkills ? 'Hide' : `Show ${AVAILABLE_SKILLS.length}`}
-              onPress={() => update($, skillsShown, (shown) => !shown)} />)}
-          {showSkills && (
-            <Box key="skills-items" flexDirection="column" gap={1}>
-              {fine('Ask for one by name in your message, as in each example')}
-              {skillsListed.map((k) => (
-                <Box key={`skill-${k.name}`} flexDirection="column">
-                  <Text weight="bold" wrap="wrap">
-                    {k.title}
-                    {k.companion && <Text size="caption" weight="regular" color="subtle">{'  · installed separately'}</Text>}
-                  </Text>
-                  {line(k.note)}
-                  <Text size="caption" color="subtle" italic wrap="wrap">{`Try: "${k.ask}"`}</Text>
-                </Box>
-              ))}
+        {cards && Svg && !brief && (
+          // What the button under the pointer does. The row is always there, so nothing jumps.
+          <Box key="tips" minHeight={2}>
+            {tip('ship', SAVE_NOTE(s.autoship, s.git))}
+            {tip('undo', 'Claude shows what it would bring back, then waits for your OK')}
+            {tip('features', 'Your app, feature by feature, and what changed lately')}
+          </Box>
+        )}
+        <Box key="foot" flexDirection="column">
+          <Box justifyContent="space-between" alignItems="center" gap={1}>
+            <Button key="go-chat" plain label={`Chat ${fullness}`} onPress={go('chat')} />
+            <Text color="subtle" tabular wrap="truncate">{money(u.costUsd)}</Text>
+          </Box>
+          {percent !== null && (
+            <Box key="home-bar" flexDirection="row" width="100%" height={1} overflow="hidden">
+              <Box width={0} flexGrow={Math.max(1, percent)} height={1} backgroundColor={pastMark ? 'error' : fill} />
+              <Box width={0} flexGrow={Math.max(0, 100 - percent)} height={1} backgroundColor="inactive" />
+            </Box>
+          )}
+          {pastMark && !notice && (
+            <Box key="past-mark" flexDirection="column">
+              <Text size="footnote" color="error" wrap="wrap">This chat is long, so every message costs more.</Text>
+              <Box><Button key="fresh" label="Fresh start" onPress={() => writeNote($)} /></Box>
             </Box>
           )}
         </Box>
-        {keptBox}
-        {conversation}
-        <Text color="promptBorder" wrap="truncate">{RULE}</Text>
-        <Box justifyContent="flex-end" alignItems="center" gap={1}>
-          <Button key="descriptions" plain dimColor label={brief ? 'Show descriptions' : 'Hide descriptions'}
-            onPress={() => update($, controlsBrief, (hidden) => !hidden)} />
+        <Box key="to-all" justifyContent="space-between" alignItems="center">
+          <Button key="all" plain label="All settings" onPress={go('all')} />
+          <Text color="subtle">›</Text>
         </Box>
       </Box>
     )
