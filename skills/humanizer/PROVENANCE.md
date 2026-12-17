@@ -57,3 +57,8 @@ has no score; Claude judges the text against its numbered patterns.
 
 Re-vendor from a new commit only after reading the diff. Update the pinned commit here and in
 `skills/registry.json`, and run the two trigger cases in `evals/` that name it.
+
+## Added by Mellu.mate
+
+One sentence at the start of `SKILL.md` (2026-12-18) sends Thai text to `reference/thai.md`.
+The patterns here are about English.

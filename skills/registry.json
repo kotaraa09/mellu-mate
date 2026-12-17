@@ -30,15 +30,16 @@
     {
       "name": "hallmark",
       "source": "https://github.com/Nutlope/hallmark",
-      "commit_reviewed": "13ac0ec7e148655948100b6396439e481361d690",
+      "commit_reviewed": "04977e15f3dfd6ee4b74c887dac3eb52665d6c92",
+      "reviewed": "On 2026-12-18: the list of files, and which scripts SKILL.md tells Claude to run. The scripts themselves were not read line by line.",
       "license": "MIT",
       "author": "Nutlope (Hassan El Mghari)",
       "install": "npx skills add nutlope/hallmark",
-      "verdict": "Offered by /mellu:skills as the light design pick, and described in full in reference/skills-catalogue.md. Prose only, MIT, no hooks, no binaries, nothing to approve. Pick it unless you specifically want impeccable's browser loop.",
+      "verdict": "Offered by /mellu:skills as the light design pick, and described in full in reference/skills-catalogue.md. MIT. Since version 2 it is no longer prose only: SKILL.md runs Node scripts from its own folder, one script calls Together AI when a key is set, and one can add a hook when asked. Pick it unless you specifically want impeccable's browser loop.",
       "why_not_vendored": [
         "Choosing between it and impeccable is a taste decision about a project, not a decision this plugin should make once for everybody.",
         "Vendoring both would put two design descriptions in every turn's context, and they describe nearly the same job - which is the wrong-skill-grabs-the-turn failure check 9 warns about.",
-        "Its SKILL.md is 66KB, roughly 16k tokens whenever it fires. Installed in the user's own project that cost is visible to them; vendored here it would hide behind a budget gate that measures descriptions, not bodies."
+        "It is about 190 files and 7MB with scripts that run. Installed in the user's own project that is visible to them; vendored here it would be ours to read and keep safe."
       ]
     },
     {

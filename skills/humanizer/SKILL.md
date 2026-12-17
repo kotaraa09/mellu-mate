@@ -5,7 +5,7 @@ description: Rewrite AI-sounding text so it reads like the writer without changi
 
 # Humanizer
 
-Rewrite English prose so it sounds like the person who wrote it. Keep what they mean. Judge each edit by what it does for the reader. Unless the user or format sets a length, there's no word count to aim for.
+Rewrite English prose so it sounds like the person who wrote it. For Thai, follow "What to protect" below, then the second half of `${CLAUDE_PLUGIN_ROOT}/reference/thai.md` instead of the English patterns. Keep what they mean. Judge each edit by what it does for the reader. Unless the user or format sets a length, there's no word count to aim for.
 
 ## Start with the reader
 

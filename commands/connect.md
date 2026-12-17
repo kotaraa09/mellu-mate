@@ -92,6 +92,21 @@ Show that output, get a yes, then run it without `--dry-run`. It adds only what 
 in; never add a connector they left blank, and never run `claude mcp add` for one yourself. Adding a server changes what
 runs on their machine, so it gets a confirmation like any other install.
 
+## When it does not work
+
+Give the user one thing to do, the one in this table. After two tries at the same step, stop and
+say what you saw: a third try with the same key gives the same answer.
+
+| What you see | What it means | The one thing to do |
+|---|---|---|
+| "not set" for a key they filled in | the file was not saved, or the key went into `.env.example` | save `.env`, then run `--status` again |
+| 401, "unauthorized", "invalid key" | the key is wrong, cut short, or was switched off | make a new key on the service's own page and paste it into `.env` |
+| 403, "forbidden", "missing scope" | the key is right but may not do this | make a key with the permissions the form names |
+| 429, "rate limit", "quota" | too many requests, or the plan is used up | wait an hour, or look at the plan on the service's page |
+| the server is not in `/mcp` | Claude Code has not read it yet | start a new conversation |
+| `/mcp` says "failed", or it times out | it could not start: often no internet, or no Node.js | open `/mcp`, choose it, and choose Reconnect |
+| `/mcp` says "needs authentication" | the service wants a sign-in, not a key | choose it in `/mcp` and sign in, in the browser |
+
 ## 5. Leave the approval gate alone
 
 Connect adds nothing to the project's `.mcp.json`. If `--status` or `--apply` says the project

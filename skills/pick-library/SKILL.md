@@ -91,6 +91,18 @@ Other ecosystems: PyPI's JSON API at `https://pypi.org/pypi/<pkg>/json`, `cargo 
 `cargo audit` / `govulncheck` confirm the whole resolved tree, including transitives a
 single OSV query won't have covered.
 
+### What people say about it now
+
+A registry page never says "the last update broke everything". One free search does, with no key:
+
+```bash
+curl -s "https://hn.algolia.com/api/v1/search_by_date?query=<pkg>&tags=(story,comment)&hitsPerPage=20"
+```
+
+Then the newest open issues: `gh issue list -R <owner/repo> --limit 20`, or the issues page. Look
+for the same complaint from several people: a broken release, an owner who left, a takeover.
+One angry person is not news. A common word as a name (`got`, `ky`) finds noise: add "npm".
+
 ### Typosquats — the one a beginner actually gets hit by
 
 Compare the name to the package you *meant*, character by character. Downloads three

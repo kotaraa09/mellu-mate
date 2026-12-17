@@ -77,7 +77,14 @@ rg -n '^(import|from|use|require|#include)' --glob '!node_modules' -m 5
 
 Imports point one way. The file everything imports and that imports little is the core. The file that imports widely and is imported by nothing is an entry point. That is usually enough to know where to start.
 
-## 6. Do not pay twice
+## 6. Say what you read and what you guessed
+
+A person who does not read code cannot tell the two apart. "The cart saves to the database" from
+a line you read is a fact. From a file name, it is a guess: say "I think", or go and read it.
+
+To explain the whole app to its owner, with a picture, offer `/mellu:how-it-works`.
+
+## 7. Do not pay twice
 
 Say what you learned as you go: this file holds X, that name lives at Y. A fact you state once is a file you do not open again.
 

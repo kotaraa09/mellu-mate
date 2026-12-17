@@ -68,6 +68,10 @@ ask for it, in one message.
 Ambition: an award-level request means **rich** (scroll choreography, transitions) or
 **immersive** (3D or WebGL). Build **calm** (HTML and CSS, little motion) only when the user
 asks for it. Immersive costs more time and needs a fallback for slow phones.
+A shop, cafe, clinic or guesthouse wants photographs of the real thing, not 3D.
+
+If the business already has a website or a page, ask for its address with that message. Open it,
+and take its colours, logo and tone as given unless the user wants a new look.
 
 ### 2. Find the idea
 
@@ -121,7 +125,8 @@ session keeps it:
   or a time fails here.
 - Colour: two or three, each with its job, and the contrast pairs that pass WCAG AA.
 - Grid and spacing, and where the grid breaks on purpose.
-- Motion: one easing curve, three durations, and what each kind of movement means.
+- Motion: read `reference/motion.md` next to this skill. Write one family of easing curves (one
+  each for arriving, leaving and moving), the durations, and one row for each thing that moves.
 - Sound, only if the idea needs it: off until the user turns it on.
 
 ### 5. Pick the tools for the ambition
@@ -142,7 +147,8 @@ Words the user gave for the site, such as a tagline, a description or a product 
 the page exactly as given. Do not edit them, and do not run anything over them.
 
 Write every other line yourself: the headline, the tagline, section text, button labels,
-the 404 page, the footer. Write them for the idea from step 2, in the subject's own voice,
+the 404 page, the footer. Write them for the idea from step 2, in the subject's own voice
+(for Thai, with `${CLAUDE_PLUGIN_ROOT}/reference/thai.md`),
 with real details from the brief instead of general praise.
 
 Then load the `humanizer` skill and run it over every line you wrote, and only those lines.
@@ -243,7 +249,9 @@ line on why in your notes. Using all of them is as generic as using none.
 Check each item in the browser, on desktop and at phone width:
 
 - Every interactive element has a hover, a focus and a pressed state.
-- Motion uses the easing and durations from step 4, and nothing else.
+- Motion matches its rows from step 4, checked as `reference/motion.md` says, and nothing else moves.
+- A tablet works too: one more look with `--size 768x1024`.
+- Thai text follows `${CLAUDE_PLUGIN_ROOT}/reference/thai.md`: room for the marks, and no word cut in two.
 - Type does not overflow, widow or clash at any width, and every small text is easy to read.
 - No letter is cut off. Text revealed through a mask or a box with `overflow: hidden` loses
   the tails of g, j, p and y, and the tops of accents, when the line height is tight. Give
@@ -309,8 +317,9 @@ If the page shows any of these, the idea or the craft layer is missing. Go back.
 - A logo on the left, links on the right and a pill button, on every site you build.
 - Every section the same band: label, heading, paragraph, image on one side.
 - Every section fades up the same way as you scroll.
+- The same signature trick as the last site you built.
 - Purple-to-blue gradients, glass panels on everything, and glowing blobs with no reason.
 - The supplied assets placed in boxes, when the idea needed a drawing, an icon set or 3D.
-- 3D, particles or parallax with no reason in the brief.
+- 3D, particles or parallax with no reason in the brief, such as a 3D loaf for a bakery.
 - One sans-serif face for everything, at safe sizes.
 - Stock icons in circles, and copy such as "Unlock the power of".
