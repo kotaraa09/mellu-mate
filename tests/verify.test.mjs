@@ -847,3 +847,78 @@ test('related: a whole run that fails is not reported as a related run', async (
   assert(r.code === BLOCK, `the whole command fails and blocks:\n${r.out}`);
   assert(!/\(related\)|ran only the tests/.test(r.stderr), `a whole run must not be called related:\n${r.stderr}`);
 });
+
+// --- the test added for a bug, tried on the code from before the fix -------------------------
+// A real small project: the bug is reported, fixed and tested, and the turn ends.
+const bugRepo = () => {
+  const dir = projectDir({ steps: [{ name: 'test', cmd: 'node --test' }] });
+  const put = (f, s) => { mkdirSync(join(dir, f, '..'), { recursive: true }); writeFileSync(join(dir, f), s); };
+  const git = (...a) => { const r = spawnSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...a], { cwd: dir, encoding: 'utf8' }); assert(r.status === 0, r.stderr); return r.stdout; };
+  put('package.json', '{"type":"module"}');
+  put('src/pay.js', 'export const pay = (total, code) => total - code.off\n');
+  put('test/pay.test.js', "import test from 'node:test'; import assert from 'node:assert'; import { pay } from '../src/pay.js'\ntest('a code', () => assert.equal(pay(10, { off: 1 }), 9))\n");
+  git('init', '-q'); git('config', 'user.name', 'T'); git('config', 'user.email', 't@example.com'); git('add', '.'); git('commit', '-qm', 'first');
+  const session = `bug-${Math.random()}`;
+  const say = (prompt) => run(join(repoRoot, 'scripts', 'prompt-check.mjs'), { cwd: dir, input: JSON.stringify({ session_id: session, cwd: dir, prompt }), env: { CLAUDE_PROJECT_DIR: dir } });
+  const stop = () => run(join(repoRoot, 'scripts', 'verify.mjs'), { cwd: dir, args: ['--hook'], env: { CLAUDE_PROJECT_DIR: dir, MELLU_SKIP_VERIFY: '' }, input: JSON.stringify({ session_id: session, cwd: dir }) });
+  const fix = () => put('src/pay.js', 'export const pay = (total, code) => total - (code?.off ?? 0)\n');
+  const addTest = (args) => put('test/no-code.test.js', `import test from 'node:test'; import assert from 'node:assert'; import { pay } from '../src/pay.js'\ntest('no code', () => assert.equal(pay(${args}), 10))\n`);
+  return { dir, put, git, say, stop, fix, addTest };
+};
+const REPORT = 'the checkout breaks when there is no discount code';
+
+test('bug test: one that cannot see the bug is sent back, once, and the user is told if it stays', async () => {
+  const p = bugRepo();
+  await p.say(REPORT);
+  p.fix(); p.addTest('10, { off: 0 }');
+  const first = await p.stop();
+  assert(first.code === BLOCK, `a test that passes on the broken code must come back:\n${first.out}`);
+  assertMatch(first.stderr, /no-code\.test\.js.*pass there too/s, 'it must name the test and say why.');
+  assert(!readdirSync(join(p.dir, '.claude')).includes('mellu-old'), 'the old code is cleared away.');
+  assert(p.git('status', '--porcelain').split('\n').every((l) => !/mellu-old/.test(l)) && !p.git('stash', 'list').trim(), 'and the project is as it was.');
+  p.put('src/other.js', '// another change\n');
+  const second = await p.stop();
+  assert(second.code === ALLOW && /would not warn you/.test(second.out), `the second time the user hears it, and the turn ends:\n${second.out}`);
+  p.put('src/other.js', '// and another\n');
+  assert(!/would not warn/.test((await p.stop()).out), 'it is said once.');
+});
+
+test('bug test: one that catches the bug ends the turn in silence, saved or not', async () => {
+  for (const saved of [false, true]) {
+    const p = bugRepo();
+    await p.say(REPORT);
+    p.fix(); p.addTest('10');
+    if (saved) { p.git('add', '.'); p.git('commit', '-qm', 'fix'); }
+    const r = await p.stop();
+    assert(r.code === ALLOW && !/Mellu\.mate tried/.test(r.out), `saved ${saved}:\n${r.out}`);
+  }
+});
+
+test('bug test: a fix that was already saved is tried too, and work from before the report is the old code', async () => {
+  const p = bugRepo();
+  // Not saved yet when the bug is reported: it belongs to the code from before the fix.
+  p.put('src/pay.js', 'export const fee = 2\nexport const pay = (total, code) => total - code.off\n');
+  await p.say(REPORT);
+  p.put('src/pay.js', 'export const fee = 2\nexport const pay = (total, code) => total - (code?.off ?? 0)\n');
+  p.put('test/fee.test.js', "import test from 'node:test'; import assert from 'node:assert'; import { fee } from '../src/pay.js'\ntest('fee', () => assert.equal(fee, 2))\n");
+  p.git('add', '.'); p.git('commit', '-qm', 'fix');
+  const r = await p.stop();
+  assert(r.code === BLOCK, `the fee was there before the fix, so this test proves nothing:\n${r.out}`);
+});
+
+test('bug test: nothing is tried without a bug, a test, a fix, or an approval', async () => {
+  const feature = bugRepo();
+  await feature.say('add a gift wrap option');
+  feature.fix(); feature.addTest('10, { off: 0 }');
+  assert((await feature.stop()).code === ALLOW, 'a feature is not a bug.');
+  const untested = bugRepo();
+  await untested.say(REPORT); untested.fix();
+  assert((await untested.stop()).code === ALLOW, 'with no test there is nothing to try.');
+  const onlyTest = bugRepo();
+  await onlyTest.say(REPORT); onlyTest.addTest('10, { off: 0 }');
+  assert((await onlyTest.stop()).code === ALLOW, 'not fixed yet.');
+  const own = bugRepo();
+  own.put('package.json', '{"type":"module","workspaces":["packages/*"]}'); own.git('commit', '-qam', 'w');
+  await own.say(REPORT); own.fix(); own.addTest('10, { off: 0 }');
+  assert((await own.stop()).code === ALLOW, 'packages of its own would lead back to the fixed code.');
+});

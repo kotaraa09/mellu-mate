@@ -39,18 +39,19 @@ Write `.claude/mellu-tour.json`:
 }
 ```
 
-- **Parts:** 4 to 9, 12 at most, named by what the owner would call them, not by file or
+- **Parts:** 4 to 9, 12 at most, fewer when the app is small. Do not split one to reach a number. Each is named by what the owner would call them, not by file or
   library. `screen` is what people see, `work` is what decides and calculates, `data` is what is
   remembered, `outside` is another company's service (payment, email, maps).
 - **what:** one sentence about its job. "Keeps every order, even after a restart", not "a SQLite
   table accessed through the repository layer".
 - **Links:** what goes along each one, from a line you read. If you did not read it, set
-  `"guess": true`, and the page shows it as a guess.
+  `"guess": true`, and the page shows it as a guess. When you read that two parts
+  which should be joined are not, set `"missing": true` instead: the page says "not connected yet".
 - **Stories:** 2 to 4, each something a real person does. Include what happens when it goes
   wrong, if the app handles that.
 - Write it all in the language the user writes in, and set `language` to it (`th`, `en`). For
   one other than these two, add `words` with your own for `screen`, `work`, `data`, `outside`,
-  `stories`, `files`, `guess`, `made`, `talks` and `hint`.
+  `stories`, `files`, `guess`, `missing`, `made`, `talks` and `hint`.
 
 ## 3. Draw it and look
 
@@ -64,7 +65,7 @@ the page. Read the pictures the second one takes. Delete `.claude/mellu-tour.jso
 
 ## 4. Tell them
 
-In a few sentences: where the page is and how to open it, the one thing about their app that
+In a few sentences: where the page is, and that a double click opens it, the one thing about their app that
 may surprise them, and anything you marked as a guess. If you saw something broken or risky on
 the way, such as an order that is lost when payment fails, name it in one line and offer to fix
 it. Change nothing in the app here.

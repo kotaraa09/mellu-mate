@@ -45,6 +45,8 @@ test('tour: the page is written, safe, in the language asked for, and says what 
   const page = readFileSync(join(dir, 'docs', 'HOW-IT-WORKS.html'), 'utf8');
   assert(!page.includes('Shop <b>') && !/https?:\/\/(?!www\.w3\.org)/.test(page), 'names are text, and nothing comes from the internet.');
   assertMatch(page, /a guess, not read in the code/);
+  const gap = draw(tour({ links: [{ from: 'cart', to: 'pay', says: 'the total', missing: true }] }));
+  assert(/the total <small>\(not connected yet\)/.test(gap) && !/a guess, not read/.test(gap), 'a gap in the app is not called a guess.');
   assertMatch(draw(tour({ language: 'th' })), /<html lang="th">[\s\S]*สิ่งที่คนเห็น/);
   assertMatch(draw(tour({ language: 'fr', words: { screen: 'Ce que les gens voient' } })), /Ce que les gens voient/);
   writeFileSync(join(dir, 'notes.json'), '{"name":"x"}');
@@ -132,7 +134,7 @@ test('video: a size that was asked for is kept to, and one that cannot be is ref
   const was = look(join(dir, 'big.mp4')).bytes;
   assert(was > 3 * (1 << 20), `the sample must be large, it is ${was}.`);
   let r = await video(dir, 'shrink', 'big.mp4', '--mb', '1');
-  assert(r.code === 0 && look(join(dir, 'big-small.mp4')).bytes <= 1 << 20, r.out);
+  assert(r.code === 0 && look(join(dir, 'big-small.mp4')).bytes <= 1e6, r.out);
   r = await video(dir, 'shrink', 'big.mp4', '--mb', '0.05');
   assert(r.code === 1 && /Cut it shorter/.test(r.out), r.out);
   r = await video(dir, 'shrink', 'big.mp4', '--mb', '900');

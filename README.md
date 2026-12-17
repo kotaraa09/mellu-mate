@@ -102,6 +102,8 @@ Inside a terminal session of Claude Code, `/plugin marketplace add kotaraa09/mel
 - Stops a commit that would save an API key or a password, and says which file the key is in.
 - Shows its progress in a bar above the prompt, and puts each feature on a button in a control panel.
 - Lists your app feature by feature in a "Your app" panel, marks the features that changed since your last saved version, and marks as Checked the ones whose tests passed after that change.
+- After a bug fix, tries the new test on the code from before the fix. If it passes there too, it would never catch that bug, and Claude has to write a better one.
+- Works with Claude Code's plan mode: you approve a plan once, and are not asked again.
 - Draws your app as a picture, with stories you can follow step by step (`/mellu:how-it-works`), and says which parts it read and which it guessed.
 - Cuts, joins, shrinks and captions videos you have, and makes silent loops for a page (`/mellu:edit-video`).
 - Checks Thai on a page: the typeface, the room for tone marks, and where lines break.
@@ -384,7 +386,7 @@ Four moments cost more, and Mellu.mate tells you about each one: reopening an ol
 
 `node scripts/measure-cost.mjs` measures the figures above (about $1 a run), and CI fails if this page quotes different ones. CI also estimates the plugin's own share on every push, from the size of its files: <!--cost:894,322,493,79-->**~894 tokens per turn**: ~322 of rules, ~493 of skill descriptions, ~79 of agent descriptions. `skills/registry.json` sets a ceiling of 1,400, and the build fails above it.
 
-<!--always-on:8-->Eight skills stay loaded so plain sentences reach them. Seven are the steps in the table under "Just say what you want", plus setup. The eighth is humanizer, which rewrites text that reads as AI-written. The occasional skills and the commands load only when typed, so they cost nothing per turn. Two read-only agents cost ~79: the diff reviewer that `ship` uses, and the small helper behind `/mellu:ideas`. This ceiling cannot count MCP tools. The three bundled servers are loaded by name only until a tool is needed, and graft lists no tools in a project without a map.
+<!--always-on:8-->Eight skills stay loaded so plain sentences reach them. Seven are the steps in the table under "Just say what you want", plus setup. The eighth is humanizer, which rewrites text that reads as AI-written. The occasional skills and the commands load only when typed, so they cost nothing per turn. Two read-only agents cost ~79: the diff reviewer that `ship` uses, and the small helper behind `/mellu:ideas`. In a terminal, the newer Claude models have no step list, so Mellu.mate adds one of its own for the progress panel, about 200 tokens per turn. This ceiling cannot count MCP tools. The three bundled servers are loaded by name only until a tool is needed, and graft lists no tools in a project without a map.
 
 </details>
 

@@ -1,0 +1,23 @@
+name: catalogue
+
+# Every week: are the tools we recommend still what reference/skills-catalogue.md says they are?
+# A change fails this, and GitHub writes to the owner. See scripts/catalogue-check.mjs.
+on:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  catalogue:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node scripts/catalogue-check.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

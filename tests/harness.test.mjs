@@ -9,10 +9,11 @@
 // is the exact failure the suite exists to catch, one level up, and nothing was watching
 // this level.
 import {
+  restore,
   test, assert, assertMatch, run, workspace, projectDir, repoRoot,
   readText, writeText, replaceOnce, exists,
 } from './harness.mjs';
-import { writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // Writes a throwaway script and returns its path, so these cases do not depend on the
@@ -125,4 +126,31 @@ test('harness: a run over the time budget warns, on GitHub too, and still passes
     cwd: repoRoot, args: ['providers'], env: { MELLU_TEST_BUDGET_S: '600', GITHUB_ACTIONS: '' },
   });
   assert(!/WARN/.test(under.out), `a run within the budget must not warn:\n${under.out}`);
+});
+
+// Tests use one copy after another. One that kept a change would let the next test pass or fail
+// for a fault that is not its own.
+test('harness: a used copy is put back exactly as it was', async () => {
+  const dir = await workspace();
+  const all = () => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath ?? e.path, e.name)).sort();
+  const before = new Map(all().map((f) => [f, readFileSync(f, 'base64')]));
+  const at = (...p) => join(dir, ...p);
+  const readme = readFileSync(at('README.md'), 'utf8');
+  writeFileSync(at('README.md'), readme.replace('Mellu', 'Mellx')); // the same size
+  rmSync(at('skills'), { recursive: true }); // a folder gone, with what was in it
+  rmSync(at('LICENSE')); mkdirSync(at('LICENSE')); writeFileSync(at('LICENSE', 'x'), 'a file became a folder');
+  mkdirSync(at('new', 'deep'), { recursive: true }); writeFileSync(at('new', 'deep', 'a.txt'), 'x');
+  writeFileSync(at('commands', 'extra.md'), 'x');
+  restore(dir);
+  const after = all();
+  assert(after.join() === [...before.keys()].join(), `other files than before: ${after.filter((f) => !before.has(f)).concat([...before.keys()].filter((f) => !after.includes(f)))}`);
+  for (const [f, text] of before) assert(readFileSync(f, 'base64') === text, `${f} is not as it was.`);
+  assert(!existsSync(at('new')), 'an empty folder stayed behind.');
+});
+
+test('harness: a copy holds the plugin, and nothing that only lies beside it', async () => {
+  const dir = await workspace();
+  for (const f of ['.claude-plugin/plugin.json', 'scripts/validate.mjs', 'skills/ship/SKILL.md', 'evals/_fixture/setup.sh']) assert(existsSync(join(dir, f)), `${f} is missing.`);
+  const bytes = readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).reduce((n, e) => n + statSync(join(e.parentPath ?? e.path, e.name)).size, 0);
+  assert(bytes < 12 * (1 << 20), `a copy is ${Math.round(bytes / (1 << 20))} MB. Is something large in the plugin that should not be?`);
 });

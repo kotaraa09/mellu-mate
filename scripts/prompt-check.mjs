@@ -25,7 +25,8 @@ import { markLater } from './later-memo.mjs';
 import { languageReminder, writesNonLatin, withLanguage } from './language.mjs';
 import { cheapArmed } from './personal.mjs';
 import { locations } from './locations.mjs';
-import { isGo, isOpen as planningOpen, isSetup, close as closePlanning, open as openPlanning, typesPlanningSkill, SETUP_GO } from './plan-gate.mjs';
+import { isGo, isOpen as planningOpen, isSetup, close as closePlanning, open as openPlanning, typesPlanningSkill, SETUP_GO, PLAN_MODE } from './plan-gate.mjs';
+import { markBug } from './bug-test.mjs';
 
 // History, in tokens, beyond what the session's first request carried. That first request
 // is Claude Code's own prompt, tools and project files - a floor no /clear removes - so it
@@ -254,9 +255,14 @@ function main() {
   const later = leavesWorkForLater(prompt) && existsSync(join(root, plan));
   // The Stop hook holds the turn once if the plan file is still unchanged. See later-memo.mjs.
   if (later) markLater(root, payload.session_id);
+  // What was broken, as it was: bug-test.mjs tries the new test on it when the turn ends.
+  const isBug = !cheap && looksLikeBug(prompt);
+  if (isBug) markBug(root, payload.session_id);
   const nudges = [
     go,
-    !cheap && looksLikeBug(prompt) ? BUG_NUDGE : null,
+    // Typed, the skill never passes through the Skill tool, where plan-gate.mjs says this.
+    payload.permission_mode === 'plan' && typesPlanningSkill(prompt) ? PLAN_MODE : null,
+    isBug ? BUG_NUDGE : null,
     // Not in cheap mode either: it asks for the smallest change that works.
     !cheap && asksForFeature(prompt) ? FEATURE_NUDGE : null,
     // Only where there is a state file to write to. In cheap mode too: forgetting the rest

@@ -153,6 +153,8 @@ triage. Split into separate plugins, so you install the two or three you need.
 
 - `/plugin marketplace add trailofbits/skills`, then `/plugin` and pick from the list
 - CC-BY-SA-4.0. **51 plugins.** Do not install all of them.
+- Warning: three of them (`fp-check`, `gh-cli`, `modern-python`) add hooks, which run by
+  themselves, and `zeroize-audit` starts a server of its own.
 - Worth starting with: `static-analysis`, `insecure-defaults`, `supply-chain-risk-auditor`.
 - Overlap to name honestly: Mellu.mate already ships `/mellu:security-check`, which
   is a pre-release sweep. These are audit tools in a different weight class, and several
@@ -211,6 +213,8 @@ positioning, analytics, ads.
 SEO only, and deep: technical SEO, schema, content quality, local and international SEO.
 
 - MIT. Large. Install it when SEO is the job, not as general marketing support.
+- Warning: as a plugin it adds hooks that run a Python check before Claude reads, searches or
+  changes a file, and before it uses some connected tools.
 
 ### OpenClaudia/openclaudia-skills
 
@@ -246,6 +250,8 @@ What people said about something in the last 30 days, on Reddit, Hacker News and
 
 - `npx skills@latest add mvanhorn/last30days-skill -a claude-code`
 - Needs Python 3.12. Some of its sources need a paid key.
+- Warning: installed as a plugin it also adds hooks, which run by themselves. The line above takes
+  the skill alone.
 
 ## diagrams, slides and video
 
@@ -300,6 +306,7 @@ export, with checklists for each.
 - Add the marketplace `jame581/GodotPrompter`, then install `godot-prompter`.
 - MIT. Around 1,060 stars, pushed 2026-12-11. **69 skills in one plugin**, about 2,700
   tokens on every turn (measured). Take it only if Godot is all you build.
+- Warning: it adds a hook that runs at the start of every session, as Mellu.mate does.
 
 ### Randroids-Dojo/skills, the godot plugin - the light Godot pick
 
@@ -308,7 +315,7 @@ tests, web and desktop exports, CI. It fills the gap Mellu.mate's checks leave o
 a test runner is the hard part.
 
 - Add the marketplace `Randroids-Dojo/skills`, then install `godot` only. The marketplace holds
-  thirteen other unrelated plugins.
+  thirteen other unrelated plugins, and one of those, `randroid`, adds hooks.
 - MIT. **1 skill.** Around 50 stars, pushed 2026-12-14: small and young, so scan it first.
 
 ## Considered and not recommended

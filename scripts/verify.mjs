@@ -19,6 +19,7 @@ import { spawnSync } from 'node:child_process';
 import { join, isAbsolute } from 'node:path';
 import { treeFingerprint, lastSeen, remember } from './tree-state.mjs';
 import { laterBlock } from './later-memo.mjs';
+import { bugTestBlock } from './bug-test.mjs';
 import { lookBlock, readTurn } from './look-check.mjs';
 import { withLanguage } from './language.mjs';
 import { isTrusted, trust, askedAlready, markAsked, commandList } from './trust.mjs';
@@ -443,9 +444,17 @@ if (HOOK) {
   if (cfg.error) allow(`Mellu.mate: ${cfg.error}`);
   if (!cfg.steps.length) allowAfterLook('.claude/verify.json has no steps - nothing to verify against.', cfg);
 
+  // A bug fix whose test would pass without it: see bug-test.mjs. Approved commands only.
+  const bugTest = (steps) => {
+    const found = isTrusted(root, cfg.steps) ? bugTestBlock(root, payload.session_id, steps) : null;
+    if (found?.hold) hold(found.hold);
+    return found?.note;
+  };
+
   const changed = changedPaths();
   if (changed && (changed.length === 0 || changed.every((p) => matchesAny(p, cfg.docsOnly)))) {
-    process.exit(0);
+    // Saved already, as with automatic shipping: the fix is in the last commit.
+    allow(bugTest(cfg.steps.filter((s) => s.tier === 'fast')));
   }
 
   // A turn is judged by what it changed. If the tree is exactly as the last check or the
@@ -524,10 +533,12 @@ if (HOOK) {
   saveChecks(results);
 
   if (!failed.length) {
-    allowAfterLook(unrunnable.length
+    const ms = new Map(results.map((r) => [r.name, r.ms]));
+    const note = unrunnable.length ? undefined : bugTest(due.map((s) => ({ ...s, ms: ms.get(s.name) })));
+    allowAfterLook(note ?? (unrunnable.length
       ? `Verify step(s) could not run: ${unrunnable.map((r) => `${r.name} (${r.why})`).join(', ')}. ` +
         'Everything else passed. Fix the contract or install the toolchain.'
-      : undefined, cfg);
+      : undefined), cfg);
   }
 
   const heldBack = cfg.steps.length - due.length;

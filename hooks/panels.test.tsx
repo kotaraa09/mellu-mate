@@ -4,6 +4,7 @@ import { describe, expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
 import { actionLabel, addRecent, assumeCards, AVAILABLE_SKILLS, applyPlan, applyTaskUpdate, continuesRequest, contextBar, contextParts, isPlanTool, fromTodos, isDevServer, money, requestTitle, settingsFrom, stepLine, waitingOn } from './panels'
+import { STEPS_TOOL, applySteps, needsSteps, stepsReply } from './steps-tool'
 import { adviceFor, afterStep, compactWindowOf, newSize } from './chat-size'
 import { COSTUMES, barWidth, chipWidth, costumeOf, crab, flowOf, label, side } from './savvy-progress/register'
 import type { Request, Step } from '../types'
@@ -332,6 +333,44 @@ describe('the panels, drawn', () => {
       expect(await ui.find({ key: 'mellu-dismiss' })).toBeDefined()
       await ui.unmount()
     }
+  })
+
+  test('where Claude has no step list, it gets ours, and the bar follows it', async ($, on) => {
+    project(on, {})
+    const added: any[] = []
+    let tools = [{ name: 'Bash', description: '', mcp: false }]
+    on('session.start', async (_$, e: any) => ({ cwd: e.cwd }) as any)
+    on('tool.list', async () => ({ value: tools }) as any)
+    on('tool.register', async (_$, e: any) => { added.push(e); return { value: { tool: STEPS_TOOL } } as any })
+    on('prompt.submit', async (_$, e: any) => ({ text: e.text }) as any)
+    on('tool.call', async () => ({ result: 'the engine' }) as any)
+    // The desktop app has its own list, and a run with no screen has nobody to show one to.
+    for (const surface of ['desktop', null]) await $.session.start({ cwd: '/p', surface, isInteractive: false } as any)
+    expect(added).toEqual([])
+    tools = [...tools, { name: 'TaskCreate', description: '', mcp: false }]
+    await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true } as any)
+    expect(added).toEqual([])
+    tools = tools.slice(0, 1)
+    await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true } as any)
+    expect(added.map((t) => t.name)).toEqual(['steps'])
+    await $.prompt.submit({ text: 'add a contact page' } as any)
+    expect(added.length).toBe(1)
+    const first: any = await $.tool.call({ tool: STEPS_TOOL, steps: ['Make the page', 'Add the form', 'Check it'] } as any)
+    expect(first.result).toBe('Shown: step 1 of 3.')
+    await $.tool.call({ tool: STEPS_TOOL, now: 3 } as any)
+    const ui = await $.ui.mount({ plugin: 'mellu', surface: 'terminal', ...band() })
+    expect(await ui.find({ type: 'Text', text: '2/3 steps' })).toBeDefined()
+    await ui.unmount()
+    expect(((await $.tool.call({ tool: STEPS_TOOL, now: 4 } as any)) as any).result).toBe('All steps are shown as done.')
+  })
+
+  test('our step list reads what it is sent, and what makes no sense changes nothing', () => {
+    const three = applySteps([], { steps: ['a', ' b ', '', 5, 'c'], now: 2 })
+    expect(three.map((s) => `${s.title}:${s.status}`)).toEqual(['a:completed', 'b:in_progress', 'c:pending'])
+    expect(applySteps(three, {})).toEqual(three)
+    expect(applySteps(three, { now: 'two', steps: 'x' })).toEqual(three)
+    expect(stepsReply([])).toMatch(/send `steps` first/)
+    expect(needsSteps('terminal', [])).toBe(false)
   })
 
   test("the bar never wraps Claude Code's own placeholder, which the desktop would drop with it", async ($, on) => {
