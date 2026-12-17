@@ -22,6 +22,7 @@ import { BY_ITSELF, type Fold, headFor, iconSvg, planFrom } from './home'
 import { HELPERS_DESCRIPTION, helperEnded, progressPane } from './savvy-progress/register'
 import { type Os, toolsNote } from './tools-check'
 import { ASK_CLAUDE, CHECK_EVERY_MS, PLUGIN_STEP, RELEASES, installedFrom, latestFrom, newer, updateSteps } from './update'
+import { STEPS_DESCRIPTION, STEPS_SCHEMA, STEPS_TOOL, applySteps, needsSteps, stepsReply } from './steps-tool'
 import { askAboutEdited, rulesFrom, rulesNote } from './rules'
 
 const CONTROLS = 'mellu-controls'
@@ -165,7 +166,7 @@ export function actionLabel(e: { tool?: string; [k: string]: any }): string | nu
     case 'AskUserQuestion': return 'Asked you a question'
     case 'TodoWrite': case 'TaskCreate': case 'TaskUpdate': case 'TaskList': case 'TaskGet': case 'ToolSearch': return null
   }
-  if (isPlanTool(tool) || isWrapUp(tool)) return null
+  if (isPlanTool(tool) || isWrapUp(tool) || tool === STEPS_TOOL) return null
   if (/browser|chrome|preview/i.test(tool)) return 'Looked at the page'
   if (tool.startsWith('mcp__')) return 'Used a connected tool'
   return tool ? `Used ${tool}` : null
@@ -719,6 +720,7 @@ const recordTool = async ($: any, input: any, result: any) => {
       if (id) steps = [...steps, { id: `task-${id}`, title: input.subject ?? '', doing: input.activeForm || input.subject || '', status: 'pending' }]
     }
     if (input.tool === 'TaskUpdate' && input.taskId) steps = applyTaskUpdate(steps, { ...input, taskId: `task-${input.taskId}` })
+    if (input.tool === STEPS_TOOL) steps = applySteps(steps, input)
     if (isPlanTool(input.tool) || isWrapUp(input.tool)) steps = applyPlan(steps, input, isWrapUp(input.tool))
     return { ...r, steps, recent: addRecent(r.recent ?? [], actionLabel(input)), tools: r.tools + 1 }
   })
@@ -756,6 +758,17 @@ const endRequest = async ($: any, aborted = false) => {
   })().catch(() => undefined)
 }
 
+// Gives Claude a step list where it has none (steps-tool.ts). Asked again with each message, as
+// the model may have changed since: /model can take the list away in the middle of a session.
+let hasOwnSteps = false
+let sessionSurface: unknown = null
+const offerSteps = async ($: any, surface: unknown) => {
+  if (hasOwnSteps || (surface !== 'terminal' && surface !== 'vscode')) return
+  if (!needsSteps(surface, await $.tool.list())) return
+  hasOwnSteps = true
+  await $.tool.register({ name: 'steps', description: STEPS_DESCRIPTION, inputSchema: STEPS_SCHEMA, isDeferred: false })
+}
+
 const openControls = async ($: any) => {
   void $.ui.open({ id: CONTROLS, title: CONTROLS_TITLE })
 }
@@ -766,6 +779,9 @@ const openControls = async ($: any) => {
 export const register: Register = (on) => {
   on('session.start', async ($, e, next) => {
     // A conversation already in it, resumed or reloaded: its tools were checked when it was new.
+    hasOwnSteps = false
+    sessionSurface = e.surface
+    await offerSteps($, e.surface).catch(() => undefined)
     const isNew = await $.session.messages().then((m: any) => m.length === 0, () => false)
     toolsFound = isNew ? checkTools($).catch(() => null) : null
     await $.command.register({ name: 'mellu-helpers', description: HELPERS_DESCRIPTION })
@@ -816,6 +832,7 @@ export const register: Register = (on) => {
   on('prompt.submit', async ($, e, next) => {
     cancelDraft()
     const text = typeof e.text === 'string' ? e.text : ''
+    void offerSteps($, sessionSurface).catch(() => undefined)
     // The message stores the conversation again, and a note written before it is out of date.
     void update($, away, () => null)
     void update($, draft, () => null)
@@ -843,6 +860,12 @@ export const register: Register = (on) => {
   // Awaited, so the panel is right when the tool's result returns; it waits only if the
   // request's own record is still being written, which takes well under a second.
   on('tool.call', async ($, e, next) => {
+    // Our own list is answered here: it does nothing but show, so nobody is asked to allow it.
+    if ((e as any).tool === STEPS_TOOL) {
+      if (e.agentId !== undefined) return { result: 'Only the main conversation shows its steps.' } as any
+      await inOrder(() => recordTool($, e, null))
+      return { result: stepsReply((await read($, request))?.steps ?? []) } as any
+    }
     const result = await next(e)
     if (e.agentId !== undefined) return result
     // The tool's arguments sit beside `tool` on the event: `e.todos`, `e.subject`.

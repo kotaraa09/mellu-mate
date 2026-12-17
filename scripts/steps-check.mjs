@@ -27,7 +27,7 @@ const TAIL_BYTES = 1024 * 1024;
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 // The Claude desktop app's own task list counts too: Claude keeps its steps there instead,
 // and the panel reads it (isPlanTool in hooks/panels.tsx).
-const LIST_TOOLS = new Set(['TodoWrite', 'TaskCreate', 'TaskUpdate', 'mcp__ccd_turn__update_plan']);
+const LIST_TOOLS = new Set(['TodoWrite', 'TaskCreate', 'TaskUpdate', 'mcp__ccd_turn__update_plan', 'mcp__mellu__steps']);
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 const memoPath = (session) => join(tmpdir(), `mellu-steps-${sha(String(session)).slice(0, 16)}.json`);
 
@@ -80,7 +80,7 @@ export function currentRequest(transcriptPath) {
 
 export const ASK = 'Mellu.mate: this request takes several steps, and the user follows them in a ' +
   'progress panel that shows your task list. Write the steps of this request into your task ' +
-  'list now (TodoWrite, TaskCreate, or the desktop app\'s own task list, whichever you have), each in plain words the ' +
+  'list now (TodoWrite, TaskCreate, the desktop app\'s own task list, or mcp__mellu__steps, whichever you have), each in plain words the ' +
   'user understands, and mark each one in progress and then done as you go. Then carry on. With none of these tools, ' +
   'carry on without a list.';
 

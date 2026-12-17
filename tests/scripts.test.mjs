@@ -1534,6 +1534,7 @@ test('steps check: one change, a list already kept, or an older request ask noth
   for (const [why, turns] of [
     ['one change', [['fix the typo', ['Edit']]]],
     ['a list is kept', [['add a page', ['TodoWrite', 'Edit', 'Edit']]]],
+    ['Mellu.mate keeps the list, in a terminal', [['add a page', ['mcp__mellu__steps', 'Edit', 'Edit']]]],
     ['the desktop app keeps the list', [['add a page', ['mcp__ccd_turn__update_plan', 'Edit', 'Edit']]]],
     ['the changes were in the last request', [['add a page', ['Edit', 'Edit']], ['thanks', []]]],
   ]) {
