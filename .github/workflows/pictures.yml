@@ -1,0 +1,30 @@
+name: pictures
+
+# shot.mjs on the two systems validate.yml cannot speak for. It finds a browser, and downloads
+# one, in a different way on each, and nobody here has a Mac to try it on. The download is
+# about 125 MB from Google, so this runs only when a file it tests has changed.
+on:
+  push:
+    paths:
+      - scripts/shot.mjs
+      - scripts/own-browser.mjs
+      - tests/shot.test.mjs
+      - .github/workflows/pictures.yml
+  workflow_dispatch:
+
+jobs:
+  pictures:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Take pictures with the browser that is there, and with the one we download
+        run: node scripts/test.mjs shot
+        env:
+          MELLU_TEST_DOWNLOAD: '1'

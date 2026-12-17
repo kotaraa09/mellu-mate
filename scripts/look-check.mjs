@@ -109,7 +109,8 @@ export function lookBlock(root, payload, { lookSetting } = {}) {
     'press in this task. It saves sharp pictures at computer and phone size: Read them, check ' +
     'they show what the user asked for, and fix what they do not. If this session has a browser ' +
     'tool, use it for steps that need typing, but judge the look from these pictures: that ' +
-    'browser\'s own are shrunk to its panel. If you can neither run that nor open a browser ' +
+    'browser\'s own are shrunk to its panel. If it finds no browser, follow what it prints, and ' +
+    'download nothing without the user\'s yes. If you can neither run that nor open a browser ' +
     'tool, do not search for one or install one: tell the user in one plain line how to ' +
     `open the page (${howToOpen(root)}) and what to click to see it work, and do not call it ` +
     'seen. Then end the turn.';

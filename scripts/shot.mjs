@@ -3,6 +3,7 @@
 //
 //   node shot.mjs http://localhost:3000
 //   node shot.mjs index.html --click "Menu"
+//   node shot.mjs --get-browser      only after the user says yes: see own-browser.mjs
 //
 // Why not the browser tools alone: the desktop app's built-in browser never gives a picture
 // larger than its panel. Measured on 2026-12-17, with the panel open beside the chat, a
@@ -24,6 +25,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os';
 import { delimiter, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { SIZE, getBrowser, mayOffer, ownBrowser, platformOf } from './own-browser.mjs';
 
 export const SIZES = {
   desktop: { width: 1440, height: 900, scale: 1, mobile: false },
@@ -75,8 +77,13 @@ export function addressOf(target, cwd = process.cwd()) {
   return pathToFileURL(path).href;
 }
 
+// The browser the user named, then one they have, then the one they let us download.
 export function findBrowser(env = process.env, platform = process.platform, has = existsSync) {
   if (env.MELLU_BROWSER) return has(env.MELLU_BROWSER) ? env.MELLU_BROWSER : null;
+  return installed(env, platform, has) ?? ownBrowser(env);
+}
+
+function installed(env, platform, has) {
   if (platform === 'win32') {
     const roots = [env.ProgramFiles, env['ProgramFiles(x86)'], env.LOCALAPPDATA].filter(Boolean);
     return ['Google\\Chrome\\Application\\chrome.exe', 'Microsoft\\Edge\\Application\\msedge.exe', 'Chromium\\Application\\chrome.exe']
@@ -117,7 +124,8 @@ function connect(child) {
   child.stdio[3].on('error', fail);
   child.stdio[4].on('error', fail);
   child.on('error', fail);
-  child.on('exit', () => fail(new Error('the browser closed')));
+  child.on('exit', () => fail(new Error(`the browser closed${process.platform === 'linux'
+    ? '. Where Linux lacks a library it needs, installing Chromium with the package manager brings them' : ''}`)));
   return {
     on: (method, f) => heard.set(method, f),
     send: (method, params = {}, sessionId) => new Promise((resolve, reject) => {
@@ -268,7 +276,16 @@ export async function shots(o, { cwd = process.cwd(), exe = findBrowser() } = {}
   }
 }
 
+async function fetchBrowser() {
+  try {
+    const { version, dir } = await getBrowser();
+    console.log(`Ready: version ${version}, in ${dir}. It is used only to check pages, and deleting that folder removes it.`);
+    return 0;
+  } catch (e) { console.error(`shot: ${e.message}`); return 1; }
+}
+
 async function main() {
+  if (process.argv[2] === '--get-browser') return fetchBrowser();
   let o;
   try { o = parseArgs(process.argv.slice(2)); } catch (e) { console.error(`${e.message}\n${USAGE}`); return 2; }
   try {
@@ -286,8 +303,15 @@ async function main() {
   } catch (e) {
     console.error(`shot: ${e.message}`);
     if (e.code !== 'NO_BROWSER') return 1;
-    console.error('Use a browser tool instead. In the desktop app\'s built-in browser the picture is as small as ' +
+    console.error('Use a browser tool for now. In the desktop app\'s built-in browser the picture is as small as ' +
       'the panel, so say which details you could not see.');
+    if (platformOf() && mayOffer()) {
+      console.error(`\nOFFER, once, at the end of your reply, in the user's language: to check pages properly Claude needs ` +
+        `a small browser that runs in the background. It is free, from Google, ${SIZE}, kept in a folder of its own, ` +
+        'and their usual browser is not touched. Ask whether to download it. Only after a clear yes, run:\n' +
+        `  node "${fileURLToPath(import.meta.url).replaceAll('\\', '/')}" --get-browser\n` +
+        'Installing Chrome or Edge themselves works as well. If they say no, do not ask again.');
+    }
     return 3;
   }
 }

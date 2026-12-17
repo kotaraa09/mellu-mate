@@ -143,6 +143,7 @@ test('connect: Playwright gets the browser that is there, and the user\'s own ch
     assert(playwrightArgs({}, () => chrome).length === 0, `it finds Chrome by itself: ${chrome}`);
   }
   assert(playwrightArgs({}, () => '/usr/bin/chromium').length === 2, 'Chromium is not the Chrome it looks for');
+  assert(playwrightArgs({}, () => '/h/mellu-browser/9/chrome-headless-shell-mac-arm64/chrome-headless-shell').at(-1) === '--headless', 'the one we download has no window to open');
   assert(playwrightArgs({}, () => null).length === 0, 'with no browser, its own message says how to get one');
   assert(playwrightArgs({ PLAYWRIGHT_MCP_BROWSER: 'firefox' }, () => edge).length === 0, 'the user chose Firefox');
   assert(playwrightArgs({ MELLU_BROWSER: 'D:\\Google\\Chrome\\chrome.exe' }, (e) => e.MELLU_BROWSER).length === 2, 'the user named a Chrome in another place');

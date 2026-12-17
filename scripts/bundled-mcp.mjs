@@ -19,11 +19,12 @@ import { findBrowser } from './shot.mjs';
 // Edge, 2026-12-17). So it is handed the browser shot.mjs would use. Nothing is added where
 // Chrome is there, where the user chose for themselves, or where there is no browser at all:
 // Playwright's own message then says how to get one.
+// The one own-browser.mjs downloads has no window, so Playwright is told not to ask for one.
 export function playwrightArgs(env = process.env, find = findBrowser) {
   if (Object.keys(env).some((k) => /^PLAYWRIGHT_MCP_(BROWSER|EXECUTABLE_PATH|CONFIG|CDP_ENDPOINT|EXTENSION)$/.test(k) && env[k])) return [];
   const exe = find(env);
   if (!exe || (!env.MELLU_BROWSER && /google[^a-z0-9]?chrome/i.test(exe))) return [];
-  return ['--executable-path', exe];
+  return ['--executable-path', exe, ...(/chrome-headless-shell/.test(exe) ? ['--headless'] : [])];
 }
 
 export const BUNDLED = [
