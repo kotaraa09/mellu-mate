@@ -709,8 +709,8 @@ test('look: a changed page nobody looked at is held once, then let go', async ()
   const turn = [prompt('the pay button does nothing'), used('Edit', { file_path: join(dir, 'src', 'checkout.js') })];
   const first = await lookStop(dir, turn, session);
   assert(first.code === BLOCK, `a changed page must be looked at before the turn ends:\n${first.out}`);
-  assertMatch(first.stderr, /browser tool/, 'the hold must say how to look.');
-  assertMatch(first.stderr, /no browser tool, do not search for one/, 'with no browser, it must not send Claude hunting.');
+  assertMatch(first.stderr, /node "[^"]*\/scripts\/shot\.mjs" <address/, 'the hold must say how to get a sharp picture.');
+  assertMatch(first.stderr, /neither run that nor open a browser tool, do not search for one/, 'with no browser, it must not send Claude hunting.');
   assertMatch(first.stderr, /the page is index\.html/, 'the real page must be named: one run sent a beginner to a checkout.html that does not exist.');
   assertMatch(first.stderr, /start it with one\s+line on what you changed/,
     'the reply to the hold is the last message: in the typo case it said only how to open the page, and never which word was fixed.');
@@ -724,6 +724,11 @@ test('look: a turn that used a browser tool is not held', async () => {
     const r = await lookStop(dir, [prompt('fix the button'), used('Edit', { file_path: join(dir, 'index.html') }), used(tool)]);
     assert(r.code === ALLOW, `${tool} looked at the page, so nothing to hold:\n${r.out}`);
   }
+  const shot = await lookStop(dir, [prompt('fix the button'), used('Edit', { file_path: join(dir, 'index.html') }),
+    used('Bash', { command: 'node "C:/p/scripts/shot.mjs" index.html' })]);
+  assert(shot.code === ALLOW, `our own pictures are a look too:\n${shot.out}`);
+  const other = await lookStop(dir, [prompt('fix the button'), used('Edit', { file_path: join(dir, 'index.html') }), used('Bash', { command: 'npm test' })]);
+  assert(other.code === BLOCK, `a test run shows no page:\n${other.out}`);
 });
 
 test('look: gate feedback is not the user, so an edit before it still counts', async () => {

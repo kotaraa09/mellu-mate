@@ -46,6 +46,7 @@ Where it helps, it does more work and costs more: about $0.23 against $0.13 for 
 - Lists what the new feature must do in your words, marks what it guessed, and lets you tick what must work. Each line you tick gets a test.
 - Keeps the plan in `docs/STATE.md`, so a new session the next day knows what "finish the rest" means.
 - Runs the checks you approved on your computer after each change, and will not let Claude say "done" while one of them fails.
+- Looks at the web page it changed before it calls it done, in sharp pictures at computer and phone size. It takes them with the Chrome or Edge already on your computer, in the background, and also reports broken scripts, missing pictures and sideways scrolling. With neither, it offers once to download a small free one from Google (100-125 MB), only after your yes, into `~/.claude/mellu-browser`; deleting that folder removes it. Recent Ubuntu versions do not let such a browser run, so there it points you to Chrome.
 - Suggests a free library before it hand-writes a calendar, a map or a chart.
 - Blocks a few destructive commands, such as force pushes and reading `.env`.
 - Shows what `rm -rf`, `git reset --hard` or a database migration would delete or change before it runs, with Proceed and Cancel buttons ([Blast Radius](plugins/blast-radius/PROVENANCE.md)).
@@ -216,7 +217,7 @@ So far only Replicate images were tested end to end. `node scripts/gen/generate.
 
 <br>
 
-Three MCP servers come with Mellu.mate: **playwright** (a real browser), **inspo** (design examples from real sites) and **graft** (a map of your own code, once `npx -y @trailhq/trail-code@0.30.5 build` has made one in the project). Claude Code loads a server's tool details only when a tool is needed, so they cost little until used, and `/mcp` switches any of them off. graft runs with its usage reporting off. `/mellu:connect` adds the servers that need a key, from a form in `.env`, and only the ones you fill in. Keys stay in `.env`, which Claude cannot read, and never appear in a command line. Apart from those three, nothing is connected until you ask for it.
+Three MCP servers come with Mellu.mate: **playwright** (a real browser, for trying the steps on a page; it uses Chrome, or Edge where there is no Chrome), **inspo** (design examples from real sites) and **graft** (a map of your own code, once `npx -y @trailhq/trail-code@0.30.5 build` has made one in the project). Claude Code loads a server's tool details only when a tool is needed, so they cost little until used, and `/mcp` switches any of them off. graft runs with its usage reporting off. `/mellu:connect` adds the servers that need a key, from a form in `.env`, and only the ones you fill in. Keys stay in `.env`, which Claude cannot read, and never appear in a command line. Apart from those three, nothing is connected until you ask for it.
 
 </details>
 

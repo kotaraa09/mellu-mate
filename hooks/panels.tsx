@@ -151,7 +151,8 @@ export function actionLabel(e: { tool?: string; [k: string]: any }): string | nu
     case 'Write': return `Wrote ${base(e.file_path)}`
     case 'Read': return `Read ${base(e.file_path)}`
     case 'Grep': case 'Glob': return 'Searched the code'
-    case 'Bash': case 'PowerShell': return e.description ? clip(String(e.description)) : 'Ran a command'
+    case 'Bash': case 'PowerShell': if (/\bshot\.mjs\b/.test(String(e.command ?? ''))) return 'Took pictures of the page'
+      return e.description ? clip(String(e.description)) : 'Ran a command'
     case 'WebFetch': return 'Read a web page'
     case 'WebSearch': return 'Searched the web'
     case 'Agent': case 'Task': return e.description ? clip(`Asked a helper: ${e.description}`) : 'Asked a helper'

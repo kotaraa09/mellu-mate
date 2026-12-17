@@ -106,6 +106,7 @@ describe('the recent actions', () => {
     expect(actionLabel({ tool: 'Bash', command: 'npm test' })).toBe('Ran a command')
     expect(actionLabel({ tool: 'Skill', skill: 'mellu:build-task' })).toBe('Used the build-task skill')
     expect(actionLabel({ tool: 'mcp__Claude_Browser__navigate' })).toBe('Looked at the page')
+    expect(actionLabel({ tool: 'Bash', command: 'node "/p/scripts/shot.mjs" index.html', description: 'Run a script' })).toBe('Took pictures of the page')
     expect(actionLabel({ tool: 'TodoWrite', todos: [] })).toBe(null)
   })
 

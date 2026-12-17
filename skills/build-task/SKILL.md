@@ -33,6 +33,14 @@ One line per step, non-zero exit if any failed. **Run it with no flags** — tha
 
 If it says the checks are not approved on this computer, nothing ran and there is nothing to fix: show the user the commands it lists, ask, and approve them only after a clear yes.
 
+If the task changed a web page, look at it before you call it done. Start the site, then run:
+
+```bash
+node ${CLAUDE_PLUGIN_ROOT}/scripts/shot.mjs http://localhost:3000
+```
+
+It saves sharp pictures at computer and phone size, one per screen, and lists errors, missing files and sideways scrolling. Add `--click "Menu"` to see what a press opens. **Read every picture**, at both sizes, and fix what is cut off, overlapping, out of line or hard to read. Use a browser tool for steps that need typing, but do not judge the look from its screenshots: the desktop app shrinks them to the size of its panel.
+
 If a step fails, fix it — **do not report success on red, and do not describe the work as done, working, or complete while any step fails.**
 
 The Stop hook runs only the fast tier on every turn, so on a tiered contract it will not catch a failing test for you. That is the one place where finishing a task depends on you running the command above rather than on the gate catching you.

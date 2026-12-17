@@ -132,6 +132,23 @@ test('connect: --apply adds only the connectors filled in .env', async () => {
   assert(!/remove (playwright|inspo)/.test(status), `only the copies that are there are named:\n${status}`);
 });
 
+// Until 1.8.0 Playwright started and then failed at its first page on a computer with Edge and
+// no Chrome, which is how Windows comes.
+test('connect: Playwright gets the browser that is there, and the user\'s own choice stands', async () => {
+  const { playwrightArgs } = await import('../scripts/bundled-mcp.mjs');
+  const edge = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
+  assert(playwrightArgs({}, () => edge).join('|') === `--executable-path|${edge}`, 'with Edge alone, Edge');
+  for (const chrome of ['C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', '/usr/bin/google-chrome',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']) {
+    assert(playwrightArgs({}, () => chrome).length === 0, `it finds Chrome by itself: ${chrome}`);
+  }
+  assert(playwrightArgs({}, () => '/usr/bin/chromium').length === 2, 'Chromium is not the Chrome it looks for');
+  assert(playwrightArgs({}, () => '/h/mellu-browser/9/chrome-headless-shell-mac-arm64/chrome-headless-shell').at(-1) === '--headless', 'the one we download has no window to open');
+  assert(playwrightArgs({}, () => null).length === 0, 'with no browser, its own message says how to get one');
+  assert(playwrightArgs({ PLAYWRIGHT_MCP_BROWSER: 'firefox' }, () => edge).length === 0, 'the user chose Firefox');
+  assert(playwrightArgs({ MELLU_BROWSER: 'D:\\Google\\Chrome\\chrome.exe' }, (e) => e.MELLU_BROWSER).length === 2, 'the user named a Chrome in another place');
+});
+
 // The plugin's servers are started by mcp-run.mjs from the list in bundled-mcp.mjs. A name in
 // one and not the other is a server that fails to start in every session.
 test('connect: the plugin starts exactly the servers bundled-mcp.mjs lists', async () => {
