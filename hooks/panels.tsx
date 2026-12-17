@@ -13,12 +13,13 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
 import type { Fresh, Request, Step, Usage, Waiting } from '../types'
-import { adviceFor, compactWindowOf, clearHeld, clearHistory, clearOnStart, clearOnTurnEnd, floorNow, holdText } from './clear-reminder'
+import { adviceFor, compactWindowOf, clearHeld, clearHistory, clearOnResume, clearOnStart, clearOnTurnEnd, floorNow, holdText, stillLong } from './clear-reminder'
 import { afterFigures, moneyRange } from './estimate'
 import { atEnd, atSubmit, cancelDraft, draftChanged } from './estimate-hooks'
 import { FEATURES, FEATURES_DESCRIPTION } from './features'
-import { AWAY_MS, NOTE_MODEL, NOTE_SYSTEM, NOTE_TIMEOUT_MS, NOTE_TOKENS, SUGGEST_AT, awayCost, awayLine, awayTail, holdNote, noteCost, notePrompt, shortLog } from './fresh-start'
+import { AWAY_MS, NOTE_MODEL, NOTE_SYSTEM, NOTE_TIMEOUT_MS, NOTE_TOKENS, SUGGEST_AT, awayCost, awayLine, awayTail, carryOver, hasNote, holdNote, noteCost, notePrompt, shortLog, takeNote } from './fresh-start'
 import { HELPERS_DESCRIPTION, helperEnded } from './savvy-progress/register'
+import { type Os, toolsNote } from './tools-check'
 import { ASK_CLAUDE, CHECK_EVERY_MS, PLUGIN_STEP, RELEASES, installedFrom, latestFrom, newer, updateSteps } from './update'
 
 const CONTROLS = 'mellu-controls'
@@ -500,7 +501,7 @@ const startFresh = async ($: any) => {
   const [f, r] = await Promise.all([read($, fresh), read($, request)])
   if (f.status !== 'ready' || !f.note) return
   if (isBusy(r) || await helperRuns($) || (r?.startedAt ?? null) !== f.after) return update($, fresh, () => ({ ...NO_NOTE, status: 'busy' as const }))
-  holdNote(f.note)
+  holdNote({ note: f.note, from: await $.session.id() })
   await update($, fresh, () => ({ ...f, status: 'started' as const }))
   await update($, away, () => null)
   void (async () => {
@@ -513,12 +514,31 @@ const startFresh = async ($: any) => {
 
 // Once a minute, quietly: an hour after the last request the stored conversation is gone.
 const checkAway = async ($: any) => {
-  const [r, u, known] = await Promise.all([read($, request), read($, usage), read($, away)])
+  const [r, known] = await Promise.all([read($, request), read($, away)])
   if (known || !r || isBusy(r) || r.endedAt === null || (await $.clock.now()) - r.endedAt < AWAY_MS) return
-  const cost = awayCost(String(await $.session.model()), u.contextTokens, floorNow())
+  // The size as it is now: none in a conversation cleared since, where nothing costs extra.
+  const cost = awayCost(String(await $.session.model()), (await readUsage($)).contextTokens, floorNow())
   if (!cost) return
   await update($, away, () => cost)
   $.ui.status(awayLine(cost))
+}
+
+// --- the tools check (tools-check.ts) -----------------------------------------------------
+// Runs as a new session opens, in the background, and its note goes in beside the first
+// message. Null once that has happened, and in a session that opens with a conversation in it.
+let toolsFound: Promise<string | null> | null = null
+// A program that cannot start makes run() reject.
+const checkTools = async ($: any): Promise<string | null> => {
+  const has = (cmd: string): Promise<boolean> => $.process.run([cmd, '--version'], { timeoutMs: 10_000 })
+    .then((p: any) => p.exitCode === 0, () => false)
+  const os = async (): Promise<Os> => {
+    if ((await $.env.get('OS')) === 'Windows_NT') return 'win32'
+    try {
+      return (await $.process.run(['uname', '-s'], { timeoutMs: 3_000 })).stdout.trim() === 'Darwin' ? 'darwin' : 'linux'
+    } catch { return 'linux' }
+  }
+  const [node, git] = await Promise.all([has('node'), has('git')])
+  return node ? null : toolsNote(await os(), node, git)
 }
 
 // --- the update button (update.ts) --------------------------------------------------------
@@ -722,6 +742,11 @@ const openControls = async ($: any) => {
 export const register: Register = (on) => {
   on('session.start', async ($, e, next) => {
     clearOnStart(e.isInteractive !== false)
+    // A conversation already in it, resumed or reloaded: its size counts from the first
+    // message, and its tools were checked when it was new.
+    const isNew = await $.session.messages().then((m: any) => m.length === 0, () => false)
+    toolsFound = isNew ? checkTools($).catch(() => null) : null
+    if (!isNew) void readUsage($).then((u) => clearOnResume(u.contextTokens))
     await $.command.register({ name: 'mellu-helpers', description: HELPERS_DESCRIPTION })
     // Ticks the running helpers' clocks in their panel; quiet when none runs.
     $.clock.every(1000, () => {
@@ -775,7 +800,7 @@ export const register: Register = (on) => {
     // sent again.
     const fromPerson = sentByPerson(e.origin, (next as any).origin)
     const history = clearHistory(text, fromPerson)
-    if (history !== null) {
+    if (history !== null && stillLong((await readUsage($)).contextTokens)) {
       const { plan, cheap } = await planAndCheap($)
       // Cheap mode holds a long conversation itself, more strictly: prompt-check.mjs.
       if (!cheap) {
@@ -789,7 +814,21 @@ export const register: Register = (on) => {
     // A background task's report is Claude carrying on with the request, not a new one: as a
     // new request, the bar and the progress panel took "<task-notification>..." as its title.
     void inOrder(() => (continuesRequest(e.origin, text) ? resumeRequest($) : startRequest($, text)))
-    return next(e)
+    // What Claude is told beside this message: what Fresh start carried over, and a missing
+    // Node.js. Nearly every message has neither, and then nothing is awaited.
+    const tools = toolsFound
+    toolsFound = null
+    const carried = hasNote() ? takeNote(await $.session.id()) : null
+    const missing = tools ? await tools : null
+    const told = [...(carried ? [carryOver(carried.note)] : []), ...(missing ? [missing] : [])]
+    if (!told.length) return next(e)
+    const r = await next({ ...e, context: [...(e.context ?? []), ...told] })
+    // Something below stopped the message: Claude never read it, so the next one carries it.
+    if (r.drop !== undefined) {
+      if (carried) holdNote(carried)
+      if (missing) toolsFound = tools
+    }
+    return r
   })
 
   // Awaited, so the panel is right when the tool's result returns; it waits only if the

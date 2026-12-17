@@ -81,25 +81,35 @@ describe('what it costs', () => {
   })
 })
 
-test('the note is handed over once', async () => {
-  holdNote('the note')
-  expect(takeNote()).toBe('the note')
-  expect(takeNote()).toBeNull()
+test('the note is handed over once, and only outside the conversation it came from', async () => {
+  holdNote({ note: 'the note', from: 'old' })
+  expect(takeNote('new')?.note).toBe('the note')
+  expect(takeNote('new')).toBeNull()
+  holdNote({ note: 'the note', from: 'old' })
+  expect(takeNote('old')).toBeNull()
+  expect(takeNote('new')).toBeNull()
   expect(carryOver(' the note ')).toMatch(/<note>\nthe note\n<\/note>/)
   expect(notePrompt('USER: hi')).toMatch(/<log>\nUSER: hi\n<\/log>/)
 })
 
 // --- in the panel -----------------------------------------------------------------------
-let contextTokens = 300_000
+// Nothing here raises a classic.* hook: on a Team or Enterprise account Claude Code passes
+// over ours, so Fresh start has to work without them.
+let contextTokens: number | undefined = 300_000
+let chat = 'chat-1'
+let drop: string | null = null
 const project = (on: On, reply: () => any) => {
   contextTokens = 300_000
+  chat = 'chat-1'
+  drop = null
   const clock = mock.clock(on, { now: 1_000_000 })
-  const did = { asked: [] as any[], ran: [] as string[] }
+  const did = { asked: [] as any[], ran: [] as string[], told: [] as string[] }
+  on('session.id', async () => ({ value: chat }) as any)
   on('fs.exists', async () => ({ value: true }) as any)
   on('session.root', async () => ({ value: '/p' }) as any)
   on('session.model', async () => ({ value: 'claude-opus-5-5' }) as any)
   on('session.usage', async () => ({ value: { startedAt: 0, rateLimits: [], cost: { usd: 0.5 },
-    context: { tokens: contextTokens, window: 1_000_000, percent: Math.round(contextTokens / 10_000) } } }) as any)
+    context: { tokens: contextTokens, window: 1_000_000, percent: Math.round((contextTokens ?? 0) / 10_000) } } }) as any)
   on('fs.read', async (_$, e: any) => {
     if (/STATE\.md$/.test(String(e.path))) return { value: '# State\n' } as any
     throw new Error(`not found: ${e.path}`)
@@ -108,10 +118,17 @@ const project = (on: On, reply: () => any) => {
     { role: 'user', text: 'add a gift option', toolUses: [] }, { role: 'assistant', text: 'Added it.', toolUses: [] },
   ] }) as any)
   on('model.complete', async (_$, e: any) => { did.asked.push(e); return { value: await reply() } as any })
-  on('command.run', async (_$, e: any) => { did.ran.push(e.command); return { text: '' } })
-  on('prompt.submit', async (_$, e: any) => ({ text: e.text }) as any)
+  on('command.run', async (_$, e: any) => {
+    did.ran.push(e.command)
+    if (e.command === 'clear') { chat = 'chat-2'; contextTokens = undefined }
+    return { text: '' }
+  })
+  on('prompt.submit', async (_$, e: any) => {
+    if (drop) return { drop } as any
+    did.told.push((e.context ?? []).join('\n'))
+    return { text: e.text } as any
+  })
   on('turn.complete', async () => ({ text: '' }) as any)
-  on('classic.SessionStart', async () => ({}) as any)
   on('session.start', async () => ({ cwd: '/p' }) as any)
   on('ui.open', async () => ({ value: {} }) as any)
   on('command.register', async (_$, e: any) => ({ value: { command: e.name } }) as any)
@@ -139,11 +156,27 @@ describe('Fresh start', () => {
     await ui.press({ key: 'fresh-yes' })
     await settle()
     expect(did.ran).toEqual(['clear'])
-    // The conversation /clear opens is told the note, once.
-    const opened: any = await $.classic.SessionStart({ source: 'clear' } as any)
-    expect((opened.additionalContext ?? []).join('\n')).toMatch(/NOTE: the gift option works/)
-    const later: any = await $.classic.SessionStart({ source: 'clear' } as any)
-    expect((later.additionalContext ?? []).join('\n')).not.toMatch(/NOTE/)
+    // The first message of the conversation /clear opens carries the note, and no other does.
+    await $.prompt.submit({ text: "what's next?" } as any)
+    await $.prompt.submit({ text: 'do that' } as any)
+    expect(did.told[0]).toMatch(/NOTE: the gift option works/)
+    expect(did.told[1]).toBe('')
+    await ui.unmount()
+  })
+
+  test('a first message that is stopped leaves the note for the next one', async ($, on) => {
+    const { did } = project(on, answered)
+    const ui = await $.ui.mount(controls)
+    await ui.press({ key: 'fresh' })
+    await settle()
+    await ui.press({ key: 'fresh-yes' })
+    await settle()
+    drop = 'a settings hook said no'
+    await $.prompt.submit({ text: "what's next?" } as any)
+    drop = null
+    await $.prompt.submit({ text: "what's next?" } as any)
+    expect(did.told.length).toBe(1)
+    expect(did.told[0]).toMatch(/NOTE: the gift option works/)
     await ui.unmount()
   })
 
@@ -155,8 +188,9 @@ describe('Fresh start', () => {
     await ui.press({ key: 'fresh-no' })
     expect(await ui.find({ key: 'fresh-ready' })).toBeUndefined()
     expect(did.ran).toEqual([])
-    const opened: any = await $.classic.SessionStart({ source: 'clear' } as any)
-    expect((opened.additionalContext ?? []).join('\n')).not.toMatch(/NOTE/)
+    chat = 'chat-2'
+    await $.prompt.submit({ text: "what's next?" } as any)
+    expect(did.told).toEqual([''])
     await ui.unmount()
   })
 

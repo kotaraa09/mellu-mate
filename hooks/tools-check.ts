@@ -6,8 +6,9 @@
 // With Node.js installed, the session opener (scripts/first-run.mjs) checks git and its name
 // and email, so this says nothing then. Without Node.js, it checks git too.
 //
-// Claude Code takes one hook per event from a plugin, and clear-reminder.ts owns
-// classic.SessionStart, so it runs the programs and passes the results here as plain values.
+// Claude Code takes one hook per event from a plugin, and panels.tsx owns session.start and
+// prompt.submit, so it runs the programs, passes the results here as plain values, and puts
+// the note in beside the first message.
 
 export type Os = 'win32' | 'darwin' | 'linux'
 
