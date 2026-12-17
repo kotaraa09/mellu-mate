@@ -422,7 +422,7 @@ const crabBody = (f: Fill, armFront = 0, armCls?: string): void => {
 // Pure CSS, run by the compositor: no redraws. Periods divide one second, so the
 // once-a-second redraw of a running row restarts them in phase. Every crab walks;
 // each costume adds its prop's own motion on top.
-const CRAB_CSS = `<style>
+export const CRAB_CSS = `<style>
 .run .la{animation:st .5s steps(1) infinite}.run .lb{animation:st .5s steps(1) infinite -.25s}
 .run .bd{animation:bob .5s steps(1) infinite -.125s}
 .run g{transform-box:fill-box}
@@ -452,10 +452,35 @@ const CRAB_CSS = `<style>
 .c-planner.run .it{animation:blink 1s steps(1) infinite}.c-planner.run .it2{animation:blink 1s steps(1) infinite -.5s}
 .c-writer.run .it{transform-origin:50% 100%;animation:write .25s steps(1) infinite}
 @keyframes write{50%{transform:translate(-1px,1px)}}
+.c-researcher.run .it{transform-origin:50% 0;animation:swing .5s ease-in-out infinite}
+.c-researcher.run .it2{transform-origin:0 50%;animation:page 1s steps(2) infinite}
+@keyframes swing{50%{transform:rotate(18deg)}}@keyframes page{50%{transform:scaleX(-1)}}
+.c-thinker.run .it{animation:blink .5s steps(1) infinite}.c-thinker.run .gl{animation:blink 1s ease-in-out infinite}
+.c-scientist.run .it{animation:rise 1s linear infinite}.c-scientist.run .it2{animation:rise 1s linear infinite -.5s}
+@keyframes rise{0%{transform:translateY(3px)}100%{transform:translateY(-2px);opacity:0}}
+.c-debugger.run .it{transform-origin:50% 100%;animation:net .5s ease-in-out infinite}
+.c-debugger.run .bug{animation:flee .5s steps(1) infinite}
+@keyframes net{50%{transform:rotate(-14deg)}}@keyframes flee{50%{transform:translate(1px,-2px)}}
+.c-guard.run .it{transform-origin:50% 100%;animation:twist2 .5s ease-in-out infinite}.c-guard.run .gl{animation:blink 1s steps(1) infinite}
+@keyframes twist2{50%{transform:skewX(-14deg)}}
+.c-analyst.run .b1,.c-analyst.run .b2,.c-analyst.run .b3{transform-origin:50% 100%;animation:bar 1s ease-in-out infinite}
+.c-analyst.run .b2{animation-delay:-.33s}.c-analyst.run .b3{animation-delay:-.66s}
+@keyframes bar{50%{transform:scaleY(.4)}}
+.c-translator.run .it{animation:talk 1s steps(1) infinite}.c-translator.run .it2{animation:talk 1s steps(1) infinite -.5s}
+@keyframes talk{50%{opacity:.25}}
+.c-courier.run .it{animation:flip2 .5s ease-in-out infinite}@keyframes flip2{50%{transform:translateY(-1px)}}
+.c-cleaner.run .it{transform-origin:50% 0;animation:sweep .5s ease-in-out infinite}.c-cleaner.run .du{animation:blink .5s steps(1) infinite}
+@keyframes sweep{50%{transform:rotate(12deg)}}
+.c-media.run .it{transform-origin:0 100%;animation:clap 1s ease-in infinite}@keyframes clap{60%{transform:rotate(-16deg)}75%{transform:rotate(0)}}
+.c-teacher.run .it{transform-origin:50% 100%;animation:net 1s ease-in-out infinite}.c-teacher.run .it2{animation:blink 1s steps(1) infinite}
+.c-gamer.run .it{animation:blink .5s steps(1) infinite}.c-gamer.run .it2{animation:blink .5s steps(1) infinite -.25s}
+.c-marketer.run .it{animation:blink .5s steps(1) infinite}
+.c-surfer.run .it{animation:wash 1s steps(4) infinite}.c-surfer.run .gl{animation:blink 1s steps(1) infinite}
+@keyframes wash{100%{transform:translateX(-5px)}}
 @media (prefers-reduced-motion: reduce){.run,.run g{animation:none!important}}
 </style>`
 
-const COSTUMES: Record<string, (f: Fill, t: string) => void> = {
+export const COSTUMES: Record<string, (f: Fill, t: string) => void> = {
   // Fable: astronaut in a glass dome; floats instead of walking, the antenna and the star blink.
   fable: (f, t) => {
     crabBody(f)
@@ -535,6 +560,116 @@ const COSTUMES: Record<string, (f: Fill, t: string) => void> = {
     f(0, 18, 6, 4, '#2B3A55'); f(1, 17, 4, 1, '#3A3A3C')
     f(8, 9, 14, 1, '#7A4A26')
   },
+  // Researcher: graduate with an open book; the tassel swings and a page turns.
+  researcher: f => {
+    crabBody(f)
+    stamp(f, 5, 3, ['.......nnnnnn.......', '...nnnnnnnnnnnnnn...', 'nnnnnnnnnnnnnnnnnnnn', '...nnnnnnnnnnnnnn...', '....dddddddddddd....', '....dddddddddddd....', '....dddddddddddd....'], { n: '#4A6AA5', d: '#34507F' })
+    f(24, 5, 1, 4, '#F5C542', 'it'); f(23, 9, 3, 2, '#F5C542', 'it')
+    f(8, 16, 14, 6, '#7A4A26'); f(9, 16, 12, 5, '#F4F3EE'); f(15, 16, 1, 5, '#B9BCC4')
+    f(10, 17, 4, 1, '#9AA0AB'); f(10, 19, 3, 1, '#9AA0AB'); f(16, 17, 4, 3, '#D8DBE2', 'it2')
+  },
+  // Thinker: an idea over the head; the bulb glows and its rays flash.
+  thinker: f => {
+    crabBody(f)
+    stamp(f, 12, 0, ['.yyyy.', 'yyyyyy', 'yyyyyy', 'yyyyyy', '.yyyy.', '.ssss.', '..ss..'], { y: '#F5C542', s: '#8E929A' })
+    f(13, 1, 2, 2, '#FFF6D0', 'gl')
+    f(8, 2, 2, 1, '#F5C542', 'it'); f(20, 2, 2, 1, '#F5C542', 'it'); f(9, 5, 1, 1, '#F5C542', 'it'); f(20, 5, 1, 1, '#F5C542', 'it')
+    // Eyes up, at the bulb.
+    f(9, 13, 2, 1, CLAY); f(19, 13, 2, 1, CLAY); f(9, 11, 2, 1, INK); f(19, 11, 2, 1, INK)
+  },
+  // Scientist: wild white hair, goggles and a coat; the flask bubbles.
+  scientist: f => {
+    crabBody(f, -4)
+    stamp(f, 5, 6, ['..ww...www...ww...', '.wwww.wwwww.wwww..', 'wwwwwwwwwwwwwwwwww', '.wwwwwwwwwwwwwwwwww'], { w: '#E6E8EE' })
+    f(7, 12, 16, 1, '#4A4A50'); f(8, 11, 5, 4, '#8FC7EA'); f(17, 11, 5, 4, '#8FC7EA'); f(10, 12, 2, 2, INK); f(19, 12, 2, 2, INK)
+    f(7, 17, 16, 5, '#F4F3EE'); f(14, 17, 2, 5, '#C9CCD2'); f(18, 19, 2, 1, '#378ADD')
+    stamp(f, 23, 3, ['..ss..', '..ss..', '.sggs.', 'sggggs', 'sggggs', '.ssss.'], { s: '#C9CCD2', g: '#3FBF8A' })
+    f(25, 1, 1, 1, '#3FBF8A', 'it'); f(26, 0, 1, 1, '#3FBF8A', 'it2')
+  },
+  // Debugger: bug hunter in a sun helmet; the net swings and the bug hops away.
+  debugger: f => {
+    crabBody(f, -3, 'it')
+    stamp(f, 5, 3, ['......tttttttt......', '....tttttttttttt....', '...tttttttttttttt...', '...bbbbbbbbbbbbbb...', '.tttttttttttttttttt.', 'tttttttttttttttttttt'], { t: '#DCC48F', b: '#8A6B3A' })
+    f(26, 5, 1, 7, '#8A5A2B', 'it')
+    stamp(f, 23, 0, ['.wwwww.', 'wmmmmmw', 'wmmmmmw', '.wmmmw.', '..www..'], { w: '#E6E8EE', m: 'rgba(230,232,238,.35)' }, 'it')
+    stamp(f, 0, 7, ['g...g', '.ggg.', 'rrgrr', 'rwgwr', 'rrgrr', '.rgr.'], { g: '#8A8E97', r: '#D0453F', w: '#F8F6F1' }, 'bug')
+  },
+  // Guard: knight behind a shield; the plume waves and the shield glints.
+  guard: f => {
+    crabBody(f)
+    f(8, 4, 14, 1, '#C9CCD2'); f(7, 5, 16, 5, '#AEB3BC'); f(6, 9, 18, 2, '#DDE0E6'); f(7, 11, 16, 5, '#AEB3BC'); f(9, 12, 12, 2, INK); f(10, 12, 2, 2, '#F5C542'); f(18, 12, 2, 2, '#F5C542'); f(14, 5, 2, 11, '#DDE0E6')
+    stamp(f, 13, 0, ['..rrr.', '.rrrrr', '.rrrr.', '.rr...'], { r: '#D0453F' }, 'it')
+    stamp(f, 0, 12, ['sssssssss', 'sbbbybbbs', 'sbbbybbbs', 'sbyyyyybs', 'sbbbybbbs', 'sbbbybbbs', '.sbbbbbs.', '..sbbbs..', '...sss...'], { s: '#DDE0E6', b: '#2F6DB5', y: '#F5C542' })
+    f(2, 13, 1, 3, '#fff', 'gl')
+  },
+  // Analyst: book-keeper in a green visor; the bars of the chart rise and fall.
+  analyst: f => {
+    crabBody(f, -4)
+    f(7, 8, 13, 2, '#2E7D5B'); f(5, 10, 18, 1, '#5FBF8F'); f(6, 11, 16, 1, 'rgba(95,191,143,.45)')
+    f(19, 0, 11, 11, '#8E929A'); f(20, 1, 9, 9, '#F4F3EE')
+    f(21, 5, 2, 4, '#378ADD', 'b1'); f(24, 3, 2, 6, '#3B9C5F', 'b2'); f(27, 2, 1, 7, '#D85A30', 'b3')
+    f(14, 18, 2, 2, '#D0453F'); f(12, 17, 2, 4, '#D0453F'); f(16, 17, 2, 4, '#D0453F')
+  },
+  // Translator: headset and two speech bubbles, A and the Thai letter ko kai, taking turns.
+  translator: f => {
+    crabBody(f)
+    f(8, 8, 14, 2, '#6B7280'); f(5, 10, 3, 5, '#6B7280'); f(22, 10, 3, 5, '#6B7280'); f(6, 15, 1, 3, '#6B7280'); f(7, 18, 4, 1, '#6B7280')
+    f(1, 0, 11, 6, '#378ADD', 'it'); f(8, 6, 2, 1, '#378ADD', 'it'); stamp(f, 5, 1, ['.w.', 'w.w', 'www', 'w.w'], { w: '#fff' }, 'it')
+    f(17, 0, 11, 6, '#3B9C5F', 'it2'); f(19, 6, 2, 1, '#3B9C5F', 'it2'); stamp(f, 20, 1, ['.www.', 'w...w', '.w..w', '.w..w'], { w: '#fff' }, 'it2')
+  },
+  // Courier: delivery cap and a parcel held high; the parcel bounces.
+  courier: f => {
+    crabBody(f, -4)
+    stamp(f, 6, 4, ['....cccccccc......', '...cccccccccc.....', '..cccccccccccc....', '..ccccyyycccccc...', '..dddddddddddddddd', '..........dddddddd'], { c: '#9A6A3A', y: '#F5C542', d: '#6E4722' })
+    f(21, 0, 9, 9, '#D2A566', 'it'); f(25, 0, 1, 9, '#F0DFB8', 'it'); f(21, 3, 9, 1, '#F0DFB8', 'it'); f(22, 6, 2, 1, '#8A5A2B', 'it')
+  },
+  // Cleaner: spotted headscarf and a broom that sweeps up dust.
+  cleaner: f => {
+    crabBody(f)
+    stamp(f, 6, 4, ['......rrrrrr......', '...rrrrrwrrrrrr...', '..rrwrrrrrrrwrrr..', '.rrrrrrwrrrrrrrrr.', '.rrrrrrrrrrrrrwrr.', 'rrrrrrrrrrrrrrrrrr'], { r: '#378ADD', w: '#F8F6F1' })
+    f(23, 6, 3, 2, '#2F6DB5'); f(24, 8, 2, 2, '#2F6DB5')
+    f(26, 5, 1, 13, '#A0703F', 'it'); f(24, 18, 5, 2, '#8A5A2B', 'it'); stamp(f, 23, 20, ['bbbbbbb', 'bbbbbbb', 'b.bb.bb', 'b.b..b.'], { b: '#E8C36A' }, 'it')
+    f(20, 25, 1, 1, '#9A9A96', 'du'); f(18, 24, 1, 1, '#9A9A96', 'du'); f(21, 23, 1, 1, '#9A9A96', 'du')
+  },
+  // Media: headphones and a film clapper that snaps shut.
+  media: f => {
+    crabBody(f, -4)
+    f(8, 7, 12, 1, '#7F77DD'); f(7, 8, 16, 2, '#7F77DD'); f(5, 10, 3, 6, '#5A52B8'); f(22, 11, 3, 5, '#5A52B8')
+    f(19, 4, 11, 6, '#5E626B'); f(20, 5, 9, 1, '#C9CCD2'); f(20, 7, 5, 1, '#C9CCD2'); f(26, 7, 3, 2, '#D0453F')
+    stamp(f, 19, 1, ['wwkkwwkkwwk', 'wkkwwkkwwkk', 'kkwwkkwwkkw'], { w: '#F8F6F1', k: '#3A3A3C' }, 'it')
+  },
+  // Teacher: blackboard, pointer, and the apple.
+  teacher: f => {
+    crabBody(f, -4, 'it')
+    f(0, 0, 17, 9, '#A0703F'); f(1, 1, 15, 7, '#2E6B4F')
+    f(3, 2, 5, 1, '#E6E8EE'); f(3, 4, 9, 1, '#E6E8EE', 'it2'); f(3, 6, 7, 1, '#E6E8EE', 'it2')
+    f(19, 7, 4, 3, '#D0453F'); f(18, 8, 6, 1, '#D0453F'); f(21, 6, 1, 1, '#7A4A26'); f(22, 5, 2, 1, '#3B9C5F')
+    f(25, 2, 1, 8, '#E3C79A', 'it'); f(25, 1, 1, 1, '#D0453F', 'it')
+  },
+  // Gamer: cap turned backwards and a gamepad; its buttons light up.
+  gamer: f => {
+    crabBody(f)
+    stamp(f, 4, 5, ['......pppppppp......', '....pppppppppppp....', '...pppppwwppppppp...', '...ppppppppppppppp..', 'dddddddddddddddddd..'], { p: '#8A5AD0', d: '#64389F', w: '#F8F6F1' })
+    f(9, 16, 12, 5, '#E6E8EE'); f(7, 17, 2, 5, '#E6E8EE'); f(21, 17, 2, 5, '#E6E8EE')
+    f(11, 17, 1, 3, INK); f(10, 18, 3, 1, INK); f(17, 17, 1, 1, '#D0453F', 'it'); f(19, 18, 1, 1, '#378ADD', 'it2'); f(17, 19, 1, 1, '#3B9C5F', 'it2'); f(14, 19, 2, 1, '#9AA0AB')
+  },
+  // Marketer: straw hat, bow tie and a megaphone that calls out.
+  marketer: f => {
+    crabBody(f, -4)
+    f(8, 4, 12, 3, '#F0DFA8'); f(8, 7, 12, 2, '#D0453F'); f(4, 9, 19, 1, '#E3C77A')
+    f(14, 18, 2, 2, '#1F5C9E'); f(11, 17, 3, 4, '#378ADD'); f(16, 17, 3, 4, '#378ADD')
+    stamp(f, 20, 1, ['......rr', '....rrrr', 'wwrrrrrr', 'wwrrrrrr', 'wwrrrrrr', '....rrrr', '.s....rr', '.s......'], { r: '#D85A30', w: '#F8F6F1', s: '#8E929A' })
+    f(29, 2, 1, 5, '#F5C542', 'it'); f(28, 0, 1, 1, '#F5C542', 'it'); f(28, 8, 1, 1, '#F5C542', 'it')
+  },
+  // Surfer: reads the web; sunglasses, a board, and the wave rolling past.
+  surfer: f => {
+    crabBody(f)
+    stamp(f, 5, 4, ['............yyy.....', '......yyyyyyyyyy....', '...yyyyyyyyyyyyyyy..', '..yyyyyyyyyyyyyyyyy.', '.yyyyyyyyyyyyyyyyy..', '.yyyy...........yy..', '.yyy................'], { y: '#F2CE63' })
+    f(10, 12, 10, 1, '#1F5C9E'); f(8, 12, 5, 3, '#1F5C9E'); f(17, 12, 5, 3, '#1F5C9E'); f(9, 13, 1, 1, '#A9D6F5', 'gl'); f(18, 13, 1, 1, '#A9D6F5', 'gl')
+    f(14, 18, 3, 1, '#B45F43')
+    f(26, 1, 2, 1, '#2BB3B0'); f(25, 2, 4, 20, '#2BB3B0'); f(26, 2, 1, 20, '#F8F6F1'); f(25, 8, 4, 2, '#D85A30'); f(26, 22, 2, 1, '#2BB3B0')
+    stamp(f, 0, 25, ['.ww...ww...ww...ww...ww...ww...', 'wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww'], { w: '#378ADD' }, 'it')
+  },
   other: f => crabBody(f),
 }
 
@@ -549,29 +684,63 @@ function glasses(f: Fill): void {
 // A helper's uniform says what it was sent to do. The type a helper starts as decides first,
 // then the words of its task; a helper neither names gets the plain crab. Savvy's own model
 // tiers keep their costumes, which say how strong a model it runs on.
-const JOBS: [string, RegExp, RegExp][] = [
-  ['reviewer', /review|audit|critic|verif/i, /\breview|\baudit|\bcheck(s|ing)?\b|\bverif|\binspect/i],
-  ['planner', /^plan$|planner|architect/i, /\bplan|\barchitect|\bspec\b|\bdesign (an?|the) (system|api|database|schema)/i],
-  ['writer', /document|writer|copy|docs/i, /\bdoc(s|umentation)?\b|\breadme|\bwrite (the |a |an )?(copy|text|guide|notes|article|post)|\btranslat|\brelease notes/i],
-  ['artist', /design|impeccable|asset|\bui\b|\bux\b|\bart(ist)?\b/i, /\bdesign|\bstyle|\blayout|\bcolou?r|\blogo|\bicon|\bvisual|\bcss\b|\blook(s)? better|\banimat|\bpage look/i],
-  ['coder', /coder|engineer|develop|programm|builder|fixer|debug|tester/i, /\bcode|\bimplement|\bbuild|\bfix|\bbug|\bdebug|\brefactor|\btest|\bfunction|\bscript|\bendpoint|\bcompile|\bwrite (the |a |an )?(function|class|module|component)/i],
+//
+// Each job: its costume, the types that name it, and the words of a task that do. Claude words
+// a task in English or in the user's language, so the Thai words are here too; Thai has no
+// spaces, so they need no word edge.
+type Job = [costume: string, byType: RegExp, byTask: RegExp]
+// The subject says more than the verb: "Check the login for security holes" is a guard's job,
+// though it opens like a reviewer's.
+const SUBJECTS: Job[] = [
+  ['guard', /secur|pentest|vulnerab|threat/i, /\bsecur|\bvulnerab|\bsecrets?\b|\bpasswords?\b|\bpermissions?\b|\bpentest|\bleaked\b|\bdata leak|\battack|\bhack|\bprotect|\bprivacy|ปลอดภัย|ช่องโหว่|รหัสผ่าน/i],
+  ['translator', /translat|locali[sz]|i18n/i, /\btranslat|\blocali[sz]|\bi18n\b|\b(in)?to (thai|english|chinese|japanese|korean|french|german|spanish)\b|แปล/i],
+  ['media', /video|audio|sound|music|film/i, /\bvideos?\b|\baudio|\bsounds?\b|\bmusic|\bsongs?\b|\bpodcast|\bsubtitle|\bcaption|\bfilm|\bvoice|วิดีโอ|วีดีโอ|เสียง|เพลง/i],
+  // The racer of Savvy's light tier: the job is speed.
+  ['light', /perf(ormance)?\b|optimi[sz]er|speed/i, /\bperformance|\bspeed|\bslow|\bfaster|\boptimi[sz]|\bprofil(e|ing) (the|a)\b|\bload(ing)? time|ความเร็ว|เร็วขึ้น|ช้า/i],
 ]
+// Otherwise the job word that comes first decides: "Research design repos" is research.
+const VERBS: Job[] = [
+  ['reviewer', /review|audit|critic|verif|judge|jury/i, /\breview|\baudit|\bcheck(s|ing)?\b|\bverif|\binspect|assess|\bcompare|\bproofread|\bscore|\bvalidat|\bmake sure|\bconfirm|ตรวจ|รีวิว|เช็ค/i],
+  ['planner', /^plan$|planner|architect/i, /\bplan|\barchitect|\bspec\b|\broadmap|\boutline|\bschedul|\bprioriti[sz]|\bbreak down|\bdesign (an?|the) (system|api|database|schema)|วางแผน/i],
+  ['thinker', /think|idea|brainstorm|council|advis/i, /\bideas?\b|\bbrainstorm|\bsuggest|\bthink|\bopinion|\bviewpoint|\badvi[cs]e|\brecommend|\bchoose|\bpick\b|\bdecide|\bnames? for\b|ไอเดีย|คิด|แนะนำ|ตั้งชื่อ|เลือก/i],
+  ['writer', /document|writer|copy|docs|report/i, /\bdoc(s|umentation)?\b|\breadme|\bwrite (?!((the|a|an|some|unit|more|new) )*(tests?|functions?|class|modules?|components?|scripts?|code|hooks?|quer(y|ies)|api|endpoints?)\b)|\bdraft|\bnewsletter|\bsummar|\brelease notes|\breport\b|\bedit the (text|copy)|\brewrite|เขียน|สรุป|รายงาน/i],
+  ['teacher', /guide|teach|tutor|explain|coach|mentor/i, /\bexplain|\bteach|\btutorial|\bwalk .{0,12}through|\bhow (to|does|do)\b|\bonboard|\blesson|\banswer|\bquestions?\b|\btrain\b|\bfaq\b|อธิบาย|สอน|ตอบ/i],
+  ['cleaner', /refactor|clean|simplif|janitor|format|lint/i, /\brefactor|\bclean|\btidy|\bsimplif|\bremove|\bdelete|\bunused|\bduplicat|\b(re)?organi[sz]|\bsort\b|\barchive|\bmerge\b|\brename|\bformat\b|\blint|จัดระเบียบ|ทำความสะอาด|จัดการไฟล์|ลบ|เปลี่ยนชื่อ/i],
+  ['debugger', /debug|fixer|bug|troubleshoot/i, /\bfix|\bbugs?\b|\bdebug|\bcrash|\bbroken|\berrors?\b|\btroubleshoot|\bfail(s|ing|ure)\b|\bdiagnos|\bnot working|\bmemory leak|\brepair|แก้|บั๊ก|พัง/i],
+  ['scientist', /test|\bqa\b|experiment|eval|benchmark/i, /\btests?\b|\btesting|\btrial|\bexperiment|\bbenchmark|\btry\b|\beval|\bsimulat|\bplaytest|ทดสอบ|ทดลอง|ลอง/i],
+  ['marketer', /market|\bseo\b|sales|growth|social/i, /\bmarket|\bseo\b|\bcampaign|\bsales\b|\bpromot|\badvert|\bads?\b|\blaunch|\bslogan|\btagline|\bpricing page|\bsocial media|การตลาด|โฆษณา|โปรโมต/i],
+  ['artist', /design|impeccable|asset|\bui\b|\bux\b|\bart(ist)?\b|illustrat/i, /\bdesign|\bstyle|\blayout|\bcolou?r|\blogo|\bicon|\bvisual|\bcss\b|\blook(s)? (better|nicer)|\banimat|\bpage look|\bdraw|\bimages?\b|\bpictures?\b|\bphotos?\b|\bpolish|\btheme|\bfonts?\b|\bbanner|\bposter|\b3d\b|\billustrat|\bsprite|\bmock-?up|ออกแบบ|วาด|รูป|ภาพ|สวย/i],
+  ['analyst', /analy[sz]|data|finance|metric/i, /\banaly[sz]|\bmeasur|\bcounts?\b|\bstatistic|\bmetrics?\b|\bcharts?\b|\bgraphs?\b|\bcosts?\b|\bprices?\b|\bpricing|\bestimat|\bspreadsheet|\bcalculat|\bbudget|\bnumbers\b|\bdata(set)?\b|วิเคราะห์|คำนวณ|นับ|ราคา|ข้อมูล/i],
+  ['courier', /deploy|devops|releas|ship|publish|migrat/i, /\bdeploy|\brelease|\bpublish|\bship\b|\bupload|\bmigrat|\bmove\b|\bsend|\binstall|\bupgrade|\bupdate (the |all )?(packages|dependencies|libraries)|\bexport|\bimport\b|\bback ?up|\bdeliver|\bgo live|\bhost(ing)?\b|\bdomain|เผยแพร่|สำรอง|ย้าย|ส่ง|ติดตั้ง|อัปเดต/i],
+  ['explore', /explor|locat|search/i, /\bfind (where|which|every|all|the (files?|code|place))|\blocate|\btrace|\bsearch the (code|repo|project)|\bmap (the|out)|\bwhere\b|อยู่ตรงไหน/i],
+  ['surfer', /fetch|brows|crawl|scrap|web-?(read|search)/i, /\bfetch|\bbrows|\bscrape|\bcrawl|\bdownload|\bwebsites?\b|\bweb ?pages?\b|\burls?\b|\blinks?\b|เว็บ/i],
+  ['researcher', /research|scholar|librar|learn/i, /\bresearch|\bfind\b|\blook(ing)? (up|into|for)|\bread\b|\bstudy|\binvestigat|\bgather|\bcollect|\bsurvey|\blearn|\bfacts?\b|\bsources?\b|\bcurrent\b|\blatest\b|\bsearch\b|\bextract|หา|ค้นคว้า|อ่าน|ศึกษา/i],
+  ['gamer', /game|godot|unity|unreal|roblox|\blevel-/i, /\bgames?\b|\bgameplay|\blevels?\b|\bplayer|\benem(y|ies)|\bgodot|\bunity\b|\broblox|\bquests?\b|\bboss fight|เกม|ด่าน/i],
+]
+// Last, since nearly every task is about code in some way.
+const CODER: Job = ['coder', /coder|engineer|develop|programm|builder/i, /\bcode|\bimplement|\bbuild|\badd\b|\bcreate|\bmake\b|\bfunction|\bscript|\bendpoint|\bcompile|\bapi\b|\bconnect|\bset ?up|\bwrite\b|\bhooks?\b|\bupdate|\bchange|\bhandle|\bwire|\bintegrat|\bgenerat|\bconvert|\bsupport|\breplace|\bapply|\bset\b|\bsplit|\bsync|\bhide|\bshow|\bprepare|\brestore|\btune|\bform\b|\bbutton|\bpages?\b|\bdatabase|สร้าง|เพิ่ม|ทำ|โค้ด/i]
 
 export const costumeOf = (type: string, description = ''): string => {
   if (type === 'Explore') return 'explore'
   const tier = tierOf(type)
   if (tier !== 'other') return tier
   const bare = type.replace(/^[^:]*:/, '')
-  for (const [job, byType] of JOBS) if (byType.test(bare)) return job
-  for (const [job, , byTask] of JOBS) if (byTask.test(description)) return job
-  return 'other'
+  const jobs = [...SUBJECTS, ...VERBS, CODER]
+  const named = jobs.find(([, byType]) => byType.test(bare)) ?? SUBJECTS.find(([, , byTask]) => byTask.test(description))
+  if (named) return named[0]
+  let first = { at: Infinity, costume: '' }
+  for (const [costume, , byTask] of VERBS) {
+    const at = description.search(byTask)
+    if (at >= 0 && at < first.at) first = { at, costume }
+  }
+  return first.costume || (CODER[2].test(description) ? CODER[0] : 'other')
 }
 
 const CRAB_SCALE = 1.1
 
 // Body and props nest inside `bd` so a prop rides the bob and adds its own motion;
 // legs stay outside it and step on their own.
-const crab = (x: number, y: number, costume: string, dim = false, isWalking = false, scale = CRAB_SCALE): string => {
+export const crab = (x: number, y: number, costume: string, dim = false, isWalking = false, scale = CRAB_SCALE): string => {
   const groups = new Map<string, string[]>([['bd', []]])
   const f: Fill = (cx, cy, w, h, c, cls = 'bd') => {
     if (!groups.has(cls)) groups.set(cls, [])
