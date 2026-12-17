@@ -704,3 +704,9 @@ test('coverage: every check in validate.mjs has a mutation test', () => {
     `tests claim to cover check(s) that no longer exist in validate.mjs: ${stale.join(', ')}. ` +
     'Either the check was removed and its test should go, or the heading was renumbered.');
 });
+
+// Last in the file, so it gets a copy that other tests broke and gave back.
+test('baseline: a copy that other tests have used still validates clean', async () => {
+  const r = await runValidate(await workspace());
+  assert(r.code === 0, `a test left its fault behind in a copy:\n${r.out}`);
+});

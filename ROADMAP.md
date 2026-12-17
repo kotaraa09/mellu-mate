@@ -29,12 +29,11 @@ Each item here is a few days at most, and costs a few dollars of runs or none.
 
 ### Test speed of Mellu.mate itself
 
-Since #108 each test area runs in its own process: the full run fell from 306 to about 120
-seconds, and warns over 5 minutes. By 2026-10-14 it took 415 seconds on the Windows laptop.
-Two fixes brought it to 178: the copy of the plugin each test makes no longer includes the
-local `research/` notes (644 of about 1,000 files), and the benchmark tests build each sample
-shop once and copy it. When it warns again, run only the areas a change uses (about 1 day),
-and remove tests that check the same thing twice (half a day each review).
+On 2026-12-18 the full run went from 352 seconds to 131 on the Windows laptop, with no test
+removed. Each of the 94 validator tests copied about 40 MB, most of it an archive, pictures and
+old results that only lay in the folder. A copy now holds the plugin alone (4 MB), and is used
+again by the next test. It warns over 200 seconds. Then look first at what each test copies, and
+at what makes the others wait: a copy, or a `spawnSync`.
 
 ## Waits for budget: a large project or many runs
 

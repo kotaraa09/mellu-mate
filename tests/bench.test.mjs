@@ -39,6 +39,23 @@ function buildShop(variant) {
     }, (error, stdout, stderr) => (error ? fail(new Error(`setup.sh ${variant} failed:\n${stdout}${stderr}`)) : done(dir)));
   });
 }
+// A case's own project: its setup.sh once, then a copy for each test, as for the shops.
+const scaffolds = new Map();
+function scaffolded(name) {
+  if (!scaffolds.has(name)) {
+    const made = mkdtempSync(join(tmpdir(), 'mellu-benchcase-'));
+    builtDirs.push(made);
+    const r = spawnSync('bash', [join(caseDir(name), 'setup.sh')], {
+      cwd: made, encoding: 'utf8',
+      env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' },
+    });
+    if (r.status !== 0) throw new Error(`${name} setup.sh failed:\n${r.stdout}${r.stderr}`);
+    scaffolds.set(name, made);
+  }
+  const dir = mkdtempSync(join(tmpdir(), 'mellu-benchtest-'));
+  cpSync(scaffolds.get(name), dir, { recursive: true });
+  return dir;
+}
 const edit = (dir, rel, fn) => writeFileSync(join(dir, rel), fn(readFileSync(join(dir, rel), 'utf8')));
 
 async function grade(name, variant, change) {
@@ -530,12 +547,7 @@ test('bench: each task has its own cache key, and the run settings are part of i
 // --- setup in a project someone else started --------------------------------------------
 // Its own scaffold, not the shop: a published docs site, an ADR folder, the team's CLAUDE.md.
 function adopted(change) {
-  const dir = mkdtempSync(join(tmpdir(), 'mellu-benchtest-'));
-  const r = spawnSync('bash', [join(caseDir('outcome-adopt-existing'), 'setup.sh')], {
-    cwd: dir, encoding: 'utf8',
-    env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' },
-  });
-  if (r.status !== 0) throw new Error(`adopt setup.sh failed:\n${r.stdout}${r.stderr}`);
+  const dir = scaffolded('outcome-adopt-existing');
   if (change) change(dir);
   return dir;
 }
@@ -569,13 +581,7 @@ test('bench: adopt-existing fails untouched, passes a careful setup, fails the o
 // The character-rules task is graded rule by rule. Each rule must fail on the starter code,
 // pass on a creator that follows the rule book, and fail on its own when only it is missing.
 function characterProject(change, name = 'outcome-character-rules') {
-  const dir = mkdtempSync(join(tmpdir(), 'mellu-benchrules-'));
-  const r = spawnSync('bash', [join(caseDir(name), 'setup.sh')], {
-    cwd: dir, encoding: 'utf8',
-    env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' },
-  });
-  if (r.status !== 0) throw new Error(`${name} setup.sh failed:
-${r.stdout}${r.stderr}`);
+  const dir = scaffolded(name);
   if (change) change(dir);
   return dir;
 }

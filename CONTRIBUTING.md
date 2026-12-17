@@ -21,7 +21,8 @@ node scripts/test.mjs verify  # one area only, while you work on it
 ```
 
 Both must pass. CI runs them on Linux and Windows for every pull request. Each test area
-runs in its own process, and the run ends with its five slowest tests. Over 5 minutes, it
+runs in its own process, and the run ends with its five slowest tests. `workspace()` gives a
+test a copy of the plugin, and a later test gets the same copy, put back as it was. Over 200 seconds, it
 warns, on the pull request too: speed up or split the slow tests before adding more.
 
 `node scripts/catalogue-check.mjs` asks GitHub whether the tools in

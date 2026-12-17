@@ -13,11 +13,12 @@
 //
 // No dependencies and no test framework, matching the rest of the repo: everything here
 // runs on a stock Node with `node scripts/test.mjs`.
-import { cpSync, mkdtempSync, rmSync, readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdtempSync, rmSync, readFileSync, writeFileSync, existsSync, lstatSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { join, resolve, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { execFile } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { trust } from '../scripts/trust.mjs';
 
@@ -27,12 +28,28 @@ export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // One pristine copy is made per run and then cloned per test. Copying the working tree
 // rather than exporting from git is deliberate: the working tree is what is under review,
 // and it means the suite works on an uncommitted change.
-// evals/results is run output, git-ignored, and can hold hundreds of saved workspaces.
-// research/ is git-ignored local notes and run records: on 2026-10-14 it was 644 of the
-// ~1,000 files each test copied, and no test reads it.
-const SKIP = new Set(['.git', 'node_modules', 'research']);
-const SKIP_PATHS = new Set(['evals/results']);
+//
+// Only what belongs to the plugin, as git knows it: every tracked file as it is now, and new
+// ones git does not ignore. A list of folders to leave out was here before, and each thing left
+// in the project went into every copy until someone noticed: research/ in October (644 of 1,000
+// files), then in December a 30 MB archive, pictures and old results, 94 times a run.
+const MAX_NEW_BYTES = 1 << 20; // a new file larger than this is something lying around
+function pluginFiles() {
+  const list = (...args) => {
+    const r = spawnSync('git', ['ls-files', '-z', ...args], { cwd: repoRoot, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+    if (r.error || r.status !== 0) throw new Error(`the tests need git to know which files are the plugin's: ${r.error?.message ?? r.stderr}`);
+    return r.stdout.split('\0').filter(Boolean);
+  };
+  const has = (rel) => existsSync(join(repoRoot, rel));
+  return [
+    ...list().filter(has), // one deleted and not yet committed is still listed
+    ...list('--others', '--exclude-standard').filter((rel) => has(rel) && statSync(join(repoRoot, rel)).size <= MAX_NEW_BYTES),
+  ];
+}
 let pristineDir = null;
+// What stateOf said of each copy when it was whole. Its own, not the pristine one's: Windows
+// rounds a file's time when it is copied, and every file then looked changed.
+const whole = new Map();
 const temps = [];
 
 function tempDir(prefix) {
@@ -50,13 +67,12 @@ export function cleanup() {
 function pristine() {
   if (pristineDir) return pristineDir;
   pristineDir = join(tempDir('mellu-pristine-'), 'plugin');
-  cpSync(repoRoot, pristineDir, {
-    recursive: true,
-    filter: (src) => {
-      const rel = src.slice(repoRoot.length + 1).split(/[\\/]/);
-      return !SKIP.has(rel[0]) && !SKIP_PATHS.has(rel.slice(0, 2).join('/'));
-    },
-  });
+  const folders = new Set();
+  for (const rel of pluginFiles()) {
+    const to = join(pristineDir, rel);
+    if (!folders.has(dirname(to))) { mkdirSync(dirname(to), { recursive: true }); folders.add(dirname(to)); }
+    copyFileSync(join(repoRoot, rel), to);
+  }
   return pristineDir;
 }
 
@@ -64,15 +80,69 @@ function pristine() {
 // Async so a caller can move to a non-blocking copy, but the copy itself is synchronous:
 // on Windows fs.promises.cp took twice as long (0.9s against 0.5s), and since each suite
 // runs in its own process, a blocking copy holds up only its own suite.
+//
+// A copy is used again by a later test, once what this one changed is put back: making and
+// deleting 94 of them was most of the run. Only a test started by runAll gives its copy back.
+const free = [];
+const running = new AsyncLocalStorage();
 export async function workspace() {
-  const dir = join(tempDir('mellu-work-'), 'plugin');
-  cpSync(pristine(), dir, { recursive: true });
+  const from = pristine();
+  let dir = free.pop();
+  if (!dir) {
+    dir = join(tempDir('mellu-work-'), 'plugin');
+    cpSync(from, dir, { recursive: true });
+    whole.set(dir, stateOf(dir));
+  }
+  running.getStore()?.push(dir);
   return dir;
+}
+
+// Every file and folder under `dir`, with the size and time that a change to it would change.
+function stateOf(dir) {
+  const found = new Map();
+  for (const e of readdirSync(dir, { recursive: true, withFileTypes: true })) {
+    const path = join(e.parentPath ?? e.path, e.name);
+    const s = e.isDirectory() ? null : lstatSync(path);
+    found.set(path.slice(dir.length + 1), s ? `${s.size} ${s.mtimeMs} ${e.isFile()}` : 'folder');
+  }
+  return found;
+}
+
+/** Puts a used copy back as it was. Exported for its own test. */
+export function restore(dir) {
+  const now = stateOf(dir);
+  const original = whole.get(dir);
+  let changed = false;
+  for (const rel of now.keys()) {
+    const was = original.get(rel);
+    if (was === undefined || (was === 'folder') !== (now.get(rel) === 'folder')) {
+      rmSync(join(dir, rel), { recursive: true, force: true });
+      changed = true;
+    }
+  }
+  // Folders come before what is in them, as they are listed.
+  for (const [rel, was] of original) {
+    if (was === now.get(rel)) continue;
+    changed = true;
+    if (was === 'folder') mkdirSync(join(dir, rel), { recursive: true });
+    else copyFileSync(join(pristineDir, rel), join(dir, rel));
+  }
+  if (changed) whole.set(dir, stateOf(dir));
+  return dir;
+}
+
+function giveBack(dirs) {
+  for (const dir of dirs) {
+    try { free.push(restore(dir)); } catch { /* something still holds it: the next test gets a new one */ }
+  }
 }
 
 // The gate runs a contract only once a person approved it (scripts/trust.mjs). Every child
 // process inherits this, so the suite records approvals in a temp file and never in the
 // real home of whoever runs it.
+// Git puts 14 sample files into every new repository, and the tests make and copy hundreds.
+process.env.GIT_TEMPLATE_DIR = tempDir('mellu-git-');
+
 process.env.MELLU_TRUST_FILE = join(tempDir('mellu-trust-'), 'trusted-checks.json');
 
 // A bare project directory with a verify contract, for exercising the gate. Not the plugin.
@@ -216,12 +286,14 @@ export async function runAll() {
       if (i >= cases.length) return;
       const c = cases[i];
       const t0 = Date.now();
+      const used = [];
       try {
-        await c.fn();
+        await running.run(used, c.fn);
         results[i] = { name: c.name, ok: true, ms: Date.now() - t0 };
       } catch (e) {
         results[i] = { name: c.name, ok: false, ms: Date.now() - t0, error: e };
       }
+      giveBack(used);
       process.stdout.write(results[i].ok ? '.' : 'x');
     }
   };
