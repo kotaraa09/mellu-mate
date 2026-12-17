@@ -53,6 +53,7 @@ const updateInfo = atom({ plugin: 'mellu', key: 'update' } as const, { current: 
 // What Blast Radius kept, and what the panel is asking about it; see kept.ts.
 const keptItems = atom({ plugin: 'mellu', key: 'kept' } as const, [])
 const keptTalk = atom({ plugin: 'mellu', key: 'keptTalk' } as const, {})
+const keptShown = atom({ plugin: 'mellu', key: 'keptShown' } as const, false)
 // Newer rules than the ones this project was set up with; see rules.ts.
 const rulesInfo = atom({ plugin: 'mellu', key: 'rules' } as const, null)
 
@@ -592,7 +593,7 @@ const runUpdate = async ($: any) => {
 }
 
 // --- the trash and the database copies (kept.ts) -------------------------------------------
-const KEPT_SHOWN = 5
+const KEPT_ROWS = 3
 const KEPT_SCRIPT = '/plugins/blast-radius/scripts/kept.mjs'
 const runKept = async ($: any, what: 'list' | 'restore' | 'empty', id?: string): Promise<string> =>
   (await $.process.run(['node', `${$.plugin.root}${KEPT_SCRIPT}`, what, await $.session.root(), ...(id ? [id] : [])], { timeoutMs: 9 * 60_000 })).stdout
@@ -924,10 +925,10 @@ export const register: Register = (on) => {
     // Read side by side, and the figures fresh: the panel shows how full the conversation is
     // now, not as it was at the end of the last request.
     // The split is /context's own `summary` count: estimated here, with no request to the API.
-    const [s, kept, live, brief, last, asking, now, context, upd, engineCards, showSkills, f, gone, keeps, talk, rules] = await Promise.all([
+    const [s, kept, live, brief, last, asking, now, context, upd, engineCards, showSkills, f, gone, keeps, talk, showKept, rules] = await Promise.all([
       readSettings($), read($, usage), readUsage($), read($, controlsBrief), read($, pressed), read($, clearAsk), $.clock.now(),
       $.session.usage({ breakdown: 'summary' }).then((x: any) => x?.context, () => null),
-      read($, updateInfo), engineDrawsCards($), read($, skillsShown), read($, fresh), read($, away), read($, keptItems), read($, keptTalk), read($, rulesInfo),
+      read($, updateInfo), engineDrawsCards($), read($, skillsShown), read($, fresh), read($, away), read($, keptItems), read($, keptTalk), read($, keptShown), read($, rulesInfo),
     ])
     // A companion skill shows only where it is installed, looked for once the list opens.
     const skillsListed = showSkills
@@ -1213,12 +1214,13 @@ export const register: Register = (on) => {
                 <Button key="away-stay" label="Stay here" onPress={dismiss} />
               </Box>,
             ])
-    // What was deleted or copied, with its way back. Shown only while there is something.
+    // What was deleted or copied, with its way back. One closed line at the bottom, like the
+    // skills list, and only while there is something: open in the middle, it pushed the settings
+    // out of view (2026-12-17). Closing it also clears what it last said.
     const asksFor = keeps.find((k) => k.id === talk.asks)
     const stuck = keeps.find((k) => k.id === talk.failed?.id)
-    const keptBox = (keeps.length > 0 || talk.said) && (
-      <Box key="kept" flexDirection="column" gap={1}>
-        {heading('kept-heading', 'Trash and copies', keptTotal(keeps) > 0 && <Text size="footnote" color="subtle">{size(keptTotal(keeps))}</Text>)}
+    const keptItemsList = showKept && (
+      <Box key="kept-items" flexDirection="column" gap={1}>
         {talk.busy && line('Working on it...')}
         {talk.said && <Text key="kept-said" color="success" wrap="wrap">{talk.said}</Text>}
         {talk.failed && (
@@ -1247,10 +1249,18 @@ export const register: Register = (on) => {
                 <Button key="kept-no" label="Cancel" onPress={() => update($, keptTalk, () => ({}))} />
               </Box>,
             ])
-            : keeps.slice(0, KEPT_SHOWN).map((k) => row(`kept-${k.id}`, keptTitle(k), keptNote(k, now),
+            : keeps.slice(0, KEPT_ROWS).map((k) => row(`kept-${k.id}`, keptTitle(k), keptNote(k, now),
               <Button key={`put-back-${k.id}`} label="Put back" onPress={() => (k.kind === 'database' ? update($, keptTalk, () => ({ asks: k.id })) : putBack($, k))} />))}
-        {!talk.asks && keeps.length > KEPT_SHOWN && line(`And ${keeps.length - KEPT_SHOWN} older. Ask Claude to bring one back.`)}
-        {!talk.asks && keeps.length > 0 && <Box><Button key="kept-empty" plain dimColor label="Empty" onPress={() => update($, keptTalk, () => ({ asks: 'empty' }))} /></Box>}
+        {!talk.asks && keeps.length > KEPT_ROWS && line(`And ${keeps.length - KEPT_ROWS} older. Ask Claude to bring one back.`)}
+        {!talk.asks && keeps.length > 0 && <Box><Button key="kept-empty" plain dimColor label={keptTotal(keeps) > 0 ? `Empty (${size(keptTotal(keeps))})` : 'Empty'} onPress={() => update($, keptTalk, () => ({ asks: 'empty' }))} /></Box>}
+      </Box>
+    )
+    const keptBox = (keeps.length > 0 || talk.said) && (
+      <Box key="kept" flexDirection="column" gap={1}>
+        {heading('kept-heading', 'Trash and copies',
+          <Button key="kept-list" plain dimColor label={showKept ? 'Hide' : `Show ${keeps.length}`}
+            onPress={async () => { await update($, keptTalk, (t) => (t.busy ? t : {})); await update($, keptShown, (shown) => !shown) }} />)}
+        {keptItemsList}
       </Box>
     )
     const askRules = rules && rules.edited.length > 0 && (
@@ -1318,7 +1328,6 @@ export const register: Register = (on) => {
               onPress: ask('undo', 'Undo', 'I want to undo the last change. Tell me what you would restore before you change anything.') },
           ], true)}
         </Box>
-        {keptBox}
         <Box key="settings" flexDirection="column" gap={1}>
           {heading('settings-heading', 'Settings')}
           {/* With no git, the row says so even with the descriptions hidden: the button alone does not say why. */}
@@ -1374,6 +1383,7 @@ export const register: Register = (on) => {
             </Box>
           )}
         </Box>
+        {keptBox}
         {conversation}
         <Text color="promptBorder" wrap="truncate">{RULE}</Text>
         <Box justifyContent="flex-end" alignItems="center" gap={1}>
