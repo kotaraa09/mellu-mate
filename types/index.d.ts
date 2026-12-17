@@ -107,6 +107,29 @@ export type UpdateInfo = {
   status: 'idle' | 'updating' | 'done' | 'failed'
 }
 
+// Something Blast Radius kept: files moved to its trash, or a copy of a database
+// (plugins/blast-radius/scripts/kept.mjs).
+export type Kept = {
+  id: string
+  kind: 'trash' | 'database'
+  name: string
+  at: number
+  files?: number | null
+  bytes?: number | null
+  // The folder that holds it.
+  store?: string
+}
+
+// What the control panel is asking or saying about them.
+export type KeptTalk = {
+  // Waiting for a yes: delete it all, or put this database back.
+  asks?: 'empty' | string
+  busy?: boolean
+  said?: string
+  // A database that would not go back, and why.
+  failed?: { id: string; why: string }
+}
+
 // After a break: what the next message costs for storing the conversation again, against a
 // fresh start (hooks/fresh-start.ts).
 export type Away = { tokens: number; goOnUsd: number; freshUsd: number }
@@ -191,6 +214,9 @@ declare module 'claude-code' {
       featurePicked: string | null
       // A newer release, and how its update went.
       update: UpdateInfo
+      // The trash and the database copies, and what the panel is asking about them.
+      kept: Kept[]
+      keptTalk: KeptTalk
     }
   }
 }

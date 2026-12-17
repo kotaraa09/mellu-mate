@@ -19,7 +19,7 @@
     {
       "name": "blast-radius",
       "source": "./plugins/blast-radius",
-      "description": "Holds a risky command, such as rm -rf or git reset --hard, and shows what it would delete before you press Proceed or Cancel. From Anthropic's playground (Apache-2.0), adapted for Windows; a companion to Mellu.mate."
+      "description": "Holds a risky command, such as rm -rf or a database reset, and shows what it would delete before it runs. Deleted files can go to a trash, and a database can be copied first. From Anthropic's playground (Apache-2.0), adapted for Windows; a companion to Mellu.mate."
     }
   ]
 }

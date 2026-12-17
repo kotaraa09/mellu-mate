@@ -15,10 +15,13 @@
 // Changed for Mellu.mate (see PROVENANCE.md): it holds PowerShell commands too, and it
 // measures with `$.fs` instead of bash and waits with Node instead of `sleep`. On
 // Windows there is no `sleep`, and `bash` there can be WSL's, which sees other paths,
-// so the original refused every risky command with an error.
+// so the original refused every risky command with an error. It also holds commands that
+// wipe a database (data-risk.mjs), and offers a trash and a copy first (scripts/kept.mjs).
 //
 // The host reads `on(...)` and `$.noun.method(...)` from source, so they are
 // spelled literally, and helpers that take `$` are top-level functions.
+
+import { HARMLESS, dataConnector, dataText, dataTool, isDatabaseFile, scriptName, sqlErases } from "./data-risk.mjs";
 
 const PANE_ID = "blast-radius";
 const POLL_MS = 250;
@@ -39,11 +42,14 @@ export function register(on) {
   });
 
   on("tool.call", async ($, e, next) => {
-    if (e.tool !== "Bash" && e.tool !== "PowerShell") {
+    const isShell = e.tool === "Bash" || e.tool === "PowerShell";
+    if (!isInteractive || (!isShell && !String(e.tool).startsWith("mcp__"))) {
       return next(e);
     }
-    const risk = classify(String(e.command ?? ""), e.tool === "PowerShell" ? "powershell" : "bash");
-    if (risk === null || !isInteractive) {
+    const shell = e.tool === "PowerShell" ? "powershell" : "bash";
+    const command = String(e.command ?? "");
+    const risk = await withFile($, isShell ? (classify(command, shell) ?? await hiddenRisk($, command, shell)) : dataConnector(e.tool, e));
+    if (risk === null) {
       return next(e);
     }
     // One hold at a time. If another risky call is already held (a subagent's,
@@ -55,7 +61,7 @@ export function register(on) {
       }
       await pause($);
     }
-    const mine = { command: String(e.command), risk, report: null, decision: null, where: "pane" };
+    const mine = { command: isShell ? command : risk.text, risk, report: null, decision: null, where: "pane", busy: null };
     held = mine;
 
     let opened = { isPlaced: false };
@@ -70,6 +76,9 @@ export function register(on) {
         ? { summary: `${risk.label} in ${risk.dir}`, lines: [], note: `Couldn't find the folder ${risk.dir}, so I couldn't measure what this would change.` }
         : await measure($, risk, cwd);
       summary = mine.report.summary;
+      if (cwd !== null) {
+        await offerToKeep($, mine, cwd);
+      }
 
       opened = await $.ui.open({ id: PANE_ID, title: "Blast Radius", focus: true, rows: paneRows(mine.report) });
       if (!opened.isPlaced) {
@@ -88,6 +97,22 @@ export function register(on) {
           break;
         }
         await pause($);
+        if (mine.decision === "keep") {
+          // What is kept is finished before the command may run. A failure says why and asks
+          // again: nothing has run, and the buttons that are left are still the user's choice.
+          mine.busy = mine.keep.doing;
+          $.ui.invalidate("ui.render");
+          const kept = await keep($, mine.keep);
+          mine.busy = null;
+          if (kept.ok) {
+            mine.kept = kept;
+          } else {
+            mine.report = { ...mine.report, problem: `${mine.keep.failed}: ${kept.why}. Nothing has run.` };
+            mine.keep = null;
+            mine.decision = null;
+          }
+          $.ui.invalidate("ui.render");
+        }
       }
     } catch {
       mine.decision = "error"; // anything unexpected refuses the command
@@ -111,6 +136,18 @@ export function register(on) {
     if (decision === "proceed") {
       $.ui.toast("Blast Radius: running it");
       return next(e);
+    }
+    if (decision === "keep") {
+      $.ui.toast(mine.keep.what === "trash" ? `Moved to the trash: ${mine.kept.name}` : `Saved a copy of ${mine.kept.name}. Running it`);
+      // The files are gone from their place, so the command now finds nothing to delete and
+      // does the rest of its work. A delete without -f stops at a missing file instead.
+      if (mine.keep.what === "copy" || mine.keep.canRun) {
+        return next(e);
+      }
+      return {
+        deny: `The user chose to move it to the trash instead: ${mine.kept.name} is gone from its place, so treat the delete as done. ` +
+          "The command itself did not run. If it did anything besides the delete, run that part alone.",
+      };
     }
     const why = {
       cancel: "the user pressed Cancel",
@@ -159,14 +196,49 @@ function joinDir(dir, arg) {
   return dir ? `${dir}/${arg}` : arg;
 }
 
-/** The first risky segment of a shell command, or null. `shell`: "bash" or "powershell". */
+/**
+ * What a shell command risks, or null. `shell`: "bash" or "powershell". Every delete in it is
+ * one risk with several `parts`, so the report and the trash leave none out. Of other kinds
+ * the first is measured, and `also` names the rest.
+ */
 function classify(command, shell = "bash") {
+  const found = segmentsOf(command, shell);
+  const data = dataText(command, found.heads);
+  const risks = data && !found.risks.some((r) => r.kind === "data") ? [{ ...data, dir: found.dir }, ...found.risks] : found.risks;
+  const deletes = risks.filter((r) => r.kind === "rm");
+  // Wiping data comes first: it is the one that does not come back.
+  const first = risks.find((r) => r.kind === "data") ?? risks.find((r) => r.kind !== "sql-file") ?? risks[0];
+  if (first === undefined) {
+    return null;
+  }
+  const also = [...new Set(risks.filter((r) => r !== first && !(first.kind === "rm" && r.kind === "rm")).map((r) => r.label))];
+  return first.kind === "rm"
+    ? { ...first, parts: deletes, targets: deletes.flatMap((d) => d.targets), isForced: shell === "bash" && deletes.every((d) => d.isForced), also }
+    : { ...first, also };
+}
+
+/**
+ * The command without the texts it carries. `cat > notes.md <<EOF` writes the lines that
+ * follow and runs none of them; a text handed to a shell is run, so it stays.
+ */
+function withoutTexts(command, shell) {
+  if (shell === "powershell") {
+    return command.replace(/@(['"])\r?\n[\s\S]*?\n\1@/g, "text");
+  }
+  return command.replace(/^(.*?)<<-?[ \t]*(['"]?)(\w+)\2([^\n]*)\n[\s\S]*?\n[ \t]*\3(?=[\s)]|$)/gm, (all, before, _quote, _end, after) =>
+    (/(^|[\s;|&(/])(ba|z|da|k)?sh(\s+-\w+)*\s*$|\bssh\b/.test(before) || /\|\s*(sudo\s+)?(ba|z|da|k)?sh\b/.test(after) ? all : `${before} << ${after}`));
+}
+
+/** The risky commands on a line, the start of each command, and the folder it ends in. */
+function segmentsOf(command, shell) {
+  const risks = [];
+  const heads = [];
   let dir = null; // where a `cd` earlier on the line moved to; null means the session folder
   const scopes = []; // dir to restore when a ( subshell ) closes
   const pushed = []; // pushd stack, for popd
   // A PowerShell block, `if (...) { Remove-Item ... }`, holds commands of its own.
   const separators = shell === "powershell" ? /&&|\|\||;|\||\n|\{|\}/ : /&&|\|\||;|\||\n/;
-  for (const raw of command.split(separators)) {
+  for (const raw of withoutTexts(command, shell).split(separators)) {
     const opens = (raw.match(/^\s*\(+/)?.[0].trim().length) ?? 0;
     // Trailing redirects and & don't hide a closing ) : `(cd sub && make) > log`.
     const tail = raw.replace(/(?:\s*(?:\d*>>?|&>>?|<)\s*\S+|\s*&)+\s*$/, "");
@@ -174,16 +246,43 @@ function classify(command, shell = "bash") {
     for (let k = 0; k < opens; k += 1) {
       scopes.push(dir);
     }
-    const risk = classifySegment(raw, dir, pushed, shell);
-    if (risk !== null && risk.cd === undefined) {
-      return risk;
+    const words = commandWords(raw);
+    if (words.length > 0) {
+      heads.push(words.join(" "));
     }
-    if (risk !== null) {
+    const risk = classifySegment(words, dir, pushed, shell);
+    if (risk !== null && risk.cd === undefined) {
+      risks.push(risk);
+    } else if (risk !== null) {
       dir = risk.cd; // a cd, pushd or popd moved the folder
     }
     for (let k = 0; k < closes && scopes.length > 0; k += 1) {
       dir = scopes.pop(); // a cd inside ( ... ) doesn't outlive it
     }
+  }
+  return { risks, heads, dir };
+}
+
+// What an npm script runs, which the command line does not show.
+// Only data is looked for in a script: `npm run build` deleting its own dist is no news.
+async function hiddenRisk($, command, shell) {
+  const { heads, dir } = segmentsOf(command, shell);
+  const names = heads.map((h) => scriptName(h.split(" "))).filter(Boolean);
+  if (names.length === 0) {
+    return null;
+  }
+  try {
+    const sessionCwd = await $.session.cwd();
+    const cwd = dir ? await resolveDir($, sessionCwd, dir) : sessionCwd;
+    const scripts = JSON.parse(String(await $.fs.read(`${cwd}/package.json`))).scripts ?? {};
+    for (const name of names) {
+      const risk = typeof scripts[name] === "string" ? classify(scripts[name], "bash") : null;
+      if (risk !== null && (risk.kind === "data" || risk.kind === "sql-file")) {
+        return { ...risk, label: `${name} (${risk.label})`, dir: dir && risk.dir ? `${dir}/${risk.dir}` : dir ?? risk.dir };
+      }
+    }
+  } catch {
+    // no package.json here, or not one that can be read
   }
   return null;
 }
@@ -198,8 +297,24 @@ const PS_CD = new Set(["set-location", "sl", "chdir"]);
 // Named parameters whose value is not a path to delete.
 const PS_VALUE_OPTIONS = /^-(filter|include|exclude|stream|credential|erroraction|ea|warningaction|wa|informationaction|ia)$/i;
 
-/** One segment: a risk, { cd } for a folder change, or null. */
-function classifySegment(segment, dir, pushed, shell = "bash") {
+/** `psql -f reset.sql`: held when the file erases something, and only then. */
+async function withFile($, risk) {
+  if (risk === null || risk.kind !== "sql-file") {
+    return risk;
+  }
+  let effect = null;
+  try {
+    const sessionCwd = await $.session.cwd();
+    const cwd = risk.dir ? await resolveDir($, sessionCwd, risk.dir) : sessionCwd;
+    effect = sqlErases(await $.fs.read(await absolute($, cwd ?? sessionCwd, risk.path)));
+  } catch {
+    // not there, or not text: the command will say so itself
+  }
+  return effect === null ? null : { ...risk, kind: "data", effect };
+}
+
+/** The words of one segment, from the command itself on: no VAR=value, sudo or the like. */
+function commandWords(segment) {
   {
     const words = tokenize(segment.trim().replace(/^[({]+\s*/, "").replace(/\s*[)}]+$/, ""));
     while (words.length > 0 && /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[0])) {
@@ -225,6 +340,13 @@ function classifySegment(segment, dir, pushed, shell = "bash") {
         words.shift();
       }
     }
+    return words;
+  }
+}
+
+/** One segment: a risk, { cd } for a folder change, or null. */
+function classifySegment(words, dir, pushed, shell = "bash") {
+  {
     const [first, ...args] = words;
     if (first === undefined) {
       return null;
@@ -237,8 +359,8 @@ function classifySegment(segment, dir, pushed, shell = "bash") {
       const flags = args.filter((a) => a.startsWith("-"));
       const recursive = flags.some((f) => /^-r(e(c(u(r(s(e)?)?)?)?)?)?(:\$true)?$/i.test(f));
       const force = flags.some((f) => /^-fo(r(c(e)?)?)?(:\$true)?$/i.test(f));
-      if (recursive || force) {
-        const targets = [];
+      const targets = [];
+      {
         for (let i = 0; i < args.length; i += 1) {
           if (PS_VALUE_OPTIONS.test(args[i])) {
             i += 1; // its value
@@ -246,6 +368,9 @@ function classifySegment(segment, dir, pushed, shell = "bash") {
             targets.push(...args[i].split(",").filter(Boolean)); // a, b is a list of two
           }
         }
+      }
+      // One file is not worth a question, unless it is a whole database.
+      if (recursive || force || targets.some(isDatabaseFile)) {
         return { kind: "rm", label: `${cmd} ${flags.join(" ")}`.trim(), targets, dir };
       }
       return null;
@@ -264,9 +389,9 @@ function classifySegment(segment, dir, pushed, shell = "bash") {
       const flags = args.filter((a) => a.startsWith("-"));
       const recursive = flags.some((f) => f === "--recursive" || (/^-[^-]/.test(f) && /[rR]/.test(f)));
       const force = flags.some((f) => f === "--force" || (/^-[^-]/.test(f) && f.includes("f")));
-      if (recursive || force) {
-        const targets = args.filter((a) => !a.startsWith("-") || a === "-");
-        return { kind: "rm", label: `rm ${flags.join(" ")}`.trim(), targets, dir };
+      const targets = args.filter((a) => !a.startsWith("-") || a === "-");
+      if (recursive || force || targets.some(isDatabaseFile)) {
+        return { kind: "rm", label: `rm ${flags.join(" ")}`.trim(), targets, dir, isForced: force };
       }
     }
     if (cmd === "git") {
@@ -299,7 +424,14 @@ function classifySegment(segment, dir, pushed, shell = "bash") {
         return { kind: "git-checkout", label: `git ${sub} -- .`, args: rest, dir: gitDir };
       }
     }
+    const data = dataTool(words);
+    if (data !== null) {
+      return { ...data, dir };
+    }
     const joined = words.join(" ");
+    if (HARMLESS.test(joined)) {
+      return null; // --help, --dry-run
+    }
     if (/\balembic\s+upgrade\b/.test(joined)) {
       return { kind: "migrate", tool: "alembic", label: "alembic upgrade", dir };
     }
@@ -311,6 +443,9 @@ function classifySegment(segment, dir, pushed, shell = "bash") {
     }
     if (/\bmanage\.py\s+migrate\b/.test(joined)) {
       return { kind: "migrate", tool: "django", label: "manage.py migrate", dir };
+    }
+    if (/\bsupabase(@\S+)?\s+db\s+push\b(?!.*--dry-run)/.test(joined)) {
+      return { kind: "migrate", tool: "supabase", label: "supabase db push", dir };
     }
     if (!READ_ONLY.has(cmd) && args.includes("migrate")) {
       return { kind: "migrate", tool: "unknown", label: "migrate", dir };
@@ -370,6 +505,9 @@ async function measure($, risk, cwd) {
     if (risk.kind === "migrate") {
       return await measureMigrations($, risk, cwd);
     }
+    if (risk.kind === "data") {
+      return { summary: risk.effect, lines: [], note: "" };
+    }
     return await measureGit($, risk, cwd);
   } catch (error) {
     return { summary: `${risk.label} (could not measure it)`, lines: [], note: `Could not measure: ${String(error?.message ?? error).slice(0, 200)}` };
@@ -422,6 +560,9 @@ async function walk($, path, tally, cwd) {
   const count = (p, bytes) => {
     tally.files += 1;
     tally.bytes += bytes || 0;
+    if (isDatabaseFile(p) && !/-(wal|journal)$/.test(p)) {
+      tally.databases.push(shown(p));
+    }
     if (tally.lines.length < LIST_MAX) {
       tally.lines.push(shown(p));
     }
@@ -465,23 +606,27 @@ async function measureRm($, risk, cwd) {
     return { summary: "rm with no paths", lines: [], note: "No paths to expand." };
   }
   const paths = [];
-  for (const target of risk.targets) {
-    const matched = await expand($, cwd, target);
-    if (matched === null) {
-      return { summary: `${risk.label} (could not measure it)`, lines: [], note: `I can't read what ${target} names, so I couldn't measure what this would change.` };
+  // Each delete in the folder its own command runs in. `cwd` is the first one's.
+  for (const part of risk.parts) {
+    const base = part.dir === risk.dir ? cwd : part.dir ? await resolveDir($, await $.session.cwd(), part.dir) : await $.session.cwd();
+    for (const target of part.targets) {
+      const matched = base === null ? null : await expand($, base, target);
+      if (matched === null) {
+        return { summary: `${risk.label} (could not measure it)`, lines: [], note: `I can't read what ${target} names, so I couldn't measure what this would change.` };
+      }
+      paths.push(...matched);
     }
-    paths.push(...matched);
   }
   if (paths.length === 0) {
     return { summary: `delete nothing: no file matches ${risk.targets.join(" ")}`, lines: [], note: "The paths don't exist, so it has nothing to remove." };
   }
-  const tally = { files: 0, bytes: 0, lines: [], isCut: false };
+  const tally = { files: 0, bytes: 0, lines: [], databases: [], isCut: false };
   for (const path of paths) {
     await walk($, path, tally, cwd);
   }
   const found = paths.length;
   if (!tally.files) {
-    return { summary: `delete ${found} ${found === 1 ? "path" : "paths"} with no files in ${found === 1 ? "it" : "them"}`, lines: [], note: `Paths: ${risk.targets.join(" ")}` };
+    return { summary: `delete ${found} ${found === 1 ? "path" : "paths"} with no files in ${found === 1 ? "it" : "them"}`, lines: [], note: `Paths: ${risk.targets.join(" ")}`, paths };
   }
   const atLeast = tally.isCut ? "at least " : "";
   return {
@@ -489,6 +634,10 @@ async function measureRm($, risk, cwd) {
     lines: tally.lines,
     more: Math.max(0, tally.files - tally.lines.length),
     note: `Paths: ${risk.targets.join(" ")}`,
+    ...(tally.databases.length > 0 ? { problem: `That includes a database: ${tally.databases.slice(0, 3).join(", ")}` } : {}),
+    paths,
+    files: tally.files,
+    bytes: tally.bytes,
   };
 }
 
@@ -529,6 +678,8 @@ async function measureGit($, risk, cwd) {
       lines: gone.slice(0, LIST_MAX),
       more: Math.max(0, gone.length - LIST_MAX),
       note: "From git clean -n. Untracked files are not in git, so they can't be recovered.",
+      // git quotes a name with unusual letters; those are left to git.
+      ...(gone.length > 0 && !gone.some((g) => g.startsWith('"')) ? { paths: gone.map((g) => `${cwd.replace(/[\\/]+$/, "")}/${g.replace(/\/$/, "")}`) } : {}),
     };
   }
   const status = await $.process.run(["git", "status", "--porcelain"], { cwd, timeoutMs: 15000 });
@@ -610,6 +761,63 @@ async function measureMigrations($, risk, cwd) {
   };
 }
 
+// ---- Keeping it first -----------------------------------------------------
+
+// Runs scripts/kept.mjs. Its answer is one line of JSON, whatever happened.
+async function ask($, what, input, timeoutMs = 60_000) {
+  try {
+    const run = await $.process.run(["node", `${$.plugin.root}/scripts/kept.mjs`, what], { stdin: JSON.stringify(input), timeoutMs });
+    return JSON.parse(run.stdout);
+  } catch (error) {
+    return { ok: false, can: false, why: String(error?.message ?? error).slice(0, 200) };
+  }
+}
+
+const MIGRATE_HINTS = { prisma: { tool: "prisma" }, rails: { tool: "rails" }, django: { tool: "django" } };
+
+/** Adds `keep` to a held call when there is something to keep, and says what there is. */
+async function offerToKeep($, mine, cwd) {
+  const { risk, report } = mine;
+  const root = await $.session.root();
+  if (report.paths?.length > 0) {
+    // With something else risky on the line, the command must not go on by itself afterwards.
+    mine.keep = {
+      what: "trash", label: "Move to trash", doing: "Moving it to the trash...", failed: "It could not be moved",
+      canRun: risk.also?.length === 0 && (risk.kind === "git-clean" || risk.isForced === true),
+      input: { root, paths: report.paths, files: report.files ?? null, bytes: report.bytes ?? null },
+    };
+    return;
+  }
+  if (risk.kind !== "data" && risk.kind !== "migrate") {
+    return;
+  }
+  const hint = risk.kind === "migrate" ? MIGRATE_HINTS[risk.tool] ?? { tool: "env" } : risk.hint;
+  const db = hint ? await ask($, "where", { root, cwd, hint }) : { can: false };
+  const isRemote = risk.isRemote || db.isRemote;
+  const name = db.found ? `${db.name} (${db.engine}${db.bytes ? `, ${size(db.bytes)}` : ""}, ${db.where})` : "";
+  const lines = [
+    name ? `Database: ${name}.` : "",
+    isRemote ? "It is not on this computer, so it may be the one your users are on." : "",
+  ];
+  if (db.can) {
+    mine.keep = {
+      what: "copy", label: "Save a copy, then run", doing: `Saving a copy of ${db.name}...`, failed: "The copy failed",
+      input: { root, cwd, hint },
+    };
+    lines.push("You can put the copy back from the control panel.");
+  } else if (risk.kind === "data") {
+    lines.push(db.why ? `I can't save a copy first: ${db.why}.` : "I can't save a copy of this one first.",
+      "If the data matters, press Cancel and make a backup where the database lives.");
+  }
+  mine.report = { ...report, note: [report.note, ...lines].filter(Boolean).join(" ") };
+}
+
+/** Does it: { ok, name } or { ok: false, why }. A large database may take minutes. */
+async function keep($, what) {
+  const done = await ask($, what.what, what.input, 9 * 60_000);
+  return done.ok ? done : { ok: false, why: done.why ?? "no reason was given" };
+}
+
 function size(bytes) {
   if (!Number.isFinite(bytes) || bytes < 1024) {
     return `${bytes || 0} B`;
@@ -627,7 +835,7 @@ function size(bytes) {
 // ---- Drawing --------------------------------------------------------------
 
 function paneRows(report) {
-  return Math.min(24, 9 + report.lines.length + (report.more ? 1 : 0));
+  return Math.min(24, 9 + report.lines.length + (report.more ? 1 : 0) + (report.problem ? 1 : 0) + Math.floor((report.note?.length ?? 0) / 80));
 }
 
 function draw(t, state) {
@@ -652,18 +860,30 @@ function draw(t, state) {
       Text({ key: "title", bold: true, color: "yellow", children: `⚠ Blast Radius · ${state.risk.label}` }),
       Text({ key: "cmd", children: [Text({ dimColor: true, children: "Command  " }), Text({ bold: true, children: state.command })], wrap: "truncate-end" }),
       Text({ key: "sum", children: [Text({ dimColor: true, children: "Would    " }), Text({ color: "red", bold: true, children: report.summary })] }),
+      state.risk.also?.length > 0 ? Text({ key: "also", children: [Text({ dimColor: true, children: "And      " }), Text({ color: "red", children: state.risk.also.join(", ") })] }) : null,
       Box({ key: "list", flexDirection: "column", marginTop: 1, children: list }),
+      report.problem ? Text({ key: "problem", color: "red", children: report.problem, wrap: "wrap" }) : null,
       report.note ? Text({ key: "note", dimColor: true, italic: true, children: report.note, wrap: "wrap" }) : null,
       Box({
         key: "buttons",
         marginTop: 1,
-        gap: 2,
-        children: [
-          Button({ key: "proceed", label: "Proceed", hotkey: "1", plain: true, onPress: decide("proceed") }),
+        columnGap: 2,
+        flexWrap: "wrap",
+        // 1 and 2 keep their meaning whatever else is offered: someone may press them unread.
+        children: state.busy ? [Text({ key: "busy", children: state.busy })] : [
+          state.keep ? Button({ key: "keep", label: state.keep.label, hotkey: "3", plain: true, onPress: decide("keep") }) : null,
+          Button({ key: "proceed", label: proceedLabel(state), hotkey: "1", plain: true, onPress: decide("proceed") }),
           Button({ key: "cancel", label: "Cancel", hotkey: "2", plain: true, autoFocus: true, onPress: decide("cancel") }),
           Text({ key: "hint", dimColor: true, children: "Claude is waiting on your answer" }),
         ],
       }),
     ],
   });
+}
+
+function proceedLabel(state) {
+  if (!state.keep) {
+    return "Proceed";
+  }
+  return state.keep.what === "trash" ? "Delete for good" : "Run without a copy";
 }

@@ -6,7 +6,7 @@ import { expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
 // A Windows project: C:/p holds dist/ with two files and a folder of one.
-const windows = (on: On, ran: string[]) => {
+const windows = (on: On, ran: string[], kept?: (e: any) => unknown) => {
   const dirs: Record<string, { name: string; kind: 'file' | 'dir'; size: number }[]> = {
     'C:/p/dist': [{ name: 'app.js', kind: 'file', size: 2048 }, { name: 'img', kind: 'dir', size: 0 }, { name: 'index.html', kind: 'file', size: 1024 }],
     'C:/p/dist/img': [{ name: 'logo.png', kind: 'file', size: 4096 }],
@@ -23,6 +23,7 @@ const windows = (on: On, ran: string[]) => {
   on('fs.list', async (_$, e: any) => ({ value: (dirs[norm(e.path)] ?? []).map((d) => ({ ...d, mtimeMs: 0, isLink: false })) }) as any)
   on('process.run', async (_$, e: any) => {
     ran.push(e.argv.join(' '))
+    if (kept && /kept\.mjs$/.test(String(e.argv[1]))) return { value: { exitCode: 0, stdout: JSON.stringify(kept(e)), stderr: '' } } as any
     // A real wait, as the hold's pause is: an instant one would never let the test act.
     await new Promise((resolve) => setTimeout(resolve, 5))
     return { value: { exitCode: 0, stdout: '', stderr: '' } } as any
@@ -112,4 +113,129 @@ test('nothing is held when nobody is at the screen', async ($, on) => {
   const result: any = await $.tool.call({ tool: 'Bash', command: 'rm -rf dist' } as any)
   expect(result.deny).toBeUndefined()
   expect(ran.length).toBe(0)
+})
+
+// --- data: the trash, the copy, and what is held for them (Mellu.mate's) -------------------
+// The Windows project above, with scripts/kept.mjs answering from `says`, and what it was sent.
+const keeping = (on: On, ran: string[], says: Record<string, unknown>, files: Record<string, string> = {}) => {
+  const asked: { what: string; input: any }[] = []
+  windows(on, ran, (e) => {
+    asked.push({ what: e.argv[2], input: JSON.parse(e.stdin ?? e.init?.stdin ?? 'null') })
+    return says[e.argv[2]] ?? { ok: false, why: 'not set' }
+  })
+  on('session.root', async () => ({ value: 'C:/p' }) as any)
+  on('ui.toast', async () => ({ value: undefined }) as any)
+  on('fs.read', async (_$, e: any) => {
+    const text = files[String(e.path).replace(/\\/g, '/')]
+    if (text === undefined) throw new Error(`not found: ${e.path}`)
+    return { value: text } as any
+  })
+  return asked
+}
+const DEV_DB = { found: true, can: true, name: 'dev.db', engine: 'SQLite', bytes: 2048, where: 'on this computer', isRemote: false }
+
+test('a delete can go to the trash, and the command then runs on without the files', async ($, on) => {
+  const ran: string[] = []
+  const asked = keeping(on, ran, { trash: { ok: true, id: 'x', name: 'dist' } })
+  const hold = await held($, ran, 'Bash', 'rm -rf dist && npm run build')
+  if (!hold) return
+  expect(await hold.ui.find({ type: 'Button', key: 'proceed' })).toBeDefined()
+  await hold.ui.press({ key: 'keep' })
+  await hold.ui.unmount()
+  const result: any = await hold.call
+  expect(result.deny).toBeUndefined()
+  expect(asked.map((a) => a.what)).toEqual(['trash'])
+  expect(asked[0]!.input.paths).toEqual(['C:/p/dist'])
+})
+
+test('a PowerShell delete to the trash is reported as done, since it would stop at a missing file', async ($, on) => {
+  const ran: string[] = []
+  keeping(on, ran, { trash: { ok: true, id: 'x', name: 'dist' } })
+  const hold = await held($, ran, 'PowerShell', 'Remove-Item -Recurse dist')
+  if (!hold) return
+  await hold.ui.press({ key: 'keep' })
+  await hold.ui.unmount()
+  const result: any = await hold.call
+  expect(result.deny).toMatch(/treat the delete as done/)
+})
+
+test('a move that fails says why, runs nothing, and still waits for an answer', async ($, on) => {
+  const ran: string[] = []
+  keeping(on, ran, { trash: { ok: false, why: 'another program has it open' } })
+  const hold = await held($, ran, 'Bash', 'rm -rf dist')
+  if (!hold) return
+  await hold.ui.press({ key: 'keep' })
+  await hold.ui.unmount()
+  let ui: any
+  for (let i = 0; i < 200; i++) {
+    ui = await $.ui.mount({ plugin: 'blast-radius', surface: 'terminal', ...pane })
+    if (await ui.find({ type: 'Text', text: /Nothing has run/ })) break
+    await ui.unmount()
+  }
+  expect(await ui.find({ type: 'Text', text: /another program has it open\. Nothing has run/ })).toBeDefined()
+  expect(await ui.find({ key: 'keep' })).toBeUndefined()
+  await ui.press({ key: 'cancel' })
+  await ui.unmount()
+  expect(((await hold.call) as any).deny).toMatch(/pressed Cancel/)
+})
+
+test('a command that wipes a database names it, and saves a copy before it runs', async ($, on) => {
+  const ran: string[] = []
+  const asked = keeping(on, ran, { where: DEV_DB, copy: { ok: true, id: 'x', name: 'dev.db' } })
+  const hold = await held($, ran, 'Bash', 'npx prisma migrate reset --force')
+  if (!hold) return
+  expect(await hold.ui.find({ type: 'Text', text: /erase everything in the database/ })).toBeDefined()
+  expect(await hold.ui.find({ type: 'Text', text: /Database: dev\.db \(SQLite, 2\.0 KB, on this computer\)/ })).toBeDefined()
+  await hold.ui.press({ key: 'keep' })
+  await hold.ui.unmount()
+  expect(((await hold.call) as any).deny).toBeUndefined()
+  expect(asked.map((a) => a.what)).toEqual(['where', 'copy'])
+  expect(asked[1]!.input.hint).toEqual({ tool: 'prisma' })
+})
+
+test('one that cannot be copied offers no copy, and says so', async ($, on) => {
+  const ran: string[] = []
+  keeping(on, ran, { where: { ...DEV_DB, can: false, name: 'shop', engine: 'PostgreSQL', bytes: undefined, isRemote: true, where: 'at db.example.com', why: 'this computer does not have pg_dump' } })
+  const hold = await held($, ran, 'Bash', 'psql "$DATABASE_URL" -c "DROP TABLE orders"')
+  if (!hold) return
+  expect(await hold.ui.find({ key: 'keep' })).toBeUndefined()
+  expect(await hold.ui.find({ type: 'Text', text: /may be the one your users are on.*does not have pg_dump/ })).toBeDefined()
+  await hold.ui.press({ key: 'cancel' })
+  await hold.ui.unmount()
+  await hold.call
+})
+
+test('a database connector, an npm script and a SQL file are held for what is inside', async ($, on) => {
+  const ran: string[] = []
+  keeping(on, ran, { where: DEV_DB }, {
+    'C:/p/package.json': JSON.stringify({ scripts: { 'db:fresh': 'prisma migrate reset --force', build: 'rm -rf dist && vite build' } }),
+    'C:/p/wipe.sql': 'TRUNCATE orders;', 'C:/p/look.sql': 'SELECT 1;',
+  })
+  // Under Mellu.mate's own run nothing holds this, and the test steps aside.
+  const probe = await held($, ran, 'Bash', 'rm -rf dist')
+  if (!probe) return
+  await probe.ui.press({ key: 'cancel' })
+  await probe.ui.unmount()
+  await probe.call
+  for (const [tool, input, said] of [
+    ['mcp__supabase__execute_sql', { query: 'DELETE FROM users' }, /erase every row in users/],
+    ['Bash', { command: 'npm run db:fresh' }, /erase everything in the database/],
+    ['Bash', { command: 'sqlite3 dev.db < wipe.sql' }, /erase every row in orders/],
+  ] as const) {
+    const call = $.tool.call({ tool, ...input } as any)
+    let ui: any = null
+    for (let i = 0; i < 200 && !ui; i++) {
+      const tried = await $.ui.mount({ plugin: 'blast-radius', surface: 'terminal', ...pane }).catch(() => null)
+      if (tried && await tried.find({ key: 'proceed' })) ui = tried
+      else await tried?.unmount()
+    }
+    if (!ui) throw new Error(`not held: ${tool} ${JSON.stringify(input)}`)
+    expect(await ui.find({ type: 'Text', text: said })).toBeDefined()
+    await ui.press({ key: 'cancel' })
+    await ui.unmount()
+    expect(((await call) as any).deny).toMatch(/pressed Cancel/)
+  }
+  for (const command of ['npm run build', 'sqlite3 dev.db < look.sql']) {
+    expect(((await $.tool.call({ tool: 'Bash', command } as any)) as any).deny).toBeUndefined()
+  }
 })

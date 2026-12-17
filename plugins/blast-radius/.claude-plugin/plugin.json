@@ -1,7 +1,7 @@
 {
   "name": "blast-radius",
-  "version": "0.1.1",
-  "description": "Holds risky shell commands (rm -rf, Remove-Item -Recurse, git reset --hard, git clean, force push, migrations) and shows what they would change, with Proceed and Cancel buttons. Adapted for Windows and PowerShell by Mellu.mate.",
+  "version": "0.2.0",
+  "description": "Holds risky commands (rm -rf, Remove-Item -Recurse, git reset --hard, git clean, force push, migrations, and anything that wipes a database) and shows what they would change. Deleted files can go to a trash, and a database can be copied first. Adapted by Mellu.mate.",
   "author": {
     "name": "Claude Code DevRel"
   },

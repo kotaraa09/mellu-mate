@@ -23,6 +23,7 @@ const SUITES = [
   ['verify', () => import('../tests/verify.test.mjs')],
   ['scripts', () => import('../tests/scripts.test.mjs')],
   ['shot', () => import('../tests/shot.test.mjs')],
+  ['kept', () => import('../tests/kept.test.mjs')],
   ['connect', () => import('../tests/connect.test.mjs')],
   ['providers', () => import('../tests/providers.test.mjs')],
   ['bench', () => import('../tests/bench.test.mjs')],

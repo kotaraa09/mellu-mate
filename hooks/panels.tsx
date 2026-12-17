@@ -12,11 +12,12 @@
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
-import type { Draft, Fresh, Request, Step, Usage, Waiting } from '../types'
+import type { Draft, Fresh, Kept, KeptTalk, Request, Step, Usage, Waiting } from '../types'
 import { adviceFor, compactWindowOf, clearHeld, clearHistory, clearOnResume, clearOnStart, clearOnTurnEnd, floorNow, holdText, stillLong } from './clear-reminder'
 import { atEnd, atSubmit, cancelDraft, draftChanged } from './estimate-hooks'
 import { FEATURES, FEATURES_DESCRIPTION } from './features'
 import { AWAY_MS, NOTE_MODEL, NOTE_SYSTEM, NOTE_TIMEOUT_MS, NOTE_TOKENS, SUGGEST_AT, awayCost, carryOver, hasNote, holdNote, noteCost, notePrompt, shortLog, takeNote } from './fresh-start'
+import { ago, askToRestore, keptFrom, keptNote, keptTitle, keptTotal, size } from './kept'
 import { HELPERS_DESCRIPTION, helperEnded } from './savvy-progress/register'
 import { type Os, toolsNote } from './tools-check'
 import { ASK_CLAUDE, CHECK_EVERY_MS, PLUGIN_STEP, RELEASES, installedFrom, latestFrom, newer, updateSteps } from './update'
@@ -48,6 +49,9 @@ const fresh = atom({ plugin: 'mellu', key: 'fresh' } as const, NO_NOTE)
 const away = atom({ plugin: 'mellu', key: 'away' } as const, null)
 // A newer release, and the update the button runs; see update.ts.
 const updateInfo = atom({ plugin: 'mellu', key: 'update' } as const, { current: null, latest: null, url: null, status: 'idle' })
+// What Blast Radius kept, and what the panel is asking about it; see kept.ts.
+const keptItems = atom({ plugin: 'mellu', key: 'kept' } as const, [])
+const keptTalk = atom({ plugin: 'mellu', key: 'keptTalk' } as const, {})
 
 export const LEVELS = ['off', 'commit', 'push', 'pr', 'merge'] as const
 
@@ -584,6 +588,36 @@ const runUpdate = async ($: any) => {
   })()
 }
 
+// --- the trash and the database copies (kept.ts) -------------------------------------------
+const KEPT_SHOWN = 5
+const KEPT_SCRIPT = '/plugins/blast-radius/scripts/kept.mjs'
+const runKept = async ($: any, what: 'list' | 'restore' | 'empty', id?: string): Promise<string> =>
+  (await $.process.run(['node', `${$.plugin.root}${KEPT_SCRIPT}`, what, await $.session.root(), ...(id ? [id] : [])], { timeoutMs: 9 * 60_000 })).stdout
+// Looked for as the panel first draws, and after each request from then on: Blast Radius fills
+// it while Claude works. Nothing is run for a user who never opens the panel.
+let keptWanted = false
+const refreshKept = async ($: any) => {
+  const all = keptFrom(await runKept($, 'list'))
+  await update($, keptItems, () => all)
+}
+const putBack = async ($: any, k: Kept) => {
+  if ((await read($, keptTalk)).busy) return
+  await update($, keptTalk, () => ({ busy: true }))
+  let talk: KeptTalk
+  try {
+    const r = JSON.parse(await runKept($, 'restore', k.id))
+    talk = r.ok ? { said: String(r.said) } : { failed: { id: k.id, why: String(r.why) } }
+  } catch { talk = { failed: { id: k.id, why: 'Node.js could not be started' } } }
+  await refreshKept($).catch(() => undefined)
+  await update($, keptTalk, () => talk)
+}
+const emptyKept = async ($: any) => {
+  await update($, keptTalk, () => ({ busy: true }))
+  const ok = await runKept($, 'empty').then(() => true, () => false)
+  await refreshKept($).catch(() => undefined)
+  await update($, keptTalk, () => (ok ? {} : { said: 'It could not be emptied. Is one of the files open in another program?' }))
+}
+
 export const pressedNote = (p: { label: string; isQueued: boolean }): string =>
   p.isQueued ? `Sent: ${p.label}. It starts when Claude finishes the current request.` : `Sent: ${p.label}.`
 
@@ -844,6 +878,7 @@ export const register: Register = (on) => {
     const result = await next(e)
     if (e.agentId !== undefined) return result
     await inOrder(() => endRequest($, e.isAborted === true))
+    if (keptWanted) void refreshKept($).catch(() => undefined)
     return result
   })
 
@@ -854,10 +889,10 @@ export const register: Register = (on) => {
     // Read side by side, and the figures fresh: the panel shows how full the conversation is
     // now, not as it was at the end of the last request.
     // The split is /context's own `summary` count: estimated here, with no request to the API.
-    const [s, kept, live, brief, last, asking, now, context, upd, engineCards, showSkills, f, gone] = await Promise.all([
+    const [s, kept, live, brief, last, asking, now, context, upd, engineCards, showSkills, f, gone, keeps, talk] = await Promise.all([
       readSettings($), read($, usage), readUsage($), read($, controlsBrief), read($, pressed), read($, clearAsk), $.clock.now(),
       $.session.usage({ breakdown: 'summary' }).then((x: any) => x?.context, () => null),
-      read($, updateInfo), engineDrawsCards($), read($, skillsShown), read($, fresh), read($, away),
+      read($, updateInfo), engineDrawsCards($), read($, skillsShown), read($, fresh), read($, away), read($, keptItems), read($, keptTalk),
     ])
     // A companion skill shows only where it is installed, looked for once the list opens.
     const skillsListed = showSkills
@@ -865,6 +900,7 @@ export const register: Register = (on) => {
         .filter((k): k is typeof AVAILABLE_SKILLS[number] => k !== null)
       : []
     if (!updateChecked) { updateChecked = true; void checkForUpdate($).catch(() => undefined) }
+    if (!keptWanted) { keptWanted = true; void refreshKept($).catch(() => undefined) }
     const { Link } = table
     const hasUpdate = upd.current !== null && upd.latest !== null && newer(upd.latest, upd.current)
     // At the top, where an application shows its own update. Gone once it is installed.
@@ -1141,6 +1177,46 @@ export const register: Register = (on) => {
                 <Button key="away-stay" label="Stay here" onPress={dismiss} />
               </Box>,
             ])
+    // What was deleted or copied, with its way back. Shown only while there is something.
+    const asksFor = keeps.find((k) => k.id === talk.asks)
+    const stuck = keeps.find((k) => k.id === talk.failed?.id)
+    const keptBox = (keeps.length > 0 || talk.said) && (
+      <Box key="kept" flexDirection="column" gap={1}>
+        {heading('kept-heading', 'Trash and copies', keptTotal(keeps) > 0 && <Text size="footnote" color="subtle">{size(keptTotal(keeps))}</Text>)}
+        {talk.busy && line('Working on it...')}
+        {talk.said && <Text key="kept-said" color="success" wrap="wrap">{talk.said}</Text>}
+        {talk.failed && (
+          <Box key="kept-failed" flexDirection="column">
+            <Text color="error" wrap="wrap">{`It could not be put back: ${talk.failed.why}.`}</Text>
+            {stuck?.kind === 'database' && (
+              <Box><Button key="kept-ask" label="Ask Claude to help" onPress={() => press($, 'kept-ask', 'Ask Claude to help', () => say($, askToRestore(stuck, talk.failed?.why ?? '')))} /></Box>
+            )}
+          </Box>
+        )}
+        {talk.asks === 'empty'
+          ? box('kept-empty-ask', 'warning', [
+            <Text key="t" weight="semibold" wrap="wrap">{`Delete ${keeps.length === 1 ? 'this' : `all ${keeps.length}`} for good?`}</Text>,
+            <Box key="n">{line("You can't bring any of it back after this.")}</Box>,
+            <Box key="b" gap={1}>
+              <Button key="kept-empty-yes" label="Delete for good" onPress={() => emptyKept($)} />
+              <Button key="kept-no" label="Cancel" onPress={() => update($, keptTalk, () => ({}))} />
+            </Box>,
+          ])
+          : asksFor
+            ? box('kept-restore-ask', 'warning', [
+              <Text key="t" weight="semibold" wrap="wrap">{`Put ${asksFor.name} back as it was ${ago(asksFor.at, now)}?`}</Text>,
+              <Box key="n">{line('Your app will show the data from then. What is in it now is saved as a copy first, so you can change your mind.')}</Box>,
+              <Box key="b" gap={1}>
+                <Button key="kept-restore-yes" variant="primary" label="Put it back" onPress={() => putBack($, asksFor)} />
+                <Button key="kept-no" label="Cancel" onPress={() => update($, keptTalk, () => ({}))} />
+              </Box>,
+            ])
+            : keeps.slice(0, KEPT_SHOWN).map((k) => row(`kept-${k.id}`, keptTitle(k), keptNote(k, now),
+              <Button key={`put-back-${k.id}`} label="Put back" onPress={() => (k.kind === 'database' ? update($, keptTalk, () => ({ asks: k.id })) : putBack($, k))} />))}
+        {!talk.asks && keeps.length > KEPT_SHOWN && line(`And ${keeps.length - KEPT_SHOWN} older. Ask Claude to bring one back.`)}
+        {!talk.asks && keeps.length > 0 && <Box><Button key="kept-empty" plain dimColor label="Empty" onPress={() => update($, keptTalk, () => ({ asks: 'empty' }))} /></Box>}
+      </Box>
+    )
     return (
       <Box flexDirection="column" paddingX={1} gap={1}>
         <Box key="header" justifyContent="space-between" alignItems="center" gap={1}>
@@ -1172,6 +1248,7 @@ export const register: Register = (on) => {
               onPress: ask('undo', 'Undo', 'I want to undo the last change. Tell me what you would restore before you change anything.') },
           ], true)}
         </Box>
+        {keptBox}
         <Box key="settings" flexDirection="column" gap={1}>
           {heading('settings-heading', 'Settings')}
           {/* With no git, the row says so even with the descriptions hidden: the button alone does not say why. */}
