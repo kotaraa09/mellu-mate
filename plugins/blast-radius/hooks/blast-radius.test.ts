@@ -108,11 +108,27 @@ test('a plain Remove-Item of one file is not held', async ($, on) => {
 test('nothing is held when nobody is at the screen', async ($, on) => {
   const ran: string[] = []
   windows(on, ran)
+  on('session.surfaces', async () => ({ value: [] }) as any)
   on('session.start', async (_$, e: any) => ({ cwd: e.cwd }) as any)
   await $.session.start({ cwd: 'C:/p', surface: null, isInteractive: false })
   const result: any = await $.tool.call({ tool: 'Bash', command: 'rm -rf dist' } as any)
   expect(result.deny).toBeUndefined()
   expect(ran.length).toBe(0)
+})
+
+// The desktop app starts Claude Code as a program does, so it is not "interactive", and draws
+// the session itself. Up to 0.1.1 that meant no command was ever held there.
+test('a command is held in the desktop app, which does not call itself interactive', async ($, on) => {
+  const ran: string[] = []
+  windows(on, ran)
+  on('session.surfaces', async () => ({ value: ['desktop'] }) as any)
+  on('session.start', async (_$, e: any) => ({ cwd: e.cwd }) as any)
+  await $.session.start({ cwd: 'C:/p', surface: null, isInteractive: false })
+  const hold = await held($, ran, 'Bash', 'rm -rf dist')
+  if (!hold) return
+  await hold.ui.press({ key: 'cancel' })
+  await hold.ui.unmount()
+  expect(((await hold.call) as any).deny).toMatch(/pressed Cancel/)
 })
 
 // --- data: the trash, the copy, and what is held for them (Mellu.mate's) -------------------

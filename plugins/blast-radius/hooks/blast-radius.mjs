@@ -32,7 +32,8 @@ const WALK_MAX = 20000;
 
 // The call being held, or null. One at a time: Bash calls in a turn run in order.
 let held = null;
-// False for a `-p` run or the SDK: nobody is there to press a button, so nothing is held.
+// False for a `-p` run and for every program that starts Claude Code itself, the desktop app
+// included: there, someone is at the screen once it draws the session. See isSomeoneThere.
 let isInteractive = true;
 
 export function register(on) {
@@ -43,13 +44,13 @@ export function register(on) {
 
   on("tool.call", async ($, e, next) => {
     const isShell = e.tool === "Bash" || e.tool === "PowerShell";
-    if (!isInteractive || (!isShell && !String(e.tool).startsWith("mcp__"))) {
+    if (!isShell && !String(e.tool).startsWith("mcp__")) {
       return next(e);
     }
     const shell = e.tool === "PowerShell" ? "powershell" : "bash";
     const command = String(e.command ?? "");
     const risk = await withFile($, isShell ? (classify(command, shell) ?? await hiddenRisk($, command, shell)) : dataConnector(e.tool, e));
-    if (risk === null) {
+    if (risk === null || !(await isSomeoneThere($))) {
       return next(e);
     }
     // One hold at a time. If another risky call is already held (a subagent's,
@@ -173,6 +174,12 @@ export function register(on) {
     }
     return draw($.ui.resolve(e), held);
   });
+}
+
+// Whether anyone can press a button. A run with no screen has no surface: holding it would only
+// wait ten minutes and refuse.
+async function isSomeoneThere($) {
+  return isInteractive || (await $.session.surfaces().catch(() => [])).length > 0;
 }
 
 // Waits POLL_MS inside a `$` call. Node, not `sleep`: Windows has none, and Mellu.mate

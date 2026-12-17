@@ -32,8 +32,10 @@ refuses the command and tells Claude not to retry it.
   `ri`, `erase`, `rmdir`) with `-Recurse` or `-Force`, however shortened or written
   (`-Rec`, `-Recurse:$true`), also inside a block such as `if (...) { ... }`, and the same
   git commands as in Bash.
-- **Nothing is held when nobody is at the screen** (a `-p` run or the SDK). Upstream would
-  wait ten minutes and then refuse. Claude Code's own permission rules still apply there.
+- **Nothing is held when nobody is at the screen** (a `-p` run). Upstream would wait ten
+  minutes and then refuse. Claude Code's own permission rules still apply there. The desktop
+  app counts as someone there once it shows the session; up to 0.1.1 it did not, so nothing
+  was held in it.
 - **A very large folder is counted to 20,000 files**, then the report says "at least". A
   folder it cannot list makes the count "at least" too.
 - **A path it cannot read is said, not guessed.** A target with a variable (`$HOME`,
