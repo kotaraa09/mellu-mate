@@ -51,6 +51,8 @@ Compared on 2026-12-16 with `c871c153` (2026-10-13), 33 commits past the pin. Ta
 
 - **Wide characters.** A Chinese, Japanese or Korean character, or an emoji, counts as
   1em when a title is fitted, so the bar no longer draws over such a title.
+- **The estimate on the bar.** While the user types and nothing runs, the row says what a
+  request like it usually costs. Upstream's bar has no estimate.
 - **List prices.** Helper costs use the list prices of each release (Fable 5.1, Sonnet 5.5,
   Sonnet 5, Sonnet 4.6, Haiku 5.5 and Haiku 4.5 had been priced as their family), cache
   writes at the 1-hour rate Claude Code uses, and Haiku 5.5's higher price for a request

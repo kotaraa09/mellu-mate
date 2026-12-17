@@ -2,7 +2,7 @@
 import { describe, expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
-import { AWAY_MS, LOG_MAX, SUGGEST_AT, awayCost, awayLine, awayTail, carryOver, changedFiles, holdNote, noteCost, notePrompt, shortLog, takeNote } from './fresh-start'
+import { AWAY_MS, LOG_MAX, SUGGEST_AT, awayCost, awayNote, awayTag, awayTail, carryOver, changedFiles, holdNote, noteCost, notePrompt, shortLog, takeNote } from './fresh-start'
 import type { Said } from './fresh-start'
 
 const said = (role: Said['role'], text: string, toolUses?: Said['toolUses']): Said => ({ role, text, ...(toolUses ? { toolUses } : {}) })
@@ -66,8 +66,8 @@ describe('what it costs', () => {
     // Its own start stored again as well, and the note: never only the note.
     expect(a.freshUsd.toFixed(2)).toBe('0.40')
     expect(awayCost('claude-sonnet-5-5', 300_000, 45_000)!.goOnUsd.toFixed(2)).toBe('1.20')
-    expect(awayLine(a)).toMatch(/\$2\.40 extra.*\$0\.40 with \/mellu-fresh/)
-    expect(awayTail(a)).toMatch(/plus about \$2\.40 because you were away/)
+    expect(`${awayTag(a)} ${awayNote(a)}`).toBe('about $2.40 extra on your next message here, or about $0.40 with /mellu-fresh')
+    expect(awayTail(a)).toBe(' + $2.40')
   })
 
   test('says nothing when it saves little, or the size is unknown', async () => {

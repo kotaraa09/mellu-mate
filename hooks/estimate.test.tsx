@@ -2,7 +2,7 @@
 import { describe, expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
-import { afterFigures, beforeLine, estimate, minutesRange, moneyRange, parseHistory, priced, quantile, requestKind, shareOf, shareRange, withRequest } from './estimate'
+import { draftNote, draftTag, draftTitle, estimate, minutesRange, moneyRange, parseHistory, priced, quantile, requestKind, shareOf, shareRange, withRequest } from './estimate'
 import type { DefaultRun } from './estimate'
 import { DEFAULTS } from './estimate-defaults'
 import { forgetHistory, SETTLE_MS } from './estimate-hooks'
@@ -103,20 +103,12 @@ describe('the words', () => {
   test('say where the estimate comes from, and the limit only when there is one', () => {
     const own = [0.2, 0.25, 0.3, 0.35, 0.4].map((u, i) => past('bug', u, 240_000, i + 2))
     const e = estimate('bug', own, [], 'x')
-    expect(beforeLine('bug', e, [{ kind: 'five_hour', percentUsed: 26 }]))
-      .toBe('Mellu.mate: bug fix, usually $0.22-0.38, 4 min, about 2-6% of your 5-hour limit (now 26%)')
-    const tests = estimate('rename', [], DEFAULTS, 'claude-opus-5-5')
-    expect(beforeLine('rename', tests, [])).toMatch(/^Mellu\.mate: rename, usually \$[\d.]+-[\d.]+, .* \(from test runs: yours after 5 renames\)$/)
-    expect(beforeLine('page', null, [])).toBe('Mellu.mate: page change, no estimate yet. It shows after 5 page changes in this project')
+    expect(`${draftTitle(e!)}: ${draftTag(e!)}`).toBe('Bug fix: usually $0.22-0.38')
+    expect(draftNote(e!, 26)).toBe('4 min, about 2-6% of your 5-hour limit (now 26%)')
+    const tests = estimate('rename', [], DEFAULTS, 'claude-opus-5-5')!
+    expect(draftNote(tests, null)).toMatch(/ min \(from test runs: yours after 5 renames\)$/)
   })
 
-  test('put the real cost beside the usual range after the request', () => {
-    const e = estimate('bug', [0.2, 0.25, 0.3, 0.35, 0.4].map((u) => past('bug', u)), [], 'x')
-    expect(afterFigures(0.31, e)).toBe('$0.31 (usual $0.22-0.38)')
-    expect(afterFigures(0.9, e)).toBe('$0.90 (usual $0.22-0.38, above)')
-    expect(afterFigures(0.31, null)).toBe('$0.31')
-    expect(afterFigures(null, e)).toBe('')
-  })
 })
 
 describe('the history', () => {
@@ -134,7 +126,7 @@ describe('the history', () => {
 })
 
 // A session: the project folder, its files, the model, and the figures the engine reports.
-const session = (on: On, files: Record<string, string>, figures: { usd: () => number; five: () => number }) => {
+const session = (on: On, files: Record<string, string>, figures: { usd: () => number; five: () => number; tokens?: number }) => {
   forgetHistory()
   const clock = mock.clock(on, { now: 1_000_000 })
   const status: (string | undefined)[] = []
@@ -144,7 +136,7 @@ const session = (on: On, files: Record<string, string>, figures: { usd: () => nu
   on('fs.exists', async () => ({ value: false }) as any)
   on('session.usage', async () => ({ value: { startedAt: 0, cost: { usd: figures.usd() },
     rateLimits: [{ kind: 'five_hour', percentUsed: figures.five(), resetsAt: '2026-10-30T06:50:00.000Z' }],
-    context: { tokens: 1000, window: 200_000, percent: 1 } } }) as any)
+    context: { tokens: figures.tokens ?? 1000, window: 200_000, percent: 1 } } }) as any)
   on('fs.read', async (_$, e: any) => {
     const rel = String(e.path).replace(/\\/g, '/').replace(/^([A-Za-z]:)?\/p\//, '')
     if (rel in files) return { value: files[rel] } as any
@@ -167,17 +159,76 @@ const session = (on: On, files: Record<string, string>, figures: { usd: () => nu
 const type = ($: any, before: string, typed: string) =>
   $.prompt.edit({ origin: { kind: 'composer' }, text: before, cursor: before.length, start: before.length, end: before.length, inputText: typed })
 
+const bar = (bodyColumns = 120) => ({ plugin: 'mellu', surface: 'terminal' as const, component: 'AbovePrompt' as const,
+  props: { hasSurvey: false, isWorking: false, maxRows: 10, bodyColumns, scroll: { offset: 0, bodyRows: 10 }, view: {} } as any })
+const says = async (ui: any, text: RegExp | string) => (await ui.find({ type: 'Text', text })) !== undefined
+
 describe('in a session', () => {
-  test('the status line shows the estimate once the draft settles, before Enter', async ($, on) => {
+  test('the bar shows the estimate once the draft settles, before Enter, and goes with the draft', async ($, on) => {
     const { clock, status } = session(on, {}, { usd: () => 0, five: () => 26 })
+    const ui = await $.ui.mount(bar())
     await type($, '', 'the checkout breaks when I pay')
-    expect(status.some((s) => s?.includes('bug fix'))).toBe(false)
+    expect(await says(ui, 'Bug fix')).toBe(false)
     await clock.advance(SETTLE_MS)
-    expect(status[status.length - 1]).toMatch(/^Mellu\.mate: bug fix, usually \$[\d.]+-[\d.]+, .*5-hour limit now 26% \(from test runs: yours after 5 bug fixes\)$/)
-    // Emptied, the line goes back to what it said before.
+    expect(await says(ui, 'Bug fix')).toBe(true)
+    expect(await says(ui, /^usually \$[\d.]+-[\d.]+$/)).toBe(true)
+    expect(await says(ui, /5-hour limit now 26% \(from test runs: yours after 5 bug fixes\)$/)).toBe(true)
     await ($ as any).prompt.edit({ origin: { kind: 'composer' }, text: 'the checkout breaks when I pay', cursor: 0, start: 0, end: 30, inputText: '' })
     await clock.advance(SETTLE_MS)
-    expect(status[status.length - 1]).toBe(undefined)
+    expect(await says(ui, 'Bug fix')).toBe(false)
+    // Claude Code's own status line is shared, and the desktop app cuts it short.
+    expect(status).toEqual([])
+    await ui.unmount()
+  })
+
+  test('there is one row and never two: a draft takes the place of the finished request', async ($, on) => {
+    let usd = 1
+    const { clock } = session(on, {}, { usd: () => usd, five: () => 26 })
+    await $.prompt.submit({ text: 'the checkout breaks when I pay' } as any)
+    await clock.advance(1000)
+    const ui = await $.ui.mount(bar())
+    // A draft typed while Claude works leaves the bar alone.
+    await type($, '', 'add a gift option to the checkout')
+    await clock.advance(SETTLE_MS)
+    expect(await says(ui, 'Working')).toBe(true)
+    expect(await says(ui, /^usually/)).toBe(false)
+    usd = 1.31
+    await $.turn.complete({ reason: 'answer', answer: 'Fixed.', durationMs: 1000, isAborted: false, turnId: 't1' } as any)
+    await clock.advance(10)
+    expect(await says(ui, 'Done')).toBe(true)
+    await type($, '', 'the checkout breaks again')
+    await clock.advance(SETTLE_MS)
+    expect(await says(ui, /^usually/)).toBe(true)
+    expect(await says(ui, 'Done')).toBe(false)
+    // Closed, it stays closed while typing, and the finished request is back.
+    await ui.press({ key: 'mellu-dismiss' })
+    expect(await says(ui, /^usually/)).toBe(false)
+    expect(await says(ui, 'Done')).toBe(true)
+    await ui.unmount()
+  })
+
+  test('after a break, typing says what it adds, with an estimate or without one', { timeoutMs: 20_000 }, async ($, on) => {
+    const { clock } = session(on, {}, { usd: () => 1, five: () => 26, tokens: 300_000 })
+    on('session.messages', async () => ({ value: [] }) as any)
+    on('session.start', async () => ({ cwd: '/p' }) as any)
+    on('command.register', async (_$, e: any) => ({ value: { command: e.name } }) as any)
+    on('ui.open', async () => ({ value: {} }) as any)
+    on('process.run', async () => ({ value: { exitCode: 0, stdout: '', stderr: '' } }) as any)
+    await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true } as any)
+    await $.prompt.submit({ text: 'the checkout breaks when I pay' } as any)
+    await $.turn.complete({ reason: 'answer', answer: 'Fixed.', durationMs: 1000, isAborted: false, turnId: 't1' } as any)
+    await clock.advance(61 * 60_000)
+    const ui = await $.ui.mount(bar())
+    // Nobody is typing: the bar is the finished request's.
+    expect(await says(ui, 'Done')).toBe(true)
+    await type($, '', 'the checkout breaks again')
+    await clock.advance(SETTLE_MS)
+    expect(await says(ui, /^usually .* \+ \$[\d.]+ after your break$/)).toBe(true)
+    await type($, '', 'how does the checkout work?')
+    await clock.advance(SETTLE_MS)
+    expect(await says(ui, "You've been away")).toBe(true)
+    expect(await says(ui, /^about \$[\d.]+ extra$/)).toBe(true)
+    await ui.unmount()
   })
 
   test('a finished request joins the history, and the bar shows only the time it took', async ($, on) => {
@@ -199,11 +250,10 @@ describe('in a session', () => {
     expect(saved[0]?.ms).toBe(240_000)
     expect(saved[0]?.fiveHour).toBe(3)
     expect(files['.claude/mellu-costs/.gitignore']).toMatch(/^\*$/m)
-    // The bar's figure is the time alone: the cost stays on the status line and in the panel.
-    const ui = await $.ui.mount({ plugin: 'mellu', surface: 'terminal', component: 'AbovePrompt',
-      props: { hasSurvey: false, isWorking: false, maxRows: 10, bodyColumns: 120, scroll: { offset: 0, bodyRows: 10 }, view: {} } as any })
-    expect(await ui.find({ type: 'Text', text: /^4m 0s$/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /\$/ })).toBeUndefined()
+    const ui = await $.ui.mount(bar())
+    expect(await says(ui, /^4m 0s$/)).toBe(true)
+    // The panels show the cost; the bar shows how far the request got.
+    expect(await says(ui, /\$/)).toBe(false)
     await ui.unmount()
   })
 
