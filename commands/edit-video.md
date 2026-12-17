@@ -35,21 +35,23 @@ If FFmpeg is missing, the script says how to get it. Ask first, and install only
 | a moving background for a page | `loop <file> --from 0:03 --to 0:10` |
 
 Each one makes a new file beside the original, which stays as it is. Several jobs on one video
-run in this order: trim, join, caption, shrink.
+run in this order: trim, join, caption, shrink. Give the last one a name that says what it is, with
+`--out "shop opening.mp4"`, and delete the files your own earlier steps made once it is right.
 
 **Captions need the words and when they are said.** You cannot hear them. Ask for either a
 caption file (YouTube Studio makes one from any upload, and lets them download it) or the
 words with rough times. Then write the `.srt`: at most two lines each, about 35 letters a line,
 on screen for at least a second and a half, broken where a speaker would breathe. For Thai, break
-between phrases, never inside a word (`${CLAUDE_PLUGIN_ROOT}/reference/thai.md`).
+between phrases, never inside a word (`${CLAUDE_PLUGIN_ROOT}/reference/thai.md`). Words that stay
+for the whole video are one caption, from 0 to its length. Count times from the trimmed video.
 
 **A limit:** Gmail takes 25 MB, and others differ. If they name an app and not a size, ask how
 large, or use 25.
 
 ## 3. Check it
 
-The script opens the result and lists what is wrong with it. Read every picture: the right
-part, nothing stretched, captions whole and easy to read, not over a face. For a loop, put it in
+The script opens the result and lists what is wrong with it. Read every picture before
+you run the next step, which replaces them: the right part, nothing stretched, captions whole and easy to read, not over a face. For a loop, put it in
 a page and look there too.
 
 If it is not right, change the numbers and run it again, then delete your own failed try. Never

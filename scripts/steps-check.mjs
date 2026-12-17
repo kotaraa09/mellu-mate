@@ -81,7 +81,8 @@ export function currentRequest(transcriptPath) {
 export const ASK = 'Mellu.mate: this request takes several steps, and the user follows them in a ' +
   'progress panel that shows your task list. Write the steps of this request into your task ' +
   'list now (TodoWrite, TaskCreate, or the desktop app\'s own task list, whichever you have), each in plain words the ' +
-  'user understands, and mark each one in progress and then done as you go. Then carry on.';
+  'user understands, and mark each one in progress and then done as you go. Then carry on. With none of these tools, ' +
+  'carry on without a list.';
 
 // The text to add, or null.
 export function stepsNudge(payload, { root } = {}) {

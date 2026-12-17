@@ -8,7 +8,7 @@
 // {
 //   "name": "Plant shop", "language": "en", "about": "one or two sentences",
 //   "parts":   [{ "id": "cart", "name": "Cart", "what": "one plain sentence", "kind": "screen|work|data|outside", "files": ["src/cart.js"] }],
-//   "links":   [{ "from": "cart", "to": "orders", "says": "saves the order", "guess": true }],
+//   "links":   [{ "from": "cart", "to": "orders", "says": "saves the order", "guess": true }],   // or "missing": true
 //   "stories": [{ "title": "Someone buys a plant", "steps": [{ "part": "cart", "says": "They press Pay." }] }]
 // }
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -22,9 +22,9 @@ const MOST = { parts: 12, stories: 5, steps: 8 };
 // The page's own few words. Any other language gets English ones unless the notes bring theirs.
 const WORDS = {
   en: { screen: 'What people see', work: 'What does the work', data: 'What is remembered', outside: 'Other services', stories: 'Follow along', files: 'Where it is',
-    guess: 'a guess, not read in the code', made: 'Drawn from the code on', talks: 'Goes to', hint: 'Press a step, or a box in the picture.' },
+    guess: 'a guess, not read in the code', missing: 'not connected yet', made: 'Drawn from the code on', talks: 'Goes to', hint: 'Press a step, or a box in the picture.' },
   th: { screen: 'สิ่งที่คนเห็น', work: 'ส่วนที่ทำงาน', data: 'สิ่งที่จำไว้', outside: 'บริการอื่น', stories: 'ลองไล่ดูทีละขั้น', files: 'อยู่ที่ไฟล์',
-    guess: 'เดา ยังไม่ได้อ่านจากโค้ด', made: 'วาดจากโค้ดเมื่อ', talks: 'ส่งต่อไปที่', hint: 'กดที่ขั้นตอน หรือกล่องในภาพ' },
+    guess: 'เดา ยังไม่ได้อ่านจากโค้ด', missing: 'ยังไม่ได้เชื่อมกัน', made: 'วาดจากโค้ดเมื่อ', talks: 'ส่งต่อไปที่', hint: 'กดที่ขั้นตอน หรือกล่องในภาพ' },
 };
 
 const text = (v) => typeof v === 'string' && v.trim() !== '';
@@ -87,10 +87,10 @@ export function draw(tour, { today = new Date() } = {}) {
   const box = (p) => {
     const goes = links.filter((l) => l.from === p.id);
     return `<li class="part ${p.kind}" id="part-${esc(p.id)}" data-part="${esc(p.id)}" tabindex="0"><h3>${esc(p.name)}</h3><p>${esc(p.what)}</p>${
-      goes.length ? `<ul class="goes" aria-label="${esc(w.talks)}">${goes.map((l) => `<li${l.guess ? ' class="guess"' : ''}>→ <b>${esc(name.get(l.to))}</b> ${esc(l.says)}${l.guess ? ` <small>(${esc(w.guess)})</small>` : ''}</li>`).join('')}</ul>` : ''}${
+      goes.length ? `<ul class="goes" aria-label="${esc(w.talks)}">${goes.map((l) => `<li>→ <b>${esc(name.get(l.to))}</b> ${esc(l.says)}${l.missing || l.guess ? ` <small>(${esc(l.missing ? w.missing : w.guess)})</small>` : ''}</li>`).join('')}</ul>` : ''}${
       p.files?.length ? `<details><summary>${esc(w.files)}</summary>${p.files.map((f) => `<code>${esc(f)}</code>`).join('')}</details>` : ''}</li>`;
   };
-  const data = JSON.stringify(links.map((l) => [l.from, l.to, !!l.guess])).replace(/</g, '\\u003c');
+  const data = JSON.stringify(links.map((l) => [l.from, l.to, !!(l.guess || l.missing)])).replace(/</g, '\\u003c');
   return `<!doctype html>
 <html lang="${language}">
 <meta charset="utf-8">
@@ -110,7 +110,7 @@ h2 { font-size: 15px; line-height: 1.5; margin: 0 0 12px; color: var(--kind, var
 .part { position: relative; z-index: 1; background: var(--card); border: 1.5px solid var(--line); border-top: 5px solid var(--kind); border-radius: 12px; padding: 12px 14px; cursor: pointer }
 .part p { margin: 2px 0 0; font-size: 15.5px } .part:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid var(--kind, var(--screen)); outline-offset: 2px }
 .part.on { border-color: var(--kind); box-shadow: 0 0 0 3px color-mix(in srgb, var(--kind) 35%, transparent) } .busy .part:not(.on) { opacity: .5 }
-.goes { margin-top: 8px; font-size: 14.5px; line-height: 1.6; color: var(--soft) } .goes b { color: var(--ink) } .guess { font-style: normal }
+.goes { margin-top: 8px; font-size: 14.5px; line-height: 1.6; color: var(--soft) } .goes b { color: var(--ink) }
 details { margin-top: 8px; font-size: 14px; color: var(--soft) } summary { cursor: pointer; padding: 4px 0 } code { display: block; overflow-wrap: anywhere; font-size: 13px }
 path { fill: none; stroke: var(--line); stroke-width: 2 } path.guess { stroke-dasharray: 5 6 } .busy path { opacity: .3 } path.far { opacity: 0 } path.on { stroke: var(--ink); stroke-width: 3; opacity: 1 } marker path { fill: var(--soft); stroke: none; opacity: 1 }
 .stories { margin-top: 48px } .stories > p { margin: -8px 0 16px; color: var(--soft); font-size: 15px }

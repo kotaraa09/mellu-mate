@@ -135,9 +135,11 @@ const JOBS = {
     } else {
       const wanted = Number(o.mb);
       if (!(wanted > 0)) throw new Say('--mb is a number of megabytes, such as 25.');
-      if (v.bytes <= wanted * (1 << 20)) throw new Say(`It is ${size(v.bytes)} already, under ${wanted} MB. Nothing to do.`);
+      // The smaller of the two megabytes in use, so it fits whichever one the limit means.
+      const limit = wanted * 1e6;
+      if (v.bytes <= limit) throw new Say(`It is ${size(v.bytes)} already, under ${wanted} MB. Nothing to do.`);
       const sound = v.hasSound ? 96 : 0;
-      const rate = Math.floor((wanted * 8 * 1024 * 1024 * 0.94) / v.seconds / 1000) - sound;
+      const rate = Math.floor((limit * 8 * 0.94) / v.seconds / 1000) - sound;
       if (rate < 80) throw new Say(`${clock(v.seconds)} does not fit in ${wanted} MB and still look like anything. Cut it shorter, or allow about ${Math.ceil((v.seconds * (200 + sound) * 1000) / 8 / 1024 / 1024)} MB.`);
       // At a low rate a smaller picture looks better than a large one full of squares.
       const fits = rate < 350 ? 640 : rate < 900 ? 960 : rate < 2000 ? 1280 : 1920;
@@ -151,7 +153,7 @@ const JOBS = {
     }
     const now = statSync(out).size;
     const note = now >= v.bytes ? 'It did not get smaller: it was already packed tightly. Keep the original, or give --mb.' : `${size(v.bytes)} is now ${size(now)}.`;
-    return { out, expect: { seconds: v.seconds, hasSound: v.hasSound, atMost: o.mb && Number(o.mb) * (1 << 20) }, note };
+    return { out, expect: { seconds: v.seconds, hasSound: v.hasSound, atMost: o.mb && Number(o.mb) * 1e6 }, note };
   },
   caption([file], o) {
     const v = look(file);
