@@ -31,7 +31,7 @@ jobs:
           node scripts/test.mjs kept
       - name: With none, through Docker
         run: |
-          sudo rm -f "$(command -v pg_dump)" "$(command -v pg_restore)"
+          for tool in pg_dump pg_restore psql; do sudo rm -f "$(command -v $tool)"; done
           hash -r
           if command -v pg_dump; then echo "pg_dump is still here"; exit 1; fi
           node scripts/test.mjs kept

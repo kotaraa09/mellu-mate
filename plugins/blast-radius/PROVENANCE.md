@@ -8,7 +8,7 @@ This mod is **vendored third-party code**, adapted for Mellu.mate.
 | Pinned commit | `569c5283d9a0a7ee7938df85bb32e4f48cbb8c86` (version 0.1.0) |
 | Vendored | 2026-10-08 |
 | License | Apache-2.0 - see `LICENSE` |
-| Contains | **executable code**: a Claude Code hooks module that runs `git` and migration tools in dry-run form, and Mellu.mate's `scripts/kept.mjs`, which moves files and runs `pg_dump` and `pg_restore` |
+| Contains | **executable code**: a Claude Code hooks module that runs `git` and migration tools in dry-run form, and Mellu.mate's `scripts/kept.mjs`, which moves files and runs `pg_dump`, `pg_restore` and `psql` |
 
 `LICENSE` must ship with this folder, and the copyright header at the top of
 `blast-radius.mjs` must stay. Apache-2.0 section 4 also asks that a changed file says it

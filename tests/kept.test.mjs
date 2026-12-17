@@ -222,15 +222,23 @@ test('database: PostgreSQL is copied and goes back', async () => {
   };
   const dir = projectDir();
   put(dir, '.env', `DATABASE_URL=${address}\n`);
-  sql('DROP TABLE IF EXISTS orders; CREATE TABLE orders (id int); INSERT INTO orders VALUES (1), (2), (3)');
+  // A table that points at another, and a row that looks like a setting: both must come back.
+  sql("DROP TABLE IF EXISTS items, orders; CREATE TABLE orders (id int primary key, note text); INSERT INTO orders VALUES (1, 'SET transaction_timeout = 0;'), (2, 'b'), (3, 'c'); CREATE TABLE items (order_id int references orders)");
   const hint = { tool: 'env' };
   const w = where(dir, hint);
   assert(w.can && !w.isRemote, `it must be found here: ${JSON.stringify(w)}`);
   const c = await copy(dir, dir, hint);
   assert(c.ok, `the copy failed: ${JSON.stringify(c)}`);
-  sql('DROP TABLE orders');
+  sql('DROP TABLE items, orders');
   const r = await restore(dir, c.id);
   assert(r.ok && sql('SELECT count(*) FROM orders') === '3', `three orders must be back: ${JSON.stringify(r)}`);
+  assert(sql('SELECT note FROM orders WHERE id = 1') === 'SET transaction_timeout = 0;', 'a row was changed on the way.');
+  // Into a database that moved on, it replaces what is there, and today's rows are in the new copy.
+  sql('DELETE FROM orders WHERE id = 3; INSERT INTO items VALUES (1)');
+  const again = await restore(dir, c.id);
+  assert(again.ok && sql('SELECT count(*) FROM orders') === '3' && sql('SELECT count(*) FROM items') === '0', `it must be as it was: ${JSON.stringify(again)}`);
+  const today = await restore(dir, list(dir)[0].id);
+  assert(today.ok && sql('SELECT count(*) FROM items') === '1', `and today's data can come back too: ${JSON.stringify(today)}`);
   // Settings that now name another database must not get this one's data.
   put(dir, '.env', `DATABASE_URL=${address.replace(/\/[^/]*$/, '/other')}\n`);
   assertMatch((await restore(dir, c.id)).why, /another database/);

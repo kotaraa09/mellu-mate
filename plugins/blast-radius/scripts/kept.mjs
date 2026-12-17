@@ -22,8 +22,8 @@
 //
 // No dependencies: node: builtins only, same rule as Mellu.mate's own scripts.
 import {
-  chmodSync, copyFileSync, createReadStream, createWriteStream, existsSync, lstatSync, mkdirSync, readFileSync,
-  readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync,
+  chmodSync, closeSync, copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, openSync, readFileSync,
+  readSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync, writeSync,
 } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
@@ -304,13 +304,14 @@ const pgEnv = (db) => ({
 });
 const secretsOut = (text, db) => (db.password ? text.replaceAll(db.password, '***') : text);
 
-// Runs pg_dump or pg_restore, on this computer or inside the database's own container.
+// Runs a PostgreSQL tool, on this computer or inside the database's own container. All of them
+// on one side: pg_dump decides, since a copy is read back by tools of its own version.
 function pg(tool, args, db, { to, from } = {}) {
-  const inside = !has(tool) ? container(db) : null;
+  const inside = !has('pg_dump') ? container(db) : null;
   // -e NAME alone hands over the value without writing it in the command.
   const argv = inside
-    ? ['docker', 'exec', ...(from ? ['-i'] : []), '-e', 'PGPASSWORD', inside, tool, '-U', db.user, '-d', db.database, ...args]
-    : [tool, '-d', db.database, ...args];
+    ? ['docker', 'exec', ...(from ? ['-i'] : []), '-e', 'PGPASSWORD', inside, tool, ...(tool === 'pg_restore' ? [] : ['-U', db.user, '-d', db.database]), ...args]
+    : [tool, ...(tool === 'pg_restore' ? [] : ['-d', db.database]), ...args];
   return new Promise((done) => {
     const child = spawn(argv[0], argv.slice(1), { env: pgEnv(db), windowsHide: true, stdio: [from ? 'pipe' : 'ignore', to ? 'pipe' : 'ignore', 'pipe'] });
     let said = '';
@@ -372,6 +373,18 @@ async function copyOf(root, db, hint, cwd) {
   return { ok: true, id, name: entry.name, bytes, where: entry.where, isChecked };
 }
 
+// Blanks the setting in the file's first lines, in place: a large copy is not read whole, and
+// the rows further down, which could hold the same words, are not looked at.
+function withoutNewSettings(file) {
+  const fd = openSync(file, 'r+');
+  try {
+    const head = Buffer.alloc(4096);
+    const text = head.subarray(0, readSync(fd, head, 0, head.length, 0)).toString('latin1');
+    const m = text.match(/^SET transaction_timeout = [^;\n]*;/m);
+    if (m) writeSync(fd, Buffer.from(' '.repeat(m[0].length)), 0, m[0].length, m.index);
+  } finally { closeSync(fd); }
+}
+
 async function restoreDatabase(root, entry) {
   const files = readdirSync(entry.store);
   if (entry.engine === 'sqlite') {
@@ -397,11 +410,21 @@ async function restoreDatabase(root, entry) {
   }
   const saved = await copyOf(root, db, entry.hint, entry.cwd);
   if (!saved.ok) return { ok: false, why: `today's data could not be saved first: ${saved.why}` };
-  // One transaction: it all goes back, or nothing changes.
-  const run = await pg('pg_restore', ['--clean', '--if-exists', '--no-owner', '--single-transaction', '--exit-on-error', '--no-password'], db, { from: join(entry.store, files[0]) });
+  // The copy as SQL, then that SQL in one transaction: it all goes back, or nothing changes.
+  // Not pg_restore straight into the database: version 17 and later begin by setting
+  // transaction_timeout, which an older server refuses, and the whole restore with it.
+  const sql = join(shelf(root), entry.id, 'restore.sql');
+  let run;
+  try {
+    run = await pg('pg_restore', ['--clean', '--if-exists', '--no-owner', '-f', '-'], db, { from: join(entry.store, files[0]), to: sql });
+    if (run.ok) {
+      withoutNewSettings(sql);
+      run = await pg('psql', ['-X', '-q', '--single-transaction', '-v', 'ON_ERROR_STOP=1', '--no-password'], db, { from: sql });
+    }
+  } finally { rmSync(sql, { force: true }); }
   return run.ok
     ? { ok: true, said: `${entry.name} is back as it was. Today's data was saved as a copy first.` }
-    : { ok: false, why: `pg_restore stopped, and nothing was changed: ${lastLine(run.said)}` };
+    : { ok: false, why: `PostgreSQL stopped it, and nothing was changed: ${lastLine(run.said)}` };
 }
 
 export async function restore(root, id) {
