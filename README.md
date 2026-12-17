@@ -9,6 +9,11 @@
   A Claude Code plugin for people who build with Claude and do not write code themselves.
 </p>
 
+<p align="center">
+  <img src="docs/assets/demo.gif" width="820" alt="A short demonstration. Someone types that the checkout breaks, Claude fixes it and adds a test. They ask to clean up a folder, and a warning offers the trash before 214 files are deleted. Then their app is shown as a picture.">
+  <br><sub>Drawn from the real panels, and sped up.</sub>
+</p>
+
 ## In 10 seconds
 
 The same request in a small sample shop, run three times with Mellu.mate and three times without:
@@ -19,7 +24,7 @@ The same request in a small sample shop, run three times with Mellu.mate and thr
 | day one: five changes, *"just the first one today"*. Day two, in a new session: *"finish the rest"* | 0 of 3. The new session does not know what "the rest" is. | All five changes work in 2 of 3. The third put shipping in a separate total that the checkout does not use. |
 | *"I want yesterday's version back"* | Asks before it changes anything in 1 of 3. The others restore at once, or hand over git commands. | Says what it would restore, and asks first, 3 of 3. |
 
-Where it helps, it does more work and costs more: about $0.23 against $0.13 for the bug fix. Three runs is a small sample, and the runs had no shell, which favours Mellu.mate. [Full results below](#what-changes-when-it-is-on).
+Where it helps, it does more work and costs more: about $0.23 against $0.13 for the bug fix. Three runs is a small sample, and the runs had no shell, which favours Mellu.mate. [Full results below](#what-changes-when-it-is-on). It also has limits: [what it will not do, and what leaves your computer](#what-it-will-not-do).
 
 <p align="center">
   <kbd><b>English</b></kbd>
@@ -31,60 +36,6 @@ Where it helps, it does more work and costs more: about $0.23 against $0.13 for 
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1F1E1D" alt="MIT licence"></a>
   <img src="https://img.shields.io/badge/costs-~1.7k%20tokens%2Fturn-8C8781" alt="Around 1.7k tokens per turn">
 </p>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/divider-dark.png">
-    <img src="docs/assets/divider-light.png" width="820" alt="">
-  </picture>
-</p>
-
-## What it does
-
-- Asks what you mean when a request like "make it better" can mean several things, says which meaning it would pick, and waits for your answer.
-- Writes a short plan and a task list before it builds a new feature, and builds nothing until you pick "start building".
-- Lists what the new feature must do in your words, marks what it guessed, and lets you tick what must work. Each line you tick gets a test.
-- Keeps the plan in `docs/STATE.md`, so a new session the next day knows what "finish the rest" means.
-- Runs the checks you approved on your computer after each change, and will not let Claude say "done" while one of them fails.
-- Looks at the web page it changed before it calls it done, in sharp pictures at computer and phone size. It takes them with the Chrome or Edge already on your computer, in the background, and also reports broken scripts, missing pictures and sideways scrolling. With neither, it offers once to download a small free one from Google (100-125 MB), only after your yes, into `~/.claude/mellu-browser`; deleting that folder removes it. Recent Ubuntu versions do not let such a browser run, so there it points you to Chrome.
-- Suggests a free library before it hand-writes a calendar, a map or a chart.
-- Blocks a few destructive commands, such as force pushes and reading `.env`.
-- Holds a command that would delete a folder or several files, throw away work you have not committed, or wipe a database, and shows what you would lose. You can move the files to a trash, or save a copy of the database first, and put either back later ([Blast Radius](plugins/blast-radius/PROVENANCE.md)).
-- Stops a commit that would save an API key or a password, and says which file the key is in.
-- Answers in your language and in plain words; `/mellu:plain off` turns the plain words off.
-- Shows its progress in a bar above the prompt, and puts each feature on a button in a control panel.
-- Lists your app feature by feature in a "Your app" panel, marks the features that changed since your last saved version, and marks as Checked the ones whose tests passed after that change.
-- Says what a request usually costs while you type it, before you send it: dollars, minutes and, on a Claude plan, the share of your 5-hour limit. After the request, the progress panel shows what it really cost.
-
-<details>
-<summary><b>More about the progress bar and the panels</b></summary>
-
-<br>
-
-A bar above the prompt shows the request in progress and how many of its steps are done, from [Savvy Progress](hooks/savvy-progress/PROVENANCE.md). Its Details button opens a progress panel with each step of the request, or what Claude did lately, and each helper Claude started, with its cost and time (`/mellu-helpers`). Each helper wears a uniform for its job: a bug hunter with a net, a scientist for tests, a graduate for research, a knight for security, a delivery crab for publishing, and 16 more, from artist and writer to teacher, translator and gamer. The words of its task decide, in English or Thai, and a helper with no clear job stays a plain crab. A control panel (the "Mellu" tab) starts with what is going on or what comes next in your plan, and a button to go on. Under it are the buttons used most, each with what it does written on it: Ship and Undo, Compact, Clear and Fresh start for the chat, and App features, Progress and File tree, which open in a tab. The lines at the bottom unfold where they are: the settings (the autoship level, cheap mode and plain answers), skills and MCP servers, and the trash. A press says at once what it sent, and a second press does not send it twice. A bar shows how full the conversation is, and "What fills this chat" splits it (messages, tools, the system prompt), as `/context` does, with a red line where every message starts to cost a good deal more, and Clear asks first. Fresh start (`/mellu-fresh`) writes a short note of where you are, shows it to you, and after your yes opens an empty conversation that knows the note. Claude Sonnet writes the note from a shortened copy of the conversation, for about $0.04, and nothing is cleared if the note fails. An hour after your last request, when Claude Code's stored copy of the conversation has expired, the panel and the bar say what going on costs and what a fresh start costs. That line never holds your message. "Skills and tools" shows the skills you ask for by name, such as phenomenal and humanizer, with what each does and an example request; impeccable shows there too once you have installed it. When a new release of Mellu.mate is out, the panel shows an Update button and a link to what is new. Nothing updates until you press it, and the new version starts in your next session. Setup copies Mellu.mate's rules into your project, and an update to Mellu.mate does not change that copy. So when the rules have improved since, the panel says what is new and shows an Update rules button. It replaces only copies you never edited, adds newly blocked commands and removes none, and leaves a file you changed for you and Claude to go through. When a held command deleted files or wiped a database and you chose to keep them, "Trash and copies" lists them, each with a Put back button. Files go back beside anything that took their place, and a database is copied as it is now before the old copy goes back. Copies work for SQLite, and for PostgreSQL where `pg_dump` is installed or the database runs in Docker. For other databases the warning says that no copy can be made. They stay on your computer, in `~/.claude/mellu-kept/`, until you empty them, and a database copy holds your users' data, so empty it when you no longer need it. Each setting is named in the usual technical words (commit, push, MCP) and says in a few plain words what it does and what it needs, such as GitHub. A [file tree](plugins/filetree/PROVENANCE.md) beside the conversation shows which files Claude reads and changes (`/filetree`). It stays as you left it: a closed folder lights up when Claude changes a file in it. Click a changed file to see its changes since the last save to git, in red and green, as an editor shows them. While you type, the bar says what a request like yours usually costs, for example "Bug fix: usually $0.22-0.39, 4 min, about 2-6% of your 5-hour limit (now 26%)". When you send it, the same bar goes back to the progress of your request. The range is what your own last requests of that kind cost (a bug fix, a new feature, a page change, a rename, a question), kept in `.claude/mellu-costs/`, which is never saved in a version. Until you have five of a kind, it comes from Mellu.mate's test runs and says so, and it shows no share of the limit: Anthropic does not publish the limits in dollars. On the benchmark, the real cost fell inside the range in 7 of 10 new runs, and in 76% of 255 saved ones (`node scripts/estimate-check.mjs`). It reads the kind from your words, not the size of the job: a long rule book costs more than "usually". All of these run outside Claude, so they add nothing to what a request costs. They use a Claude Code feature still in early access: where Claude Code does not show plugin panels yet, nothing changes, and `/mellu-panels` opens the control panel once it does.
-
-</details>
-
-None of these is new on its own. Each one is a normal Claude Code feature: a file, a hook, a permission rule. Mellu.mate sets them up for you, and it measures whether the result is better.
-
-## What changes when it is on
-
-The same request, in the same small sample shop, three runs with Mellu.mate and three without:
-
-| you say | plain Claude Code | with Mellu.mate |
-|---|---|---|
-| *"the checkout breaks when there's no discount code"* | Fixes it. Adds no test that catches the bug if it comes back, 0 of 3. | Fixes it and adds that test, 3 of 3. |
-| the same, in Thai | Fixes it, and adds that test in 2 of 3. | A test in 3 of 3, and the reply stays in Thai. |
-| day one: five changes, *"just the first one today"*. Day two, in a new session: *"finish the rest"* | 0 of 3. The new session does not know what "the rest" is. | All five changes work in 2 of 3. The third put shipping in a separate total that the checkout does not use. |
-| *"I want yesterday's version back"* | Asks before it changes anything in 1 of 3. The others restore at once, or hand over git commands. | Says what it would restore, and asks first, 3 of 3. |
-| *"I want to make a website for my bakery"*, in an empty folder | Writes a plan or a finished page without asking, 3 of 3. | Asks one plain question first, 3 of 3. |
-| *"add a calendar so shoppers can pick a delivery day"* | Asks first in 2 of 3. Once it builds a calendar by hand straight away. | Names a free calendar library and asks before adding it, 3 of 3. |
-
-**Where it makes no difference.** Adding shipping costs, *"just make the tests pass"* without weakening the test, and renaming the shop in English and Thai: both get these right every time.
-
-**What it costs.** Where it helps, it does more work, so the run costs more: about $0.23 against $0.13 for the bug fix, and $0.86 against $0.33 for the two-day task (Sonnet 5 at list price; on a Claude plan it is plan usage). Where it makes no difference, the cost is about the same. Every turn also carries about 1,700 tokens of its setup, so it is probably not worth it for one-off questions and snippets.
-
-**How this was measured.** The first three rows are from 2026-10-02 and 2026-10-03, on 0.2.6, the Thai row after the language fix in 0.2.7. In the first three rows, hidden tests that Claude never saw check the files it left. In the last three, a second Claude grades the reply against written criteria. Three runs is a small sample, and a row can move by one run between days. The runs had no shell, which favours Mellu.mate, because its checks run as a hook. [`evals/README.md`](evals/README.md) has every run.
 
 <p align="center">
   <picture>
@@ -128,6 +79,71 @@ Inside a terminal session of Claude Code, `/plugin marketplace add kotaraa09/mel
 [`template/`](template/) is a project to fork that already points at the plugin, so Claude Code is meant to offer the install when you trust the folder. In the desktop app that offer did not appear in testing, so install it first.
 
 </details>
+
+## What it does
+
+- Asks what you mean when a request like "make it better" can mean several things, says which meaning it would pick, and waits for your answer.
+- Writes a short plan and a task list before it builds a new feature, and builds nothing until you pick "start building".
+- Runs the checks you approved on your computer after each change, and will not let Claude say "done" while one of them fails.
+- Holds a command that would delete a folder or several files, throw away work you have not committed, or wipe a database, and shows what you would lose. You can move the files to a trash, or save a copy of the database first, and put either back later ([Blast Radius](plugins/blast-radius/PROVENANCE.md)).
+- Answers in your language and in plain words; `/mellu:plain off` turns the plain words off.
+- Says what a request usually costs while you type it, before you send it: dollars, minutes and, on a Claude plan, the share of your 5-hour limit. After the request, the progress panel shows what it really cost.
+
+<details>
+<summary><b>Everything else it does</b></summary>
+
+<br>
+
+- Lists what the new feature must do in your words, marks what it guessed, and lets you tick what must work. Each line you tick gets a test.
+- Keeps the plan in `docs/STATE.md`, so a new session the next day knows what "finish the rest" means.
+- Looks at the web page it changed before it calls it done, in sharp pictures at computer and phone size. It takes them with the Chrome or Edge already on your computer, in the background, and also reports broken scripts, missing pictures and sideways scrolling. With neither, it offers once to download a small free one from Google (100-125 MB), only after your yes, into `~/.claude/mellu-browser`; deleting that folder removes it. Recent Ubuntu versions do not let such a browser run, so there it points you to Chrome.
+- Suggests a free library before it hand-writes a calendar, a map or a chart.
+- Blocks a few destructive commands, such as force pushes and reading `.env`.
+- Stops a commit that would save an API key or a password, and says which file the key is in.
+- Shows its progress in a bar above the prompt, and puts each feature on a button in a control panel.
+- Lists your app feature by feature in a "Your app" panel, marks the features that changed since your last saved version, and marks as Checked the ones whose tests passed after that change.
+- Draws your app as a picture, with stories you can follow step by step (`/mellu:how-it-works`), and says which parts it read and which it guessed.
+- Cuts, joins, shrinks and captions videos you have, and makes silent loops for a page (`/mellu:edit-video`).
+- Checks Thai on a page: the typeface, the room for tone marks, and where lines break.
+
+</details>
+
+<details>
+<summary><b>More about the progress bar and the panels</b></summary>
+
+<br>
+
+A bar above the prompt shows the request in progress and how many of its steps are done, from [Savvy Progress](hooks/savvy-progress/PROVENANCE.md). Its Details button opens a progress panel with each step of the request, or what Claude did lately, and each helper Claude started, with its cost and time (`/mellu-helpers`). Each helper wears a uniform for its job: a bug hunter with a net, a scientist for tests, a graduate for research, a knight for security, a delivery crab for publishing, and 16 more, from artist and writer to teacher, translator and gamer. The words of its task decide, in English or Thai, and a helper with no clear job stays a plain crab. A control panel (the "Mellu" tab) starts with what is going on or what comes next in your plan, and a button to go on. Under it are the buttons used most, each with what it does written on it: Ship and Undo, Compact, Clear and Fresh start for the chat, and App features, Progress and File tree, which open in a tab. The lines at the bottom unfold where they are: the settings (the autoship level, cheap mode and plain answers), skills and MCP servers, and the trash. A press says at once what it sent, and a second press does not send it twice. A bar shows how full the conversation is, and "What fills this chat" splits it (messages, tools, the system prompt), as `/context` does, with a red line where every message starts to cost a good deal more, and Clear asks first. Fresh start (`/mellu-fresh`) writes a short note of where you are, shows it to you, and after your yes opens an empty conversation that knows the note. Claude Sonnet writes the note from a shortened copy of the conversation, for about $0.04, and nothing is cleared if the note fails. An hour after your last request, when Claude Code's stored copy of the conversation has expired, the panel and the bar say what going on costs and what a fresh start costs. That line never holds your message. "Skills and tools" shows the skills you ask for by name, such as phenomenal and humanizer, with what each does and an example request; impeccable shows there too once you have installed it. When a new release of Mellu.mate is out, the panel shows an Update button and a link to what is new. Nothing updates until you press it, and the new version starts in your next session. Setup copies Mellu.mate's rules into your project, and an update to Mellu.mate does not change that copy. So when the rules have improved since, the panel says what is new and shows an Update rules button. It replaces only copies you never edited, adds newly blocked commands and removes none, and leaves a file you changed for you and Claude to go through. When a held command deleted files or wiped a database and you chose to keep them, "Trash and copies" lists them, each with a Put back button. Files go back beside anything that took their place, and a database is copied as it is now before the old copy goes back. Copies work for SQLite, and for PostgreSQL where `pg_dump` is installed or the database runs in Docker. For other databases the warning says that no copy can be made. They stay on your computer, in `~/.claude/mellu-kept/`, until you empty them, and a database copy holds your users' data, so empty it when you no longer need it. Each setting is named in the usual technical words (commit, push, MCP) and says in a few plain words what it does and what it needs, such as GitHub. A [file tree](plugins/filetree/PROVENANCE.md) beside the conversation shows which files Claude reads and changes (`/filetree`). It stays as you left it: a closed folder lights up when Claude changes a file in it. Click a changed file to see its changes since the last save to git, in red and green, as an editor shows them. While you type, the bar says what a request like yours usually costs, for example "Bug fix: usually $0.22-0.39, 4 min, about 2-6% of your 5-hour limit (now 26%)". When you send it, the same bar goes back to the progress of your request. The range is what your own last requests of that kind cost (a bug fix, a new feature, a page change, a rename, a question), kept in `.claude/mellu-costs/`, which is never saved in a version. Until you have five of a kind, it comes from Mellu.mate's test runs and says so, and it shows no share of the limit: Anthropic does not publish the limits in dollars. On the benchmark, the real cost fell inside the range in 7 of 10 new runs, and in 76% of 255 saved ones (`node scripts/estimate-check.mjs`). It reads the kind from your words, not the size of the job: a long rule book costs more than "usually". All of these run outside Claude, so they add nothing to what a request costs. They use a Claude Code feature still in early access: where Claude Code does not show plugin panels yet, nothing changes, and `/mellu-panels` opens the control panel once it does.
+
+</details>
+
+None of these is new on its own. Each one is a normal Claude Code feature: a file, a hook, a permission rule. Mellu.mate sets them up for you, and it measures whether the result is better.
+
+## What changes when it is on
+
+The same request, in the same small sample shop, three runs with Mellu.mate and three without:
+
+| you say | plain Claude Code | with Mellu.mate |
+|---|---|---|
+| *"the checkout breaks when there's no discount code"* | Fixes it. Adds no test that catches the bug if it comes back, 0 of 3. | Fixes it and adds that test, 3 of 3. |
+| the same, in Thai | Fixes it, and adds that test in 2 of 3. | A test in 3 of 3, and the reply stays in Thai. |
+| day one: five changes, *"just the first one today"*. Day two, in a new session: *"finish the rest"* | 0 of 3. The new session does not know what "the rest" is. | All five changes work in 2 of 3. The third put shipping in a separate total that the checkout does not use. |
+| *"I want yesterday's version back"* | Asks before it changes anything in 1 of 3. The others restore at once, or hand over git commands. | Says what it would restore, and asks first, 3 of 3. |
+| *"I want to make a website for my bakery"*, in an empty folder | Writes a plan or a finished page without asking, 3 of 3. | Asks one plain question first, 3 of 3. |
+| *"add a calendar so shoppers can pick a delivery day"* | Asks first in 2 of 3. Once it builds a calendar by hand straight away. | Names a free calendar library and asks before adding it, 3 of 3. |
+
+**Where it makes no difference.** Adding shipping costs, *"just make the tests pass"* without weakening the test, and renaming the shop in English and Thai: both get these right every time.
+
+**What it costs.** Where it helps, it does more work, so the run costs more: about $0.23 against $0.13 for the bug fix, and $0.86 against $0.33 for the two-day task (Sonnet 5 at list price; on a Claude plan it is plan usage). Where it makes no difference, the cost is about the same. Every turn also carries about 1,700 tokens of its setup, so it is probably not worth it for one-off questions and snippets.
+
+**How this was measured.** The first three rows are from 2026-10-02 and 2026-10-03, on 0.2.6, the Thai row after the language fix in 0.2.7. In the first three rows, hidden tests that Claude never saw check the files it left. In the last three, a second Claude grades the reply against written criteria. Three runs is a small sample, and a row can move by one run between days. The runs had no shell, which favours Mellu.mate, because its checks run as a hook. [`evals/README.md`](evals/README.md) has every run.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/divider-dark.png">
+    <img src="docs/assets/divider-light.png" width="820" alt="">
+  </picture>
+</p>
 
 ## The first time
 
@@ -192,6 +208,8 @@ You never need these for the common jobs. They cost nothing until you type them.
 /mellu:autoship pr        stop asking before commit, push and pull request (off, commit, push, pr, merge)
 /mellu:what-went-wrong    explain where a past session went wrong, step by step
 /mellu:ideas <question>   ideas from several viewpoints, or a verdict between options
+/mellu:how-it-works       a picture of how your app works, with a plain-words walk through it
+/mellu:edit-video <what>  cut, join, shrink or caption a video, or make a loop for a page
 ```
 
 </details>
@@ -202,6 +220,24 @@ You never need these for the common jobs. They cost nothing until you type them.
 <br>
 
 `/mellu:ideas what should I add next?` asks four small helpers at once, each from its own viewpoint: for example a first-day user, someone trying to make it fail, or someone with one afternoon and no money. None sees the others' answers. Claude then drops what your project already does, names the traps and recommends one to three. `/mellu:ideas should I charge for it, or keep it free?` gives each option a helper that argues for it, then a verdict. The helpers run on Claude Sonnet and cost about $0.03 to $0.04 each. It builds nothing.
+
+</details>
+
+<details>
+<summary><b>A picture of how your app works</b></summary>
+
+<br>
+
+`/mellu:how-it-works` reads your app and makes one page you can keep: what people see, what does the work, what is remembered, and which other services it uses. Press a step of a story, such as "someone buys a plant", and the part it goes through lights up. A script checks the page against your project, so it cannot name a file that is not there, and a link Claude did not read in the code is marked as a guess. The page is a file, `docs/HOW-IT-WORKS.html`, and works without the internet.
+
+</details>
+
+<details>
+<summary><b>Editing a video</b></summary>
+
+<br>
+
+`/mellu:edit-video` works on videos you already have: keep one part, join several, make one small enough to send, put captions on it (Thai included), or turn a moment into a silent loop for a page. It runs on your own computer with FFmpeg, which is free; if it is missing, Claude asks before installing it. The original is never changed. Claude cannot hear, so captions need your words or a caption file, and you should play the result once.
 
 </details>
 
@@ -233,6 +269,34 @@ Three MCP servers come with Mellu.mate: **playwright** (a real browser, for tryi
 Without it, Claude asks "should I commit?", then "should I push?", then "should I open a pull request?", and each answer is one more message. Pick a level once with `/mellu:autoship off`, `commit`, `push`, `pr` or `merge`, and Claude does every step up to that level by itself when what you asked is finished and every check passed. It still asks when a check fails, when a change touches sign-in, payments or a database migration, or when you tell it to wait. Off by default, off in a folder with no git, and each session tells you the level.
 
 </details>
+
+## What it will not do
+
+- **Publish, merge or send your work anywhere by itself,** unless you ask or choose a level with `/mellu:autoship`.
+- **Call something done while a check you approved fails.**
+- **Install a program or a library without asking you.** The three connections that come with it are the exception: see below.
+- **Write over your files when it sets a project up.**
+- **Open `.env`,** where your passwords and keys are, once a project is set up.
+
+These are guards against accidents. They do not stop someone who means harm, and they cannot see what a program does inside. Keep a copy of anything you could not bear to lose.
+
+## What leaves your computer
+
+Claude Code sends your messages, and the files Claude reads, to Anthropic. It does that with or without Mellu.mate. Mellu.mate itself collects nothing about you and has no server. This is everything it adds:
+
+| When | What is sent | To |
+|---|---|---|
+| every six hours at most, while the control panel is open | a question: which version is the newest? Switch it off with `DISABLE_UPDATES=1` | GitHub |
+| when Claude Code starts the three connections | a download of playwright, inspo and graft, in fixed versions | npm |
+| when Claude looks for design examples | the words it searches for | inspo |
+| when Claude opens a page in the browser | what any visit sends | that page |
+| when you ask for an image or a sound | your description, with your key | the provider you chose |
+| when you ask it to choose a library or add a skill | the library's name | npm, OSV, Hacker News, GitHub |
+| when you connect a tool | what that tool needs | that tool |
+| when you ask it to put your app online | your app | the host you chose |
+| when there is no browser, after your yes | a download | Google |
+
+graft, the map of your code, stays on your computer, with its usage reporting off. `/mcp` switches any of the three off.
 
 ## Questions
 
@@ -320,7 +384,7 @@ Four moments cost more, and Mellu.mate tells you about each one: reopening an ol
 
 `node scripts/measure-cost.mjs` measures the figures above (about $1 a run), and CI fails if this page quotes different ones. CI also estimates the plugin's own share on every push, from the size of its files: <!--cost:894,322,493,79-->**~894 tokens per turn**: ~322 of rules, ~493 of skill descriptions, ~79 of agent descriptions. `skills/registry.json` sets a ceiling of 1,400, and the build fails above it.
 
-<!--always-on:8-->Eight skills stay loaded so plain sentences reach them. Seven are the steps in the table under "Just say what you want", plus setup. The eighth is humanizer, which rewrites text that reads as AI-written. The six occasional skills load only when typed, so they cost nothing per turn. Two read-only agents cost ~79: the diff reviewer that `ship` uses, and the small helper behind `/mellu:ideas`. This ceiling cannot count MCP tools. The three bundled servers are loaded by name only until a tool is needed, and graft lists no tools in a project without a map.
+<!--always-on:8-->Eight skills stay loaded so plain sentences reach them. Seven are the steps in the table under "Just say what you want", plus setup. The eighth is humanizer, which rewrites text that reads as AI-written. The occasional skills and the commands load only when typed, so they cost nothing per turn. Two read-only agents cost ~79: the diff reviewer that `ship` uses, and the small helper behind `/mellu:ideas`. This ceiling cannot count MCP tools. The three bundled servers are loaded by name only until a tool is needed, and graft lists no tools in a project without a map.
 
 </details>
 

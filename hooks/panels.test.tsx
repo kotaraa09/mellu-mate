@@ -594,7 +594,7 @@ describe('the panels, drawn', () => {
     if (!ui) return // an engine older than cards
     const row: any = await ui.find({ key: 'fold-tools' })
     expect(row.props.plain).toBeUndefined()
-    expect(JSON.stringify(row)).toMatch(/Skills and tools.*4 ready/)
+    expect(JSON.stringify(row)).toMatch(new RegExp(`Skills and tools.*${AVAILABLE_SKILLS.length} ready`))
     await ui.unmount()
   })
 

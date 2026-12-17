@@ -25,6 +25,7 @@ const SUITES = [
   ['shot', () => import('../tests/shot.test.mjs')],
   ['kept', () => import('../tests/kept.test.mjs')],
   ['held', () => import('../tests/held.test.mjs')],
+  ['media', () => import('../tests/media.test.mjs')],
   ['connect', () => import('../tests/connect.test.mjs')],
   ['providers', () => import('../tests/providers.test.mjs')],
   ['bench', () => import('../tests/bench.test.mjs')],
