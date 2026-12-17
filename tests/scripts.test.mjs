@@ -1701,7 +1701,7 @@ test('planning gate: the answer is found in the result when the input has none',
 test('planning gate: a short typed go closes it, also first in a longer message; a longer request does not', async () => {
   const { isGo } = await import('../scripts/plan-gate.mjs');
   for (const t of ['start building', 'Yes, start building', 'go ahead', 'ok, go ahead', "let’s start building", 'เริ่มสร้างเลย', 'ลุยเลยครับ',
-    "Yes, please start building! I'd like to pick my own 4 number code.", 'Go ahead. Make it pink.'])
+    "Yes, please start building! I'd like to pick my own 4 number code.", 'Go ahead. Make it pink.', 'Yes, start please!', 'ok start'])
     assert(isGo(t), `a go was missed: ${t}`);
   for (const t of ['start building a shop with a cart and a booking page', 'build a bakery website', 'not yet', 'how do I start?', 'go', 'start', 'Go',
     'start now? or do you have more questions', "Don't start building yet. I have more.", 'Not yet! Wait.',

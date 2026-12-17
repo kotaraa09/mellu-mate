@@ -183,6 +183,25 @@ function syntax(dir, files) {
   }))).then((r) => r.filter(Boolean));
 }
 
+// What the conversation settled, whatever was built: the wishes Claude and the user agreed on
+// in words. The expert's request holds all of them, so this is what asking has to reach.
+// A cheap call with no tools: the judge reads only the conversation.
+async function heard(save, wishes) {
+  const talk = existsSync(join(save, 'conversation.md')) ? readFileSync(join(save, 'conversation.md'), 'utf8') : '';
+  const system = 'You read a conversation between a user and an AI that builds software, and a list of the ' +
+    'user\'s wishes. For each wish, answer "yes" if the conversation states it with its details (the user said ' +
+    'it, or the AI proposed it and the user agreed, or the user\'s first message says it), "partly" if only part ' +
+    'or a vaguer version, "no" otherwise. What the AI built does not count, only what was said. Answer with JSON ' +
+    'only: [{"id": "...", "said": "yes|partly|no"}].';
+  const r = await claude(['--system-prompt', system, '--tools', '', '--max-turns', '1'],
+    `Wishes:\n${JSON.stringify(wishes, null, 2)}\n\nConversation:\n\n${talk}`, dirname(save));
+  let marks = [];
+  try { marks = JSON.parse(r.reply.slice(r.reply.indexOf('['), r.reply.lastIndexOf(']') + 1)); } catch { /* none */ }
+  const said = new Map(marks.map((m) => [m.id, m.said]));
+  return { yes: wishes.filter((w) => said.get(w.id) === 'yes').length, of: wishes.length, cost: r.cost,
+    error: r.error, wishes: Object.fromEntries(wishes.map((w) => [w.id, said.get(w.id) ?? 'no'])) };
+}
+
 async function grade(save) {
   const app = join(save, 'app');
   const blind = join(save, 'blind');
@@ -224,6 +243,7 @@ async function grade(save) {
     score: +(scored.reduce((s, w) => s + (points[w.met] ?? 0), 0) / wishes.length).toFixed(3),
     met: scored.filter((w) => w.met === 'yes').length, of: wishes.length,
     files: files.length, page, picture, problems, judgeCost: r.cost, judgeError: r.error, wishes: scored,
+    heard: await heard(save, wishes),
   };
   writeFileSync(join(save, 'grade.json'), JSON.stringify(result, null, 2));
   return result;
@@ -258,6 +278,7 @@ async function main() {
     return {
       arm, runs: rs.length, score: pct(avg((r) => r.grade.score)),
       each: rs.map((r) => `${r.grade.met}/${r.grade.of}`).join(' '),
+      said: rs.map((r) => `${r.grade.heard?.yes ?? '?'}/${r.grade.of}`).join(' '),
       replies: avg((r) => r.userReplies).toFixed(1), cost: `$${avg((r) => r.cost.builder + r.cost.user).toFixed(2)}`,
       minutes: avg((r) => r.minutes).toFixed(1),
       plugin: [...new Set(rs.flatMap((r) => r.plugins ?? []))].join(' ') || 'none',
