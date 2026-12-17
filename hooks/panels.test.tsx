@@ -501,6 +501,27 @@ describe('the panels, drawn', () => {
     await ui.unmount()
   })
 
+  // No classic.* or session.compact hook runs here: on a Team or Enterprise account Claude Code
+  // passes over ours, and a conversation just cleared was held for the size of the old one.
+  test('a long conversation is held once, and one just cleared or compacted is not', async ($, on) => {
+    project(on, {})
+    on('prompt.submit', async (_$, e: any) => ({ text: e.text }) as any)
+    on('turn.complete', async () => ({ text: '' }) as any)
+    const longTurn = async () => {
+      contextTokens = 190_000
+      await $.prompt.submit({ text: 'add a footer' } as any)
+      await $.turn.complete({ reason: 'answer', answer: 'Done.', durationMs: 1000, isAborted: false, turnId: 't1' } as any)
+      // The size is read in the background as a turn ends.
+      await (await $.ui.mount({ plugin: 'mellu', surface: 'terminal', ...band() })).unmount()
+    }
+    await longTurn()
+    contextTokens = undefined as any
+    expect(((await $.prompt.submit({ text: 'a new task' } as any)) as any).drop).toBeUndefined()
+    await longTurn()
+    expect(((await $.prompt.submit({ text: 'a new task' } as any)) as any).drop).toMatch(/send your message again/)
+    expect(((await $.prompt.submit({ text: 'a new task' } as any)) as any).drop).toBeUndefined()
+  })
+
   test('a dev server left running does not keep the bar waiting', async ($, on) => {
     project(on, {})
     on('prompt.submit', async (_$, e: any) => ({ text: e.text }) as any)

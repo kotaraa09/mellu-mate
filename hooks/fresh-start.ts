@@ -182,11 +182,18 @@ export const awayTail = (a: Away): string => ` · plus about ${usd(a.goOnUsd)} b
 
 // --- the note, held between /clear and the conversation it opens --------------------------
 // Module state: /clear does not reload the module.
-let held: string | null = null
-export const holdNote = (note: string | null) => { held = note }
-// Handed over once. A /clear the user types later must not bring an old note back.
-export const takeNote = (): string | null => {
-  const note = held
+//
+// The note goes in beside the first message of the new conversation. It used to go in at
+// classic.SessionStart, which Claude Code's own security plugin passes over on a Team or
+// Enterprise account: the conversation was cleared and the note never arrived (2026-12-17).
+export type Held = { note: string; from: string }
+let held: Held | null = null
+export const holdNote = (h: Held | null) => { held = h }
+export const hasNote = (): boolean => held !== null
+// Handed over once, given the conversation a message is sent in. Still the one the note was
+// written from: it was never cleared, so the note is dropped, and no later /clear brings it back.
+export const takeNote = (chat: string): Held | null => {
+  const h = held
   held = null
-  return note
+  return h && h.from !== chat ? h : null
 }

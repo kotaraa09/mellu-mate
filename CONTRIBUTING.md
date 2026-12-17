@@ -39,10 +39,12 @@ claude plugin test plugins/blast-radius
 claude plugin validate plugins/filetree
 ```
 
-Three rules of the engine shape `hooks/`. A plugin loads one hooks module. It takes one
+Four rules of the engine shape `hooks/`. A plugin loads one hooks module. It takes one
 hook per event from it, so `session.start`, `prompt.submit` and `turn.complete` are hooked
 in `panels.tsx` alone, which calls the other parts. And the validator follows `$` only into
 functions in the same file, so a part another file calls takes plain values, never `$`.
+And on a Team or Enterprise account, Claude Code's own security plugin passes over our
+`classic.*` and `session.compact` hooks, so nothing may depend on one of them alone.
 A mod from someone else with its own events goes in `plugins/` instead, with its licence
 and a `PROVENANCE.md`, as a third-party skill does.
 

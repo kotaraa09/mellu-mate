@@ -12,14 +12,16 @@
 //
 // Claude Code takes one hook per event from a plugin, so session.start, prompt.submit and
 // turn.complete are hooked in panels.tsx, and turn.step in savvy-progress/, which call the
-// functions below. This file hooks only the events nothing else in Mellu.mate does, so its
-// classic.SessionStart also runs the tools check (tools-check.ts).
+// functions below. This file hooks only the events nothing else in Mellu.mate does.
+//
+// On a Team or Enterprise account, or with managed settings, Claude Code seats its own
+// security plugin first, and that one passes over our classic.* and session.compact hooks
+// (seen 2026-12-17). So nothing may depend on them alone: here they only keep the figures
+// fresh sooner, and panels.tsx asks for the conversation's size again before it holds a message.
 import { atom, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
 import type { Fresh } from '../types'
-import { carryOver, takeNote } from './fresh-start'
-import { type Os, toolsNote } from './tools-check'
 
 // Where a conversation counts as long: 400k tokens, or 70% of a window too small for that.
 // Until 1.8.0 it was 80k of history, prompt-check.mjs's figure for cost; in a 1M window
@@ -135,40 +137,29 @@ export const clearOnTurnEnd = (ctx: number | null, window: number | null = null)
 export const clearHistory = (text: string, fromPerson: boolean): number | null =>
   shouldHold(g, text, fromPerson) && g.ctx !== null ? g.ctx - floorOf(g) : null
 
+// The size as the engine has it now, read before a message is held: none in a conversation
+// just cleared or compacted. True when it is still long; otherwise the old size is dropped.
+export const stillLong = (ctx: number | null): boolean => {
+  g = { ...g, ctx }
+  return ctx !== null && ctx > adviceFor(g.window)
+}
+
+// A session that starts with a conversation in it, resumed or reloaded, before any turn ends.
+export const clearOnResume = (ctx: number | null) => { if (g.ctx === null && ctx) g = { ...g, ctx } }
+
 // The message was held: none again in this stretch.
 export const clearHeld = () => { g = { ...g, heldAt: g.ctx } }
 
 export const register: Register = (on) => {
   on('classic.SessionStart', async ($, e, next) => {
-    let r = await next(e)
-    if (e.source === 'startup') {
-      // The tools check (tools-check.ts): a program that cannot start makes run() reject.
-      const has = (cmd: string) => $.process.run([cmd, '--version'], { timeoutMs: 10_000 })
-        .then((p) => p.exitCode === 0, () => false)
-      const os = async (): Promise<Os> => {
-        if ((await $.env.get('OS')) === 'Windows_NT') return 'win32'
-        try {
-          return (await $.process.run(['uname', '-s'], { timeoutMs: 3_000 })).stdout.trim() === 'Darwin' ? 'darwin' : 'linux'
-        } catch { return 'linux' }
-      }
-      try {
-        const [node, git] = await Promise.all([has('node'), has('git')])
-        const note = node ? null : toolsNote(await os(), node, git)
-        if (note) r = { ...r, additionalContext: [...(r?.additionalContext ?? []), note] }
-      } catch { /* the check is a courtesy: the session starts without it */ }
-    }
+    const r = await next(e)
     // A fresh conversation: its first request is measured as the floor.
     if (e.source === 'startup' || e.source === 'clear') g = freshGuard(g.isInteractive, true)
     if (e.source === 'clear' || e.source === 'compact') {
       await update($, away, () => null)
       await update($, fresh, (f) => (f.status === 'started' ? f : NO_NOTE))
     }
-    // The note Fresh start wrote from the conversation it cleared (fresh-start.ts).
-    if (e.source === 'clear') {
-      const note = takeNote()
-      if (note) r = { ...r, additionalContext: [...(r?.additionalContext ?? []), carryOver(note)] }
-    }
-    else if (e.source === 'resume' || e.source === 'fork') {
+    if (e.source === 'resume' || e.source === 'fork') {
       // A resumed conversation is the costly case, so its size is read now, before the first
       // message: the figures the engine restored with it. Its floor stays the guess.
       let ctx: number | null = null
