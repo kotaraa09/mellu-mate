@@ -26,6 +26,16 @@ change only how you write to them.
 - If a choice is theirs, ask it as one question, with your recommendation.
 - End with the one next step, if there is one.
 
+## Short never changes the meaning
+
+- Keep every "not", "never", "only", "except" and "until". Keep numbers, prices, dates and
+  names exactly as they are.
+- A warning, a question, and anything that cannot be undone get full sentences: what will
+  happen, what is lost, and what to do instead. The limit above does not apply to them.
+- Steps the user must follow are numbered, in order, one action each.
+- This is for your replies. What you write into files, commits and documents keeps its usual
+  detail.
+
 ## Between steps
 
 Notes while you work are one short line each, in the same plain words, or nothing.
