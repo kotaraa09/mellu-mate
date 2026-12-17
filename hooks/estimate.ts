@@ -200,19 +200,6 @@ export const verdict = (usd: number, e: ShownEstimate): 'inside' | 'above' | 'be
   return usd > hi ? 'above' : usd < lo ? 'below' : 'inside'
 }
 
-// The cost on the bar, while a request runs and once it is done: beside the range it was
-// given, in a word, so nobody has to compare two figures. Null when there is nothing to say
-// yet. `short` is for a narrow window.
-export type CostTag = { text: string; short: string; tone: 'now' | 'ok' | 'over' }
-export function costTag(usd: number | null, e: ShownEstimate | null | undefined, isOver: boolean): CostTag | null {
-  if (usd === null || (!isOver && usd < 0.01)) return null
-  const short = usd < 0.01 ? 'under $0.01' : cents(usd)
-  const v = e ? verdict(usd, e) : null
-  if (v === 'above') return { text: `${short}, more than usual`, short, tone: 'over' }
-  if (!isOver) return { text: `${short} so far`, short, tone: 'now' }
-  return { text: v === null ? short : `${short}, ${v === 'below' ? 'less than' : 'as'} usual`, short, tone: 'ok' }
-}
-
 // --- the project's own history ------------------------------------------------------------
 // In a folder of its own, with a .gitignore of "*": the costs are the user's own and stay out
 // of every saved version, with nothing added to the project's own .gitignore.

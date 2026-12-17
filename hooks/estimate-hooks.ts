@@ -57,8 +57,7 @@ export async function estimateFor($: any, text: string): Promise<{ kind: Kind | 
 }
 
 // The draft changed. Once it settles, the bar shows what a request like it usually costs;
-// with no words left, or no estimate for them, `show` gets null and the bar goes back to the
-// last request. While a request runs the bar is that request's, and a draft typed meanwhile
+// with no words left, `show` gets null and the bar goes back to the last request. While a request runs the bar is that request's, and a draft typed meanwhile
 // leaves it alone.
 export function draftChanged($: any, text: string, isRunning: () => Promise<boolean>, show: (d: Draft | null) => Promise<void>) {
   settle?.cancel()
@@ -66,8 +65,8 @@ export function draftChanged($: any, text: string, isRunning: () => Promise<bool
     settle = null
     void (async () => {
       if (await isRunning()) return
-      const { estimate: e, limits } = await estimateFor($, text)
-      await show(e && { estimate: e, limitNow: fiveHourOf(limits)?.percentUsed ?? null })
+      const { kind, estimate: e, limits } = await estimateFor($, text)
+      await show(kind && { estimate: e, limitNow: fiveHourOf(limits)?.percentUsed ?? null })
     })().catch(() => undefined)
   })
 }

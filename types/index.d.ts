@@ -42,7 +42,8 @@ export type Request = {
 // The draft in the text box, once it settles: what a request like it usually costs, for the
 // bar above the box (hooks/estimate-hooks.ts).
 export type Draft = {
-  estimate: ShownEstimate
+  // Null when there is none for these words: a break's cost is still worth saying.
+  estimate: ShownEstimate | null
   // How much of the 5-hour limit is used now, in percent; null off a subscription.
   limitNow: number | null
 }
@@ -168,7 +169,7 @@ declare module 'claude-code' {
     mellu: {
       request: Request | null
       usage: Usage
-      // What the bar shows while the user types; null with no draft, or no estimate for it.
+      // What the bar shows while the user types; null with no draft.
       draft: Draft | null
       agents: AgentRun[]
       agentsPanel: Panel

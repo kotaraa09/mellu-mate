@@ -2,7 +2,7 @@
 import { describe, expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
-import { costTag, draftNote, draftTag, draftTitle, estimate, minutesRange, moneyRange, parseHistory, priced, quantile, requestKind, shareOf, shareRange, withRequest } from './estimate'
+import { draftNote, draftTag, draftTitle, estimate, minutesRange, moneyRange, parseHistory, priced, quantile, requestKind, shareOf, shareRange, withRequest } from './estimate'
 import type { DefaultRun } from './estimate'
 import { DEFAULTS } from './estimate-defaults'
 import { forgetHistory, SETTLE_MS } from './estimate-hooks'
@@ -109,18 +109,6 @@ describe('the words', () => {
     expect(draftNote(tests, null)).toMatch(/ min \(from test runs: yours after 5 renames\)$/)
   })
 
-  test('put the real cost beside the usual range after the request', () => {
-    const e = estimate('bug', [0.2, 0.25, 0.3, 0.35, 0.4].map((u) => past('bug', u)), [], 'x')
-    expect(costTag(0.31, e, true)).toEqual({ text: '$0.31, as usual', short: '$0.31', tone: 'ok' })
-    expect(costTag(0.1, e, true)?.text).toBe('$0.10, less than usual')
-    expect(costTag(0.9, e, true)).toEqual({ text: '$0.90, more than usual', short: '$0.90', tone: 'over' })
-    expect(costTag(0.31, null, true)?.text).toBe('$0.31')
-    expect(costTag(null, e, true)).toBeNull()
-    // While it runs: what it cost so far, and at once when it passes the range.
-    expect(costTag(0.1, e, false)?.text).toBe('$0.10 so far')
-    expect(costTag(0.9, e, false)?.tone).toBe('over')
-    expect(costTag(0, e, false)).toBeNull()
-  })
 })
 
 describe('the history', () => {
@@ -138,7 +126,7 @@ describe('the history', () => {
 })
 
 // A session: the project folder, its files, the model, and the figures the engine reports.
-const session = (on: On, files: Record<string, string>, figures: { usd: () => number; five: () => number }) => {
+const session = (on: On, files: Record<string, string>, figures: { usd: () => number; five: () => number; tokens?: number }) => {
   forgetHistory()
   const clock = mock.clock(on, { now: 1_000_000 })
   const status: (string | undefined)[] = []
@@ -148,7 +136,7 @@ const session = (on: On, files: Record<string, string>, figures: { usd: () => nu
   on('fs.exists', async () => ({ value: false }) as any)
   on('session.usage', async () => ({ value: { startedAt: 0, cost: { usd: figures.usd() },
     rateLimits: [{ kind: 'five_hour', percentUsed: figures.five(), resetsAt: '2026-10-30T06:50:00.000Z' }],
-    context: { tokens: 1000, window: 200_000, percent: 1 } } }) as any)
+    context: { tokens: figures.tokens ?? 1000, window: 200_000, percent: 1 } } }) as any)
   on('fs.read', async (_$, e: any) => {
     const rel = String(e.path).replace(/\\/g, '/').replace(/^([A-Za-z]:)?\/p\//, '')
     if (rel in files) return { value: files[rel] } as any
@@ -219,7 +207,31 @@ describe('in a session', () => {
     await ui.unmount()
   })
 
-  test('a finished request joins the history, and the bar shows the time it took and what it cost', async ($, on) => {
+  test('after a break, typing says what it adds, with an estimate or without one', { timeoutMs: 20_000 }, async ($, on) => {
+    const { clock } = session(on, {}, { usd: () => 1, five: () => 26, tokens: 300_000 })
+    on('session.messages', async () => ({ value: [] }) as any)
+    on('session.start', async () => ({ cwd: '/p' }) as any)
+    on('command.register', async (_$, e: any) => ({ value: { command: e.name } }) as any)
+    on('ui.open', async () => ({ value: {} }) as any)
+    on('process.run', async () => ({ value: { exitCode: 0, stdout: '', stderr: '' } }) as any)
+    await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true } as any)
+    await $.prompt.submit({ text: 'the checkout breaks when I pay' } as any)
+    await $.turn.complete({ reason: 'answer', answer: 'Fixed.', durationMs: 1000, isAborted: false, turnId: 't1' } as any)
+    await clock.advance(61 * 60_000)
+    const ui = await $.ui.mount(bar())
+    // Nobody is typing: the bar is the finished request's.
+    expect(await says(ui, 'Done')).toBe(true)
+    await type($, '', 'the checkout breaks again')
+    await clock.advance(SETTLE_MS)
+    expect(await says(ui, /^usually .* \+ \$[\d.]+ after your break$/)).toBe(true)
+    await type($, '', 'how does the checkout work?')
+    await clock.advance(SETTLE_MS)
+    expect(await says(ui, "You've been away")).toBe(true)
+    expect(await says(ui, /^about \$[\d.]+ extra$/)).toBe(true)
+    await ui.unmount()
+  })
+
+  test('a finished request joins the history, and the bar shows only the time it took', async ($, on) => {
     let usd = 1
     let five = 26
     const files: Record<string, string> = {}
@@ -240,12 +252,9 @@ describe('in a session', () => {
     expect(files['.claude/mellu-costs/.gitignore']).toMatch(/^\*$/m)
     const ui = await $.ui.mount(bar())
     expect(await says(ui, /^4m 0s$/)).toBe(true)
-    expect(await says(ui, /^\$0\.31, (as|less than|more than) usual$/)).toBe(true)
+    // The panels show the cost; the bar shows how far the request got.
+    expect(await says(ui, /\$/)).toBe(false)
     await ui.unmount()
-    // A narrow terminal keeps the figure and gives up the words.
-    const narrow = await $.ui.mount(bar(70))
-    expect(await says(narrow, /^\$0\.31$/)).toBe(true)
-    await narrow.unmount()
   })
 
   test('an interrupted request is not kept', async ($, on) => {
