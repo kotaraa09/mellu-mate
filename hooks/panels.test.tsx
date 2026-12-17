@@ -5,7 +5,7 @@ import type { On } from 'claude-code'
 
 import { actionLabel, addRecent, assumeCards, AVAILABLE_SKILLS, applyPlan, applyTaskUpdate, continuesRequest, contextBar, contextParts, isPlanTool, fromTodos, isDevServer, money, requestTitle, sentByPerson, settingsFrom, stepLine, waitingOn } from './panels'
 import { adviceFor, compactWindowOf, afterStep, afterTurn, freshGuard, holdText, shouldHold } from './clear-reminder'
-import { costumeOf, flowOf, label, side } from './savvy-progress/register'
+import { barWidth, chipWidth, costumeOf, flowOf, label, side } from './savvy-progress/register'
 import type { Request, Step } from '../types'
 
 const SURFACES = ['terminal', 'desktop'] as const
@@ -182,6 +182,18 @@ describe('the progress bar', () => {
     const bare = flowOf({ ...r, tools: 4 }, { dismissedAt: -1 })!
     expect(label(bare)).toBe('Working')
     expect(side(bare)).toBe('4 actions')
+  })
+
+  // Measured in the desktop app at 98 columns: the band has 747 pixels, "Details" starts 8 after
+  // the drawing, and the two chips together came to no more than these figures.
+  test('leaves room for both buttons, with the helpers counted and without', async () => {
+    for (const details of ['Details', 'Details ×6', 'Details ×128']) {
+      const used = barWidth(98, details) + 8 + chipWidth(details) + 8 + chipWidth('✕')
+      expect(used <= 747).toBe(true)
+      expect(used > 720).toBe(true)
+    }
+    expect(barWidth(98, 'Details ×6') < barWidth(98, 'Details')).toBe(true)
+    expect(barWidth(20, 'Details')).toBe(180)
   })
 
   test('says how long a finished request took, and hides one the user closed', async () => {
