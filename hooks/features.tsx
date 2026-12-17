@@ -18,7 +18,7 @@ import type { Register } from 'claude-code'
 
 export const FEATURES = 'mellu-features'
 // The tab: an icon and one word, as every tab of ours.
-export const FEATURES_TITLE = '☰ App'
+export const FEATURES_TITLE = '☰ Features'
 export const FEATURES_FILE = 'docs/FEATURES.md'
 export const FEATURES_DESCRIPTION = 'Open the list of what your app does'
 

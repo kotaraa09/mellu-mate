@@ -60,7 +60,7 @@ Dropped in 0.13.2, because upstream now does the same:
   against `HEAD` in the pane, drawn by Claude Code's own diff view. `hooks/changes.ts` and its
   test are gone.
 
-- **The pane's tab reads "▤ Files"** (`paneArgs` in `hooks/util.ts`), an icon and one word like
+- **The pane's tab reads "▤ File tree"** (`paneArgs` in `hooks/util.ts`), an icon and its name like
   Mellu.mate's other tabs. Upstream puts the folder's name there.
 
 ## Checked at this update (2026-12-16)

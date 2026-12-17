@@ -25,7 +25,7 @@ import { ASK_CLAUDE, CHECK_EVERY_MS, PLUGIN_STEP, RELEASES, installedFrom, lates
 import { askAboutEdited, rulesFrom, rulesNote } from './rules'
 
 const CONTROLS = 'mellu-controls'
-// Each pane's tab is an icon and one word: ⚙ Mellu, ☰ App, ◔ Steps, ▤ Files. The icons alone
+// Each pane's tab is an icon and one word: ⚙ Mellu, ☰ Features, ◔ Progress, ▤ File tree. The icons alone
 // left people guessing which was which, and full titles ran out of room with four panes open.
 const CONTROLS_TITLE = '⚙ Mellu'
 
@@ -982,19 +982,23 @@ export const register: Register = (on) => {
         {items.map((item, i) => <Box key={`${key}-${i}`} width={0} flexGrow={1} flexDirection="column">{item}</Box>)}
       </Box>
     )
-    // A row of its own for a button that opens a tab: three to a row left two words each, and
-    // "What it does" or "Changes" said nothing about what would open (2026-12-18).
-    const opens = (key: string, label: string, what: string, onPress: () => unknown) => cards
-      ? (
-        <Button key={key} label={label} variant="secondary" onPress={onPress}>
-          <Box width="100%" gap={1} alignItems="center">
-            {Svg ? <Svg width={16} height={16} alt="" source={iconSvg(key)} /> : <Text>{ICONS[key] ?? ''}</Text>}
-            <Text weight="semibold">{label}</Text>
-            <Text size="footnote" wrap="truncate">{what}</Text>
-          </Box>
-        </Button>
-      )
-      : <Button key={key} label={`${withIcon(key, label)} · ${what}`} onPress={onPress} />
+    // The buttons that open a tab, named for what opens: its drawing over its name, three to a
+    // row. "App", "Steps" and "Files" needed a line each to explain them, and the right names
+    // need none (2026-12-18). Each takes room by the length of its name, so the longest fits.
+    const opens = (key: string, label: string, onPress: () => unknown) => (
+      <Box key={`${key}-tab`} width={0} flexGrow={label.length + 8} flexDirection="column">
+        {cards
+          ? (
+            <Button key={key} label={label} variant="secondary" onPress={onPress}>
+              <Box flexDirection="column" alignItems="center" width="100%">
+                {Svg ? <Svg width={18} height={18} alt="" source={iconSvg(key)} /> : <Text>{ICONS[key] ?? ''}</Text>}
+                <Text size="footnote" weight="semibold" wrap="truncate">{label}</Text>
+              </Box>
+            </Button>
+          )
+          : <Button key={key} label={withIcon(key, label)} onPress={onPress} />}
+      </Box>
+    )
     // A line that unfolds right here, with the whole row to press. One is open at a time.
     const folds = (key: Exclude<Fold, null>, name: string, value: string, inside: () => any) => {
       const isOpen = at === key
@@ -1216,7 +1220,7 @@ export const register: Register = (on) => {
     const head = headFor(planFrom(stateMd), r, r ? stepLine(r.steps) ?? r.recent?.at(-1) ?? null : null)
     const main = head.action && {
       continue: <Button key="continue" variant="primary" label="Keep going" onPress={ask('continue', 'Keep going', 'keep going')} />,
-      progress: <Button key="see-progress" label="See the steps" onPress={() => openProgress($)} />,
+      progress: <Button key="see-progress" label="See progress" onPress={() => openProgress($)} />,
       ideas: <Button key="ideas" variant="primary" label="Suggest something" onPress={command('ideas', 'Suggest something', 'mellu:ideas', 'What should I add to this project next?')} />,
     }[head.action]
 
@@ -1275,10 +1279,10 @@ export const register: Register = (on) => {
           card('undo', 'Undo', 'Go back a step', ask('undo', 'Undo', 'I want to undo the last change. Tell me what you would restore before you change anything.')))}
         {chat}
         {heading('tabs-heading', 'Open in a tab ↗')}
-        <Box key="tabs" flexDirection="column" gap={1}>
-          {opens('features', 'App', 'Your app, feature by feature', () => openApp($))}
-          {opens('helpers', 'Steps', 'What Claude is doing now', () => openProgress($))}
-          {opens('filetree', 'Files', 'Project files and changes', () => openFiles($))}
+        <Box key="tabs" flexDirection="row" gap={1}>
+          {opens('features', 'App features', () => openApp($))}
+          {opens('helpers', 'Progress', () => openProgress($))}
+          {opens('filetree', 'File tree', () => openFiles($))}
         </Box>
         <Box key="folds" flexDirection="column" gap={1}>
           {folds('settings', 'Settings', '', () => [

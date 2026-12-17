@@ -556,9 +556,8 @@ describe('the panels, drawn', () => {
       for (const text of ['Commit and push', 'Go back a step', 'Start empty, with a note of where you are', /Claude saves and uploads it\. Needs GitHub/, /Shorter replies/]) {
         expect(await ui.find({ type: 'Text', text })).toBeDefined()
       }
-      // Each tab button names what opens, on every surface: inside the card, or in the label.
-      for (const [key, what] of [['features', /feature by feature/], ['helpers', /What Claude is doing now/], ['filetree', /Project files and changes/]] as const) {
-        expect(JSON.stringify(await ui.find({ key }))).toMatch(what)
+      for (const [key, name] of [['features', /App features/], ['helpers', /Progress/], ['filetree', /File tree/]] as const) {
+        expect(JSON.stringify(await ui.find({ key }))).toMatch(name)
       }
       expect(await ui.find({ key: 'autoship' })).toBeDefined()
       expect(await ui.find({ key: 'create-repo' })).toBeUndefined()
@@ -601,14 +600,14 @@ describe('the panels, drawn', () => {
 
   // A button that ran its tab's command waited for the tab, while the app waited for the press:
   // nothing opened, and a line about it landed in the chat (2026-12-17).
-  test('App and Steps open their tab themselves, with no command, and the press does not wait', async ($, on) => {
+  test('App features and Progress open their tab themselves, with no command, and the press does not wait', async ($, on) => {
     project(on, {})
     const opened: string[] = []
     const ran: string[] = []
     on('ui.open', async (_$, e: any) => { opened.push(`${e.id} ${e.title}`); return new Promise(() => undefined) as any })
     on('command.run', async (_$, e: any) => { ran.push(e.command); return { text: '' } })
     const ui = await controlsAt($, 'desktop', 'features', 'helpers')
-    expect(opened).toEqual(['mellu-features ☰ App', 'mellu-helpers ◔ Steps'])
+    expect(opened).toEqual(['mellu-features ☰ Features', 'mellu-helpers ◔ Progress'])
     expect(ran).toEqual([])
     await ui.press({ key: 'filetree' })
     expect(ran).toEqual(['filetree'])

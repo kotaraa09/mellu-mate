@@ -40,8 +40,8 @@ const swaps = [
   [/'mellu-fresh'/g, `'${NAME}-fresh'`],
   [/\/mellu-fresh/g, `/${NAME}-fresh`],
   [/const CONTROLS_TITLE = '⚙ Mellu'/g, "const CONTROLS_TITLE = '⚙ Mellu P'"],
-  [/const FEATURES_TITLE = '☰ App'/g, "const FEATURES_TITLE = '☰ App P'"],
-  [/pane: '◔ Steps'/g, "pane: '◔ Steps P'"],
+  [/const FEATURES_TITLE = '☰ Features'/g, "const FEATURES_TITLE = '☰ Features P'"],
+  [/pane: '◔ Progress'/g, "pane: '◔ Progress P'"],
   // A project with no plan of its own shows a sample one, so the first page can be looked at.
   [/readPlan\(\$\),/g, "readPlan($).then((t) => t ?? '## Next\\n- [ ] Send a confirmation email after each order'),"],
   // The copy has no plugins/ of its own, so it uses this repository's.
@@ -179,7 +179,7 @@ const treeSwaps = {
   'hooks/store.ts': [storeSwap],
   'hooks/root.ts': [storeSwap],
   'hooks/jump.ts': [storeSwap],
-  'hooks/util.ts': [[/title: '▤ Files'/g, "title: '▤ Files P'"]],
+  'hooks/util.ts': [[/title: '▤ File tree'/g, "title: '▤ File tree P'"]],
   'types/index.d.ts': [[/^(\s*)filetree: \{/m, `$1'${TREE}': {`]],
   '.claude-plugin/plugin.json': [[/"name": "filetree"/, `"name": "${TREE}"`]],
 };

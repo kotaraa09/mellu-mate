@@ -48,7 +48,7 @@ export type Flow = {
 }
 
 const s = {
-  pane: '◔ Steps',
+  pane: '◔ Progress',
   cost: 'Cost',
   tokens: 'Tokens',
   time: 'Time',
