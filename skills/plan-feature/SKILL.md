@@ -113,6 +113,9 @@ Rules for the task list:
 
 ## 5. Stop
 
-Show the plan, then the form with only the ready question. **Do not start building in the same
+In Claude Code's plan mode, show the plan with ExitPlanMode instead: its yes is the ready question,
+so do not ask that too. Once they approve, write the spec above into `docs/` before you build.
+
+Otherwise, show the plan, then the form with only the ready question. **Do not start building in the same
 turn** unless they pick its first option. The point of separating these is that the user gets
 a cheap chance to say "no, not like that".

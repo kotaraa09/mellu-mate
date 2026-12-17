@@ -1710,6 +1710,46 @@ test('planning gate: a short typed go closes it, a longer request does not', asy
   assertMatch(typed.out, /skills/, 'a typed go that ends setup must bring back the skill offer too.');
 });
 
+// Claude Code's plan mode asks for the user's yes itself. The gate did not know, and asked
+// "Ready?" about a plan they had just approved (found 2026-12-18).
+test('planning gate: in plan mode the plan is approved once, there', async () => {
+  const dir = existingProject();
+  const app = { file_path: join(dir, 'app.js') };
+  const plan = { session_id: 'p1', permission_mode: 'plan' };
+  const loaded = await gate(dir, ['--skill'], { ...plan, tool_name: 'Skill', tool_input: { skill: 'mellu:plan-feature' } });
+  assertMatch(loaded.out, /Do not add the Ready\? question/, 'the skill must be told that plan mode asks.');
+  const early = await gate(dir, ['--edit'], { ...plan, tool_name: 'Write', tool_input: app });
+  assert(early.code === 2 && /ExitPlanMode/.test(early.out) && !/header is exactly/.test(early.out), `before the yes it is held, and points to plan mode:\n${early.out}`);
+  const yes = await gate(dir, ['--approve'], { session_id: 'p1', permission_mode: 'acceptEdits', tool_name: 'ExitPlanMode', tool_input: { plan: 'x' } });
+  assertMatch(yes.out, /approved the plan.*docs\/STATE\.md first/s, 'the approved plan must be written down, as plan mode could not.');
+  assert((await editIn(dir, 'Write', app, 'p1')).code === 0, 'their yes opens the build.');
+  const again = await gate(dir, ['--approve'], { session_id: 'p1', tool_name: 'ExitPlanMode', tool_input: {} });
+  assert(again.code === 0 && again.out.trim() === '', 'a plan of its own, with no gate open, hears nothing.');
+  // Outside plan mode nothing changes.
+  const usual = await gate(dir, ['--skill'], { session_id: 'p2', permission_mode: 'default', tool_name: 'Skill', tool_input: { skill: 'mellu:plan-feature' } });
+  assert(usual.out.trim() === '' && (await editIn(dir, 'Write', app, 'p2')).code === 2, 'the usual gate holds as before.');
+  const hooks = JSON.parse(readFileSync(join(repoRoot, 'hooks', 'hooks.json'), 'utf8')).hooks.PostToolUse;
+  assert(hooks.some((h) => h.matcher === 'ExitPlanMode' && /--approve/.test(h.hooks[0].command)), 'hooks.json must run it.');
+});
+
+test('catalogue: what it recommends is listed once, and its hooks and servers are said', async () => {
+  const { FACTS, changes, factsFrom, repositories, unsaid } = await import('../scripts/catalogue-check.mjs');
+  const text = readFileSync(join(repoRoot, 'reference', 'skills-catalogue.md'), 'utf8');
+  const { repositories: facts } = JSON.parse(readFileSync(FACTS, 'utf8'));
+  const missing = repositories(text).filter((n) => !facts[n]);
+  assert(missing.length === 0, `read these, then run "node scripts/catalogue-check.mjs --write": ${missing.join(', ')}`);
+  assert(unsaid(text, facts).length === 0, `their entries must say they add hooks or a server: ${unsaid(text, facts).join(', ')}`);
+  assert(unsaid('### a/b\nProse only.', { 'a/b': { hooks: true } }).join() === 'a/b', 'a silent entry is caught.');
+  const repo = { license: { spdx_id: 'MIT' } };
+  const tree = (...paths) => ({ tree: paths.map((path) => ({ path })) });
+  const was = factsFrom(repo, tree('skills/x/SKILL.md', 'scripts/build.mjs', 'tests/skills/y/SKILL.md'));
+  assert(was.skills === 1 && !was.code && !was.hooks, `a repository's own build script is not a skill's: ${JSON.stringify(was)}`);
+  const now = factsFrom({ license: null }, tree('skills/x/SKILL.md', 'skills/x/scripts/a.mjs', 'hooks/hooks.json', '.mcp.json', ...[1, 2, 3].map((n) => `skills/n${n}/SKILL.md`)));
+  const said = changes(was, now).join('\n');
+  for (const r of [/licence was MIT and is now none/, /scripts that run/, /hooks, which run by themselves/, /server of its own/, /had 1 skills and has 4/]) assertMatch(said, r);
+  assert(changes(was, was).length === 0, 'no change, no news.');
+});
+
 test('planning gate: a project with code is not held', async () => {
   const dir = projectDir();
   writeFileSync(join(dir, 'package.json'), '{}\n');

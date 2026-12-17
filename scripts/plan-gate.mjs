@@ -3,6 +3,7 @@
 //
 //   node plan-gate.mjs --answer   PostToolUse hook on AskUserQuestion: opens or closes it
 //   node plan-gate.mjs --skill    PostToolUse hook on Skill: a planning skill opens it
+//   node plan-gate.mjs --approve  PostToolUse hook on ExitPlanMode: the user's yes closes it
 //   node plan-gate.mjs --edit     PreToolUse hook on edits and shell commands: holds a build
 //
 // A user testing 1.1.2 in a new folder answered setup's questions for three replies and more.
@@ -31,6 +32,11 @@
 // The answer is matched by position, the first option, and not by its words, so a reply in
 // Thai closes the gate as surely as one in English. A typed message can close it too, for a
 // session where the form is not shown: only a short one that is plainly a go, from the user.
+//
+// Claude Code's own plan mode ends with a question of its own: the user reads the plan and
+// approves it. That is the same yes. Until 2.0 this gate did not know about it, and held the
+// build afterwards to ask "Ready?" about a plan they had just approved. The tool returns only
+// after a yes ("keep planning" is a refusal), so its PostToolUse is the answer.
 //
 // Fails open: a payload it cannot read, or a temp folder it cannot write, holds nothing.
 //
@@ -178,6 +184,16 @@ export const HOLD = 'Mellu.mate held this: the user has not said to start buildi
   'language. If the form cannot be shown, ask in chat: a short reply such as "start building" ' +
   'from the user opens the build. Planning notes under docs/ and .claude/ can still be written.';
 
+// Claude Code's plan mode is on: one set of questions and one yes, theirs.
+export const PLAN_MODE = 'Mellu.mate: plan mode is on, so it is how this plan is agreed. Ask everything still open in ' +
+  `one place, and nothing the user has answered already. Do not add the ${READY_HEADER} question: when the plan is ready, ` +
+  'ExitPlanMode asks for their yes, and that yes starts the build. Put the "Must work" list, with what you guessed ' +
+  'marked, in the plan you show them.';
+const PLAN_MODE_HOLD = 'Mellu.mate held this: plan mode is on and the user has not approved the plan yet. Finish the plan, then ' +
+  'show it with ExitPlanMode. Their yes there opens the build; do not ask the same thing in another form.';
+const approved = (plan) => `Mellu.mate: the user approved the plan, so do not ask again whether to start. Plan mode could not write files: ` +
+  `put the approved tasks and the "Must work" list into ${plan} first, then build.`;
+
 export const SETUP_GO = 'Mellu.mate: the user said to start. Finish setup before you build: ' +
   'if no form in this setup asked about skills and kickoff step 7 finds one that fits, ask that ' +
   'one question in the form now. Then set the project up, and build what they asked.';
@@ -214,6 +230,15 @@ if (process.argv[1]?.endsWith('plan-gate.mjs')) {
     if (isPlanningSkill(name) && !isOpen(root, Date.now(), payload.session_id ?? null)) {
       open(root, { session: payload.session_id ?? null });
     }
+    if (isPlanningSkill(name) && payload.permission_mode === 'plan') context(PLAN_MODE);
+    process.exit(0);
+  }
+  if (process.argv.includes('--approve')) {
+    const session = payload.session_id ?? null;
+    if (!isOpen(root, Date.now(), session)) process.exit(0);
+    const setup = isSetup(root);
+    close(root);
+    context(setup ? SETUP_GO : approved(locations(root).state));
     process.exit(0);
   }
   if (process.argv.includes('--edit')) {
@@ -227,7 +252,7 @@ if (process.argv[1]?.endsWith('plan-gate.mjs')) {
         : !isPlanningPath(root, input.file_path ?? input.notebook_path);
     } catch { /* fails open */ }
     if (!held) process.exit(0);
-    process.stderr.write(HOLD);
+    process.stderr.write(payload.permission_mode === 'plan' ? PLAN_MODE_HOLD : HOLD);
     process.exit(2);
   }
 }

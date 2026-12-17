@@ -102,6 +102,8 @@ Inside a terminal session of Claude Code, `/plugin marketplace add kotaraa09/mel
 - Stops a commit that would save an API key or a password, and says which file the key is in.
 - Shows its progress in a bar above the prompt, and puts each feature on a button in a control panel.
 - Lists your app feature by feature in a "Your app" panel, marks the features that changed since your last saved version, and marks as Checked the ones whose tests passed after that change.
+- After a bug fix, tries the new test on the code from before the fix. If it passes there too, it would never catch that bug, and Claude has to write a better one.
+- Works with Claude Code's plan mode: you approve a plan once, and are not asked again.
 - Draws your app as a picture, with stories you can follow step by step (`/mellu:how-it-works`), and says which parts it read and which it guessed.
 - Cuts, joins, shrinks and captions videos you have, and makes silent loops for a page (`/mellu:edit-video`).
 - Checks Thai on a page: the typeface, the room for tone marks, and where lines break.

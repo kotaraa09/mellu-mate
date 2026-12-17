@@ -1,0 +1,167 @@
+{
+  "_about": "What each repository in skills-catalogue.md was when its entry was last read. Written by scripts/catalogue-check.mjs --write; the weekly check compares with it.",
+  "checked": "2026-12-17",
+  "repositories": {
+    "blader/humanizer": {
+      "license": "MIT",
+      "skills": 2,
+      "code": true,
+      "hooks": false,
+      "servers": false
+    },
+    "NVIDIA/skillspector": {
+      "license": "Apache-2.0",
+      "skills": 1,
+      "code": false,
+      "hooks": false,
+      "servers": false
+    },
+    "nutlope/hallmark": {
+      "license": "MIT",
+      "skills": 1,
+      "code": true,
+      "hooks": false,
+      "servers": false
+    },
+    "pbakaus/impeccable": {
+      "license": "Apache-2.0",
+      "skills": 22,
+      "code": true,
+      "hooks": true,
+      "servers": false
+    },
+    "emilkowalski/skills": {
+      "license": "MIT",
+      "skills": 23,
+      "code": false,
+      "hooks": false,
+      "servers": false
+    },
+    "trailofbits/skills": {
+      "license": "CC-BY-SA-4.0",
+      "skills": 98,
+      "code": true,
+      "hooks": true,
+      "servers": true
+    },
+    "mattpocock/skills": {
+      "license": "MIT",
+      "skills": 39,
+      "code": true,
+      "hooks": false,
+      "servers": false
+    },
+    "anthropics/skills": {
+      "license": null,
+      "skills": 20,
+      "code": true,
+      "hooks": false,
+      "servers": false
+    },
+    "coreyhaines31/marketingskills": {
+      "license": "MIT",
+      "skills": 53,
+      "code": true,
+      "hooks": false,
+      "servers": false
+    },
+    "AgricIDaniel/claude-seo": {
+      "license": "MIT",
+      "skills": 38,
+      "code": false,
+      "hooks": true,
+      "servers": false
+    },
+    "OpenClaudia/openclaudia-skills": {
+      "license": "MIT",
+      "skills": 78,
+      "code": true,
+      "hooks": false,
+      "servers": false
+    },
+    "Panniantong/Agent-Reach": {
+      "license": "MIT",
+      "skills": 1,
+      "code": false,
+      "hooks": false,
+      "servers": false
+    },
+    "mvanhorn/last30days-skill": {
+      "license": "MIT",
+      "skills": 1,
+      "code": true,
+      "hooks": true,
+      "servers": false
+    },
+    "cathrynlavery/diagram-design": {
+      "license": "MIT",
+      "skills": 1,
+      "code": true,
+      "hooks": false,
+      "servers": false
+    },
+    "hugohe3/ppt-master": {
+      "license": "MIT",
+      "skills": 1,
+      "code": true,
+      "hooks": false,
+      "servers": false
+    },
+    "heygen-com/hyperframes": {
+      "license": "Apache-2.0",
+      "skills": 29,
+      "code": true,
+      "hooks": false,
+      "servers": false
+    },
+    "gamedev-skills/awesome-gamedev-agent-skills": {
+      "license": "Apache-2.0",
+      "skills": 83,
+      "code": true,
+      "hooks": false,
+      "servers": false
+    },
+    "jame581/GodotPrompter": {
+      "license": "MIT",
+      "skills": 61,
+      "code": false,
+      "hooks": true,
+      "servers": false
+    },
+    "Randroids-Dojo/skills": {
+      "license": "MIT",
+      "skills": 23,
+      "code": true,
+      "hooks": true,
+      "servers": false
+    },
+    "obra/superpowers": {
+      "license": "MIT",
+      "skills": 15,
+      "code": true,
+      "hooks": true,
+      "servers": false
+    },
+    "rebelytics/one-skill-to-rule-them-all": {
+      "license": "CC-BY-4.0",
+      "skills": 1,
+      "code": true,
+      "hooks": true,
+      "servers": false
+    },
+    "Donchitos/Claude-Code-Game-Studios": {
+      "license": "MIT",
+      "skills": 78,
+      "code": false,
+      "hooks": false,
+      "servers": false
+    },
+    "alirezarezvani/claude-skills": {
+      "license": "MIT",
+      "skills": 501,
+      "code": true,
+      "hooks": true,
+      "servers": true
+    }
+  }
+}

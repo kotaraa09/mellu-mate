@@ -24,6 +24,11 @@ Both must pass. CI runs them on Linux and Windows for every pull request. Each t
 runs in its own process, and the run ends with its five slowest tests. Over 5 minutes, it
 warns, on the pull request too: speed up or split the slow tests before adding more.
 
+`node scripts/catalogue-check.mjs` asks GitHub whether the tools in
+`reference/skills-catalogue.md` still are what their entries say. GitHub runs it every week, and
+a change fails it. Read the tool, correct its entry, then run it with `--write`. Do the same when
+you add an entry: a test fails until you have.
+
 The panels are Claude Code hooks modules, and need Claude Code itself (2.1.288 or later):
 Mellu.mate's own in `hooks/` (`register.tsx` starts the control panel and the
 progress bar), and the file tree and Blast Radius, each a plugin of its own in
