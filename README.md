@@ -217,7 +217,7 @@ So far only Replicate images were tested end to end. `node scripts/gen/generate.
 
 <br>
 
-Three MCP servers come with Mellu.mate: **playwright** (a real browser), **inspo** (design examples from real sites) and **graft** (a map of your own code, once `npx -y @trailhq/trail-code@0.30.5 build` has made one in the project). Claude Code loads a server's tool details only when a tool is needed, so they cost little until used, and `/mcp` switches any of them off. graft runs with its usage reporting off. `/mellu:connect` adds the servers that need a key, from a form in `.env`, and only the ones you fill in. Keys stay in `.env`, which Claude cannot read, and never appear in a command line. Apart from those three, nothing is connected until you ask for it.
+Three MCP servers come with Mellu.mate: **playwright** (a real browser, for trying the steps on a page; it uses Chrome, or Edge where there is no Chrome), **inspo** (design examples from real sites) and **graft** (a map of your own code, once `npx -y @trailhq/trail-code@0.30.5 build` has made one in the project). Claude Code loads a server's tool details only when a tool is needed, so they cost little until used, and `/mcp` switches any of them off. graft runs with its usage reporting off. `/mellu:connect` adds the servers that need a key, from a form in `.env`, and only the ones you fill in. Keys stay in `.env`, which Claude cannot read, and never appear in a command line. Apart from those three, nothing is connected until you ask for it.
 
 </details>
 

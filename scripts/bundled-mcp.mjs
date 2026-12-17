@@ -12,12 +12,26 @@
 // arriving on the user's machine between one session and the next.
 //
 // No dependencies: node: builtins only, same rule as the rest of scripts/.
+import { findBrowser } from './shot.mjs';
+
+// Playwright looks for Google Chrome alone and fails where there is none, though every Windows
+// computer has Edge, which it can drive as well ("chrome is not found", on a computer with
+// Edge, 2026-12-17). So it is handed the browser shot.mjs would use. Nothing is added where
+// Chrome is there, where the user chose for themselves, or where there is no browser at all:
+// Playwright's own message then says how to get one.
+export function playwrightArgs(env = process.env, find = findBrowser) {
+  if (Object.keys(env).some((k) => /^PLAYWRIGHT_MCP_(BROWSER|EXECUTABLE_PATH|CONFIG|CDP_ENDPOINT|EXTENSION)$/.test(k) && env[k])) return [];
+  const exe = find(env);
+  if (!exe || (!env.MELLU_BROWSER && /google[^a-z0-9]?chrome/i.test(exe))) return [];
+  return ['--executable-path', exe];
+}
+
 export const BUNDLED = [
   {
     name: 'playwright',
-    what: 'drive a real browser - click through the app, screenshot it, check it works',
+    what: 'drive a real browser - click through the app, type into it, check it works',
     pkg: '@playwright/mcp@0.0.87',
-    args: [],
+    args: playwrightArgs,
     env: () => ({}),
   },
   {

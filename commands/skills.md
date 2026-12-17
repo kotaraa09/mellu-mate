@@ -166,4 +166,4 @@ and stop. Do not start using a newly installed skill in the same turn.
 
 Design references are a separate thing and are not installed here: Mellu.mate comes with
 the **inspo** MCP server, which searches real production sites for examples, and
-**playwright**, which drives a real browser.
+**playwright**, which drives a real browser (Chrome, or Edge where there is no Chrome).

@@ -29,7 +29,8 @@ const npxCli = [
   join(home, '..', 'lib', 'node_modules', 'npm', 'bin', 'npx-cli.js'),
 ].find(existsSync);
 
-const argv = ['-y', server.pkg, ...server.args];
+const args = typeof server.args === 'function' ? server.args(process.env) : server.args;
+const argv = ['-y', server.pkg, ...args];
 const env = { ...process.env, ...server.env(process.env) };
 const cwd = server.inProject && process.env.CLAUDE_PROJECT_DIR && existsSync(process.env.CLAUDE_PROJECT_DIR)
   ? process.env.CLAUDE_PROJECT_DIR
