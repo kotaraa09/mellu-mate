@@ -3,8 +3,8 @@
 import { describe, expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
-import { actionLabel, addRecent, assumeCards, AVAILABLE_SKILLS, applyPlan, applyTaskUpdate, continuesRequest, contextBar, contextParts, isPlanTool, fromTodos, isDevServer, money, requestTitle, sentByPerson, settingsFrom, stepLine, waitingOn } from './panels'
-import { adviceFor, compactWindowOf, afterStep, afterTurn, freshGuard, holdText, shouldHold } from './clear-reminder'
+import { actionLabel, addRecent, assumeCards, AVAILABLE_SKILLS, applyPlan, applyTaskUpdate, continuesRequest, contextBar, contextParts, isPlanTool, fromTodos, isDevServer, money, requestTitle, settingsFrom, stepLine, waitingOn } from './panels'
+import { adviceFor, afterStep, compactWindowOf, newSize } from './chat-size'
 import { COSTUMES, barWidth, chipWidth, costumeOf, crab, flowOf, label, side } from './savvy-progress/register'
 import type { Request, Step } from '../types'
 
@@ -263,68 +263,21 @@ describe('the uniforms of the helpers', () => {
   })
 })
 
-describe('the /clear reminder', () => {
-  test('takes Claude Code\'s word for who sent a message, where it gives one', async () => {
-    // Claude Code 2.1.333 and later.
-    expect(sentByPerson({ kind: 'composer' }, { isByPerson: true })).toBe(true)
-    expect(sentByPerson({ kind: 'scheduled-trigger' }, { isByPerson: false })).toBe(false)
-    // A person, in a way the old list did not know (the desktop app, say).
-    expect(sentByPerson({ kind: 'unclassified' }, { isByPerson: true })).toBe(true)
-    // A plugin's button pressed by a person: theirs, but not held.
-    expect(sentByPerson({ kind: 'plugin' }, { isByPerson: true })).toBe(false)
-    // Older versions: only the prompt box and Remote Control are a person's.
-    expect(sentByPerson({ kind: 'composer' }, undefined)).toBe(true)
-    expect(sentByPerson({ kind: 'bridge' }, {})).toBe(true)
-    expect(sentByPerson({ kind: 'task-notification' }, undefined)).toBe(false)
-    expect(sentByPerson({ kind: 'plugin' }, undefined)).toBe(false)
-    expect(sentByPerson(undefined, undefined)).toBe(true)
-  })
-
-  test('holds a message once a conversation is long, and never a command', async () => {
-    // A fresh conversation in a 1M window: its first model request is the floor.
-    const fresh = afterStep(freshGuard(true, true), 25_000)
-    // 150k is not long in a 1M window: /compact all the time is no help (2026-12-16).
-    const mid = afterTurn(afterTurn(fresh, 60_000, 1_000_000), 150_000, 1_000_000)
-    expect(mid.floor).toBe(25_000)
-    expect(shouldHold(mid, 'add a footer', true)).toBe(false)
-    const g = afterTurn(mid, 410_000, 1_000_000)
-    expect(shouldHold(g, 'add a footer', true)).toBe(true)
-    expect(shouldHold(g, '/clear', true)).toBe(false)
-    expect(shouldHold(g, '', true)).toBe(false)
-    // A helper's report or a scheduled prompt: nobody could send it again.
-    expect(shouldHold(g, 'add a footer', false)).toBe(false)
-    expect(shouldHold({ ...g, isInteractive: false }, 'add a footer', true)).toBe(false)
-    // Held once in this stretch, however long it grows.
-    const held = afterTurn({ ...g, heldAt: g.ctx }, g.ctx! + 20_000)
-    expect(shouldHold(held, 'add a footer', true)).toBe(false)
-    // Shrunk to half (/compact, say) and long again: a new stretch, held once more.
-    const again = afterTurn(afterTurn(held, 40_000), 405_000)
-    expect(shouldHold(again, 'add a footer', true)).toBe(true)
-  })
-
-  test('the point to clear is 400k, or 70% of a window too small for that', async () => {
+describe('how long a conversation is', () => {
+  test('the red line is at 400k, or 70% of a window too small for that', async () => {
     expect(adviceFor(1_000_000)).toBe(400_000)
     expect(adviceFor(200_000)).toBe(140_000)
     expect(adviceFor(null)).toBe(400_000)
-    // A 200k window holds at 145k, where a 1M one would not.
-    const small = afterTurn(afterStep(freshGuard(true, true), 25_000), 145_000, 200_000)
-    expect(shouldHold(small, 'add a footer', true)).toBe(true)
   })
 
-  test('after a reload or a resume the floor is the guess, never the size of the conversation', async () => {
-    const reloaded = afterTurn(freshGuard(), 450_000)
-    expect(reloaded.floor).toBe(null)
-    expect(shouldHold(reloaded, 'add a footer', true)).toBe(true)
-    // A smaller request than the guess lowers it; a larger one never raises it.
-    expect(afterStep(freshGuard(), 20_000).floor).toBe(20_000)
-    expect(afterStep(freshGuard(), 150_000).floor).toBe(30_000)
-  })
-
-  test('speaks Thai to a Thai message, and names the plan only when there is one', async () => {
-    expect(holdText(120_000, 'docs/STATE.md', 'add a footer')).toMatch(/about 120k tokens.*\/clear first: your plan stays in docs\/STATE\.md.*send your message again/)
-    expect(holdText(120_000, null, 'add a footer')).not.toMatch(/plan/)
-    expect(holdText(120_000, 'docs/STATE.md', 'เพิ่ม')).toMatch(/\/clear.*docs\/STATE\.md/)
-    expect(holdText(120_000, 'docs/STATE.md', 'เพิ่ม')).toMatch(/[฀-๿]/)
+  test('a fresh start is measured on its first request, and guessed after a reload', async () => {
+    const fresh = afterStep(newSize(true), 25_000)
+    expect(fresh).toEqual({ floor: 25_000, expectFloor: false })
+    // Later requests are larger, and never raise it.
+    expect(afterStep(fresh, 150_000).floor).toBe(25_000)
+    // A reload lands mid-conversation: the guess, unless a request turns out smaller.
+    expect(afterStep(newSize(), 150_000).floor).toBe(30_000)
+    expect(afterStep(newSize(), 20_000).floor).toBe(20_000)
   })
 })
 
@@ -548,27 +501,6 @@ describe('the panels, drawn', () => {
     await ui.unmount()
   })
 
-  // No classic.* or session.compact hook runs here: on a Team or Enterprise account Claude Code
-  // passes over ours, and a conversation just cleared was held for the size of the old one.
-  test('a long conversation is held once, and one just cleared or compacted is not', async ($, on) => {
-    project(on, {})
-    on('prompt.submit', async (_$, e: any) => ({ text: e.text }) as any)
-    on('turn.complete', async () => ({ text: '' }) as any)
-    const longTurn = async () => {
-      contextTokens = 190_000
-      await $.prompt.submit({ text: 'add a footer' } as any)
-      await $.turn.complete({ reason: 'answer', answer: 'Done.', durationMs: 1000, isAborted: false, turnId: 't1' } as any)
-      // The size is read in the background as a turn ends.
-      await (await $.ui.mount({ plugin: 'mellu', surface: 'terminal', ...band() })).unmount()
-    }
-    await longTurn()
-    contextTokens = undefined as any
-    expect(((await $.prompt.submit({ text: 'a new task' } as any)) as any).drop).toBeUndefined()
-    await longTurn()
-    expect(((await $.prompt.submit({ text: 'a new task' } as any)) as any).drop).toMatch(/send your message again/)
-    expect(((await $.prompt.submit({ text: 'a new task' } as any)) as any).drop).toBeUndefined()
-  })
-
   test('a dev server left running does not keep the bar waiting', async ($, on) => {
     project(on, {})
     on('prompt.submit', async (_$, e: any) => ({ text: e.text }) as any)
@@ -704,7 +636,7 @@ describe('the panels, drawn', () => {
     expect(contextBar(null, 4)).toBe('░░░░')
   })
 
-  test('the red line marks where the /clear reminder starts', async ($, on) => {
+  test('the red line marks where a conversation counts as long', async ($, on) => {
     project(on, { 'docs/STATE.md': '# State\n' })
     breakdown = { rawMaxTokens: 200_000, categories: [
       { name: 'Messages', tokens: 40_000, color: 'permission', isDeferred: false, kind: 'used' },

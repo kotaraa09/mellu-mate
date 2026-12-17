@@ -12,9 +12,9 @@
 // measures the conversation from the session file, and in a long one tells Claude not to
 // start the task and to ask for /clear or /compact first.
 //
-// The /clear reminder outside cheap mode is hooks/clear-reminder.ts: it holds the message
-// with a note before it is sent, and costs no tokens. Until then this hook asked Claude to
-// say it after the task, which cost tokens in a conversation that was already expensive.
+// Outside cheap mode the control panel says when a conversation is long (hooks/chat-size.ts),
+// and costs no tokens. Until then this hook asked Claude to say it after the task, which cost
+// tokens in a conversation that was already expensive.
 //
 // It prints nothing on every other prompt, so it costs no tokens there.
 //

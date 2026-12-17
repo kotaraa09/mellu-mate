@@ -1033,12 +1033,12 @@ test('prompt hook: a cheap-session file the repo commits does not arm cheap mode
   assert(!/Do not start the task/.test(r.out), `a committed cheap-session held the task:\n${r.out}`);
 });
 
-// The /clear reminder outside cheap mode is a mod now (hooks/clear-reminder.ts): it holds
-// the message with a note, before any token is paid. The hook must add nothing for it.
+// Outside cheap mode the control panel says when a conversation is long (hooks/chat-size.ts).
+// The hook must add nothing for it.
 test('prompt hook: outside cheap mode a long conversation gets no /clear line', async () => {
   const { dir, file } = transcript([30_000, 150_000]);
   const r = await promptHook(dir, file, 'keep going', `advice-${Date.now()}-${Math.random()}`);
-  assert(r.out.trim() === '', `the /clear reminder belongs to the mod now:\n${r.out}`);
+  assert(r.out.trim() === '', `the panel says this now, for no tokens:\n${r.out}`);
 });
 
 test('prompt hook: a calendar, a map or a chart gets the library line; code does not', async () => {

@@ -11,9 +11,8 @@
 // From GSD's "stopped at" line and claude-mem's session index, without a second model
 // watching every step.
 //
-// The note never reaches a file: panels.tsx keeps it until /clear, and the hook in
-// clear-reminder.ts hands it to the conversation that opens. Rules only, with no engine in
-// them, so the tests and scripts can call them; panels.tsx does the work.
+// The note never reaches a file: panels.tsx keeps it until /clear, and hands it
+// to the conversation that opens. Rules only, with no engine in them, so the tests and scripts can call them; panels.tsx does the work.
 import type { Away } from '../types'
 import { priceOf } from './estimate'
 

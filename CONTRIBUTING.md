@@ -25,8 +25,8 @@ runs in its own process, and the run ends with its five slowest tests. Over 5 mi
 warns, on the pull request too: speed up or split the slow tests before adding more.
 
 The panels are Claude Code hooks modules, and need Claude Code itself (2.1.288 or later):
-Mellu.mate's own in `hooks/` (`register.tsx` starts the control panel, the progress bar and
-the /clear reminder), and the file tree and Blast Radius, each a plugin of its own in
+Mellu.mate's own in `hooks/` (`register.tsx` starts the control panel and the
+progress bar), and the file tree and Blast Radius, each a plugin of its own in
 `plugins/`, installed beside Mellu.mate. Do not list them under `dependencies`: an update
 does not install a new dependency, and Claude Code then refuses to load all of Mellu.mate.
 CI cannot run these, so run them yourself when you change one:

@@ -13,7 +13,7 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
 import type { Draft, Fresh, Kept, KeptTalk, Request, RulesInfo, Step, Usage, Waiting } from '../types'
-import { adviceFor, compactWindowOf, clearHeld, clearHistory, clearOnResume, clearOnStart, clearOnTurnEnd, floorNow, holdText, stillLong } from './clear-reminder'
+import { adviceFor, compactWindowOf, floorNow, sizeOnTurnEnd } from './chat-size'
 import { atEnd, atSubmit, cancelDraft, draftChanged } from './estimate-hooks'
 import { FEATURES, FEATURES_DESCRIPTION } from './features'
 import { AWAY_MS, NOTE_MODEL, NOTE_SYSTEM, NOTE_TIMEOUT_MS, NOTE_TOKENS, SUGGEST_AT, awayCost, carryOver, hasNote, holdNote, noteCost, notePrompt, shortLog, takeNote } from './fresh-start'
@@ -299,27 +299,6 @@ async function readSettings($: any): Promise<Settings> {
   try { statePath = JSON.parse(locations ?? 'null')?.files?.state ?? statePath } catch { /* default */ }
   const state = statePath === 'docs/STATE.md' ? usual : await readText($, root, statePath)
   return settingsFrom({ autoship, cheap, local, state, git })
-}
-
-// The plan file, if the project has one, and whether cheap mode is on: for the /clear note.
-async function planAndCheap($: any): Promise<{ plan: string | null; cheap: boolean }> {
-  let root: string
-  try { root = await $.session.root() } catch { return { plan: null, cheap: false } }
-  let plan = 'docs/STATE.md'
-  try { plan = JSON.parse((await readText($, root, '.claude/easyclaude.json')) ?? 'null')?.files?.state ?? plan } catch { /* default */ }
-  return {
-    plan: (await readText($, root, plan)) !== null ? plan : null,
-    cheap: (await readText($, root, '.claude/cheap-session')) !== null && !(await tracked($, root, '.claude/cheap-session')),
-  }
-}
-
-// Whether git tracks the file. A cheap-session file that came with the repository is not this
-// user's, and prompt-check.mjs ignores it (personal.mjs); so does the /clear note.
-async function tracked($: any, root: string, rel: string): Promise<boolean> {
-  try {
-    const run = await $.process.run(['git', 'ls-files', '--error-unmatch', rel], { cwd: root, timeoutMs: 5000 })
-    return run.exitCode === 0
-  } catch { return false }
 }
 
 // --- drawing helpers --------------------------------------------------------------------
@@ -687,13 +666,7 @@ const refresh = async ($: any, atStart: boolean) => {
   if (atStart) await update($, request, (r) => (r && r.costAtStart === null ? { ...r, costAtStart: u.costUsd } : r))
   const r = await read($, request)
   if (!r) return
-  // The conversation's size once a request has ended: the /clear reminder's measure.
-  // Measured against the auto-compaction window where that is smaller (compactWindowOf).
-  if (r.endedAt !== null) {
-    const compact = await $.session.usage({ breakdown: 'summary' })
-      .then((x: any) => compactWindowOf(x?.context?.breakdown, u.contextWindow), () => null)
-    clearOnTurnEnd(u.contextTokens, compact ?? u.contextWindow)
-  }
+  if (r.endedAt !== null) sizeOnTurnEnd(u.contextTokens)
 }
 
 // The request's title: the person's own words. The desktop app wraps pasted text in
@@ -744,21 +717,6 @@ const recordTool = async ($: any, input: any, result: any) => {
 export const continuesRequest = (origin: { kind?: string } | undefined, text: string): boolean =>
   origin?.kind === 'task-notification' || /^\s*<task-notification>/.test(text)
 
-type PromptFrom = { kind?: string; isByPerson?: boolean } | undefined
-
-// Whether a person sent this message themselves, so it can be held and sent again: not a
-// helper's report or a scheduled prompt. Claude Code 2.1.333 and later say so in
-// `next.origin.isByPerson`. A prompt that a plugin sends when someone presses its button
-// counts as theirs there too, but it is not held: the "Make the list" button ignores a second
-// press for a minute, so holding it would swallow the press. Older versions only name where
-// the message came from, and only the prompt box and Remote Control are a person's.
-// A test's submission carries no origin.
-export const sentByPerson = (origin: PromptFrom, call: PromptFrom): boolean => {
-  const byPerson = call?.isByPerson ?? origin?.isByPerson
-  if (typeof byPerson === 'boolean') return byPerson && origin?.kind !== 'plugin'
-  return !origin || origin.kind === 'composer' || origin.kind === 'bridge'
-}
-
 // The request runs again, under the title the user gave it. With none, it gets a plain one.
 const resumeRequest = async ($: any) => {
   if (!(await read($, request))) return startRequest($, 'Background work')
@@ -791,15 +749,12 @@ const openControls = async ($: any) => {
 
 // Claude Code takes one hook per event from a plugin, so the three events the other parts
 // also need - session.start, prompt.submit and turn.complete - are hooked here alone, and
-// call into clear-reminder.ts and savvy-progress/ for their share.
+// call into chat-size.ts and savvy-progress/ for their share.
 export const register: Register = (on) => {
   on('session.start', async ($, e, next) => {
-    clearOnStart(e.isInteractive !== false)
-    // A conversation already in it, resumed or reloaded: its size counts from the first
-    // message, and its tools were checked when it was new.
+    // A conversation already in it, resumed or reloaded: its tools were checked when it was new.
     const isNew = await $.session.messages().then((m: any) => m.length === 0, () => false)
     toolsFound = isNew ? checkTools($).catch(() => null) : null
-    if (!isNew) void readUsage($).then((u) => clearOnResume(u.contextTokens))
     await $.command.register({ name: 'mellu-helpers', description: HELPERS_DESCRIPTION })
     // Ticks the running helpers' clocks in their panel; quiet when none runs.
     $.clock.every(1000, () => {
@@ -848,18 +803,6 @@ export const register: Register = (on) => {
   on('prompt.submit', async ($, e, next) => {
     cancelDraft()
     const text = typeof e.text === 'string' ? e.text : ''
-    // Only a person's own message is held: a helper's report or a scheduled prompt cannot be
-    // sent again.
-    const fromPerson = sentByPerson(e.origin, (next as any).origin)
-    const history = clearHistory(text, fromPerson)
-    if (history !== null && stillLong((await readUsage($)).contextTokens)) {
-      const { plan, cheap } = await planAndCheap($)
-      // Cheap mode holds a long conversation itself, more strictly: prompt-check.mjs.
-      if (!cheap) {
-        clearHeld()
-        return { drop: holdText(history, plan, text) }
-      }
-    }
     // The message stores the conversation again, and a note written before it is out of date.
     void update($, away, () => null)
     void update($, draft, () => null)
@@ -1074,8 +1017,8 @@ export const register: Register = (on) => {
     // rest. Blocks of text ran past the pane in the desktop app, twice: its font draws them at
     // another width than the pane's column count assumes. Shares of the row fit any font. (A
     // width like "19.53%" was refused, and the whole panel went blank.)
-    // The red line: past it, Mellu.mate's /clear reminder starts holding messages, and
-    // /compact or /clear makes each message cheaper (clear-reminder.ts).
+    // The red line: past it, /compact or /clear makes each message a good deal cheaper, and the
+    // panel says so in red (chat-size.ts).
     // Where Claude Code compacts on its own sooner, 70% of that window (compactWindowOf).
     const markAt = adviceFor(compactAt ?? u.contextWindow)
     const mark = u.contextWindow ? Math.min(100, (markAt / u.contextWindow) * 100) : null
