@@ -44,6 +44,8 @@ Change **one thing at a time**, and undo it if it didn't help. Three simultaneou
 ## 5. Fix the cause
 
 - Fix why the value is wrong, not the place it finally blew up.
+- **Before you edit, find every place that uses the broken code, and fix it once, where they share it.** A patch in the one screen the user named leaves the others broken. Read what each of those places expects, so the fix does not break one of them. If the same mistake was copied into separate code, do not change that copy uninvited: say where the user would meet it, and offer to fix it.
+- Ask what the bug already did. Orders charged wrong or records saved wrong stay wrong after the fix: look, say so, and leave the repair to the user's yes.
 - **Never silence an error to make it go away.** A `try/catch` that swallows an exception, an `?? {}` masking a null, a disabled assertion — that converts a loud bug into a silent one, which is strictly worse.
 - **Never delete or skip the failing test** to get green. If the test is genuinely wrong, say why out loud and fix the test deliberately.
 
@@ -51,7 +53,7 @@ Change **one thing at a time**, and undo it if it didn't help. Three simultaneou
 
 This is the step that compounds, and the reason this skill exists rather than just fixing things ad hoc.
 
-Write a test that **fails before your fix and passes after**. Verify that ordering — stash the fix and watch it fail, or write the test first. A regression test that passes against the broken code protects nothing.
+Write a test that **fails before your fix and passes after**. Verify that ordering — stash the fix and watch it fail, or write the test first. A regression test that passes against the broken code protects nothing. Test the shared code you fixed, so every place that uses it is covered.
 
 Every bug fixed this way permanently strengthens the verify contract. Over a project's life this is what turns the Stop gate from a formality into something that genuinely catches breakage.
 
