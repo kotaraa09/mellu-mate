@@ -5,7 +5,7 @@
 // A real PostgreSQL is used where MELLU_TEST_POSTGRES names one; .github/workflows/kept.yml
 // does that, on Linux, with pg_dump installed and again with only Docker to find it in.
 import { test, assert, assertMatch, projectDir, run, repoRoot } from './harness.mjs';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 
@@ -110,6 +110,20 @@ test('trash: the project itself, or a folder above it, is refused', () => {
   put(dir, 'a.txt', 'x');
   for (const p of ['.', '..', '/']) assert(!trash(dir, [p]).ok, `moved ${p}`);
   assert(existsSync(join(dir, 'a.txt')), 'nothing may move.');
+});
+
+// One folder has several names: a short one on Windows (RUNNER~1), a link, /tmp on a Mac. Under
+// another name the project was not recognised, and the whole of it could be moved.
+test('trash: the project is refused under any of its names', () => {
+  const dir = projectDir(), other = join(projectDir(), 'same-project');
+  put(dir, 'a.txt', 'x');
+  symlinkSync(dir, other, 'junction');
+  for (const [root, p] of [[other, '.'], [dir, other], [other, dir]]) {
+    const t = trash(root, [p]);
+    assert(!t.ok && existsSync(join(dir, 'a.txt')) && existsSync(other), `moved the project as ${p}: ${JSON.stringify(t)}`);
+  }
+  // What is inside it still goes, whichever name it is given by.
+  assert(trash(other, [join(dir, 'a.txt')]).ok && !existsSync(join(other, 'a.txt')), 'a file in it is not the project.');
 });
 
 test('trash: when one cannot be moved, none is', () => {

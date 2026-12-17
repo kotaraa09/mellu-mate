@@ -35,6 +35,8 @@ const home = () => process.env.MELLU_KEPT_DIR || join(homedir(), '.claude', 'mel
 const isWindows = process.platform === 'win32';
 
 const real = (p) => { try { return realpathSync.native(p); } catch { return resolve(p); } };
+// A link by its own place, not by what it points at: deleting a link leaves the rest alone.
+const place = (p) => join(real(dirname(p)), basename(p));
 const fold = (p) => (isWindows ? p.toLowerCase() : p);
 const isInside = (child, parent) => fold(child) === fold(parent) || fold(child).startsWith(fold(parent.endsWith(sep) ? parent : parent + sep));
 
@@ -82,10 +84,12 @@ const whyNot = (e) => ({
 export function trash(root, paths, { files = null, bytes = null } = {}) {
   // A name inside one that is also listed goes with it.
   const all = [...new Set(paths.map((p) => resolve(root, p)))];
-  const wanted = all.filter((p) => !all.some((q) => q !== p && isInside(p, q)));
+  const wanted = all.filter((p) => !all.some((q) => q !== p && isInside(place(p), place(q))));
   if (!wanted.length) return { ok: false, why: 'there is nothing to move' };
+  // By the folder each one really is: it may come under a short Windows name or through a link.
+  const keepOut = [real(root), real(home()), localShelf(root)];
   for (const p of wanted) {
-    if (p === parse(p).root || isInside(real(root), p) || isInside(home(), p) || isInside(localShelf(root), p)) {
+    if (p === parse(p).root || keepOut.some((k) => isInside(k, real(p)) || isInside(k, place(p)))) {
       return { ok: false, why: `${basename(p) || p} is too big a folder to move: this project is inside it` };
     }
   }
