@@ -59,7 +59,8 @@ describe('the update button', () => {
   test('a newer release shows a button, and pressing it runs the update itself', async ($, on) => {
     world(on)
     const ran: string[] = []
-    on('process.run', async (_$, e: any) => { ran.push(e.argv.join(' ')); return { value: { exitCode: 0, stdout: '', stderr: '' } } as any })
+    // The panel also asks the rules script what is new as it first draws (rules.test.tsx).
+    on('process.run', async (_$, e: any) => { if (e.argv[0] === 'claude') ran.push(e.argv.join(' ')); return { value: { exitCode: 0, stdout: '', stderr: '' } } as any })
     const ui = await drawn($)
     expect(await ui.find({ type: 'Text', text: /Mellu\.mate 1\.5\.0 is out/ })).toBeDefined()
     await ui.press({ key: 'update' })

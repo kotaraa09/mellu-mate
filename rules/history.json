@@ -1,0 +1,190 @@
+{
+  "workflow.md": [
+    {
+      "date": "2026-09-07",
+      "news": null,
+      "sha256": "4f138cfda27e523691a75971930bc0be073b828e76766d2e75664b9147ecbaf7"
+    },
+    {
+      "date": "2026-09-07",
+      "news": null,
+      "sha256": "c56d3b15dc71b8c1167c9e55fd5f0d9a167265da4d5db08bdc979879d46f851d"
+    },
+    {
+      "date": "2026-09-07",
+      "news": null,
+      "sha256": "549e3c9512e3109367f4b29d2ee0b8ec797a8a0c0c1ec0e5baedfe69257a16a7"
+    },
+    {
+      "date": "2026-09-07",
+      "news": null,
+      "sha256": "b5a63641d20a8b096abe25d893ce67b9ae050bb295b79bc73a670d258121edb9"
+    },
+    {
+      "date": "2026-09-07",
+      "news": null,
+      "sha256": "87f5aef24516dfcb50847bdbb23284608e00cbaef0000ba55324d85f23ea7d58"
+    },
+    {
+      "date": "2026-09-08",
+      "news": null,
+      "sha256": "05fc8b0c46d3c1ffca1c25a1f0b993b8b7206017b34c5980dd8bcc5123b91f9d"
+    },
+    {
+      "date": "2026-09-08",
+      "news": null,
+      "sha256": "3d5c5612cd9767d6cedfdc95aa5de77d6665e7d4d1caf9575b087e1633753e28"
+    },
+    {
+      "date": "2026-09-19",
+      "news": null,
+      "sha256": "3a983611680af93a5c23f45521e98e20d00a4a50bda528953d7acfc6c989ef07"
+    },
+    {
+      "date": "2026-09-23",
+      "news": "The rules are shorter, so each message costs a little less.",
+      "sha256": "7a56b765ca39abc2330c1612ff1e7f81724c60ea4c77f57f8211c24ddf0f4dd9"
+    },
+    {
+      "date": "2026-09-24",
+      "news": null,
+      "sha256": "78593677de3398a982a56cd64b2f3cbfa44e1ee1a4c8401b126e51f0850b9717"
+    },
+    {
+      "date": "2026-09-25",
+      "news": "A bug fix no longer counts as a small change, so Claude looks into it properly.",
+      "sha256": "3eace322d5ab92d871690c6c16ce264e030924ced3eeb39922c0dd8d3b3ff91b"
+    },
+    {
+      "date": "2026-10-02",
+      "news": null,
+      "sha256": "d464658c2573c173eb6ba3ad48edef251cd0450ec40d056c5c626c48696180fe"
+    },
+    {
+      "date": "2026-10-02",
+      "news": null,
+      "sha256": "6d5b605a65e09931401710bdf68b5da7f636aea0f95a80ab8dd630286caf04a0"
+    },
+    {
+      "date": "2026-10-04",
+      "news": "Claude asks when a request could mean different things, instead of guessing.",
+      "sha256": "70f10d0fd8b08f21db7cdef754b53ee3446b2672124e471719d1283f4d974bfb"
+    },
+    {
+      "date": "2026-10-04",
+      "news": null,
+      "sha256": "fa3b62f41f50a10573472e6e5f37b0a9bf9bf3a0f48d398d13adde1e3ad366c6"
+    },
+    {
+      "date": "2026-10-04",
+      "news": null,
+      "sha256": "9315af294c4d12ef91100c840d353d5608fefa27ec1ce633ff03e32278bb8b9c"
+    },
+    {
+      "date": "2026-10-14",
+      "news": "Commands go by their new names, such as /mellu:skills. The old /easyclaude names no longer work.",
+      "sha256": "9a1d3362259b436e1be64c2848e0e49c914776464af32bb429b2a551fae75e5d"
+    },
+    {
+      "date": "2026-10-29",
+      "news": "Claude knows about /mellu:phenomenal, for designs that stand out.",
+      "sha256": "b94a633a67b3e2f92299a49d223bdf5e630cd4e25f843fdeddb7e60d84ca9d52"
+    }
+  ],
+  "code-standards.md": [
+    {
+      "date": "2026-09-10",
+      "news": null,
+      "sha256": "e1b18875159f97e2e9f9607a8e04ae0d9e46804cbf69b8960e52001da335d8a7"
+    },
+    {
+      "date": "2026-09-23",
+      "news": null,
+      "sha256": "54a8681792c87969cb0c68078397b388a89513e54b809f86ad6d10c02a0f0d47"
+    },
+    {
+      "date": "2026-10-14",
+      "news": null,
+      "sha256": "cf18da9d80b656d53666155d5527e00dab3ca19a39e42eadb1b72efff1e23efe"
+    },
+    {
+      "date": "2026-12-17",
+      "news": "Claude writes only the code you need, checks what people type in, and leaves alone what you didn't ask about.",
+      "sha256": "755b376391f30e201ae24707c7fc8624447afb7c0728983639934b2f166a2d22"
+    }
+  ],
+  "permissions.json": [
+    {
+      "date": "2026-09-07",
+      "news": null,
+      "deny": [
+        "Bash(rm -rf /*)",
+        "Bash(rm -rf ~*)",
+        "Bash(git push --force:*)",
+        "Bash(git push -f:*)",
+        "Bash(git reset --hard:*)",
+        "Bash(git clean -fdx:*)",
+        "Bash(chmod 777:*)",
+        "Bash(curl:* | sh)",
+        "Bash(curl:* | bash)",
+        "Bash(wget:* | sh)",
+        "Read(./.env)",
+        "Read(./.env.*)",
+        "Read(./**/*.pem)",
+        "Read(./**/id_rsa)",
+        "Edit(./.env)",
+        "Edit(./.env.*)",
+        "Edit(./.git/**)",
+        "Edit(./**/package-lock.json)",
+        "Edit(./**/pnpm-lock.yaml)",
+        "Edit(./**/yarn.lock)",
+        "Edit(./**/poetry.lock)",
+        "Edit(./**/uv.lock)",
+        "Edit(./**/Cargo.lock)",
+        "Edit(./**/go.sum)"
+      ]
+    },
+    {
+      "date": "2026-09-25",
+      "news": "More dangerous commands are blocked, on Windows too.",
+      "deny": [
+        "Bash(rm -rf /*)",
+        "Bash(rm -rf ~*)",
+        "Bash(git push --force *)",
+        "Bash(git push -f *)",
+        "Bash(git reset --hard *)",
+        "Bash(git clean -fdx *)",
+        "Bash(chmod 777 *)",
+        "Bash(sh)",
+        "Bash(bash)",
+        "Bash(zsh)",
+        "Bash(sh -s *)",
+        "Bash(bash -s *)",
+        "PowerShell(git push --force *)",
+        "PowerShell(git push -f *)",
+        "PowerShell(git reset --hard *)",
+        "PowerShell(git clean -fdx *)",
+        "PowerShell(Remove-Item -Recurse -Force C:*)",
+        "PowerShell(Remove-Item -Force -Recurse C:*)",
+        "PowerShell(Remove-Item -Recurse -Force ~*)",
+        "PowerShell(Remove-Item -Force -Recurse ~*)",
+        "PowerShell(Invoke-Expression)",
+        "PowerShell(Invoke-Expression *)",
+        "Read(./.env)",
+        "Read(./.env.*)",
+        "Read(./**/*.pem)",
+        "Read(./**/id_rsa)",
+        "Edit(./.env)",
+        "Edit(./.env.*)",
+        "Edit(./.git/**)",
+        "Edit(./**/package-lock.json)",
+        "Edit(./**/pnpm-lock.yaml)",
+        "Edit(./**/yarn.lock)",
+        "Edit(./**/poetry.lock)",
+        "Edit(./**/uv.lock)",
+        "Edit(./**/Cargo.lock)",
+        "Edit(./**/go.sum)"
+      ]
+    }
+  ]
+}

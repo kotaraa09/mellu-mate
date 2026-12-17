@@ -25,6 +25,7 @@ for (const [name, args] of [
   ['session-start.mjs', ['--text']],
   ['prompt-check.mjs', []],
   ['validate.mjs', []],
+  ['project-rules.mjs', ['--check']],
   ['bench.mjs', ['--help']],
 ]) {
   test(`entry point: node scripts/${name} ${args.join(' ')} runs`, async () => {
@@ -724,6 +725,125 @@ test('session-start: the hook form is the JSON Claude Code reads', async () => {
   assert(j.hookSpecificOutput?.hookEventName === 'SessionStart',
     'without hookEventName, Claude Code drops the context.');
   assertMatch(j.hookSpecificOutput.additionalContext, /kickoff/, 'the context must carry the decision.');
+});
+
+// --- newer rules for a project that is already set up --------------------------
+// Setup copies the rules once, and updating the plugin never reached the copies. Each case
+// runs on rules of its own, so a change to the real ones cannot make a case pass or fail.
+import { checkRules, applyRules, answerLater, recordRules, rulesNotice } from '../scripts/project-rules.mjs';
+
+const put = (dir, rel, text) => { mkdirSync(dirname(join(dir, rel)), { recursive: true }); writeFileSync(join(dir, rel), text); };
+const get = (dir, rel) => readFileSync(join(dir, rel), 'utf8');
+const W1 = '# Workflow\n\n- Ask first.\n- Finish the job.\n', W2 = '# Workflow\n\n- Ask first, in one question.\n- Finish the job.\n- Test it.\n';
+const C1 = '# Code\n\n- Reuse.\n', C2 = '# Code\n\n- Write less.\n';
+// A rules/ folder with two versions of everything on record, the second one current.
+const rulesDir = () => {
+  const dir = projectDir();
+  const write = (w, c, deny) => { put(dir, 'workflow.md', w); put(dir, 'code-standards.md', c); put(dir, 'permissions.json', JSON.stringify({ deny })); };
+  put(dir, 'history.json', JSON.stringify({ 'workflow.md': [{ sha256: 'x' }], 'code-standards.md': [{ sha256: 'x' }], 'permissions.json': [{ deny: ['none'] }] }));
+  write(W1, C1, ['Bash(a)', 'Bash(b)']);
+  recordRules('', { rules: dir, today: '2026-01-01' });
+  write(W2, C2, ['Bash(a)', 'Bash(b)', 'Bash(c)']);
+  recordRules('Asks in one question.', { rules: dir, today: '2026-02-01' });
+  return dir;
+};
+const project = (w = W1, c = C1, deny = ['Bash(a)', 'Bash(b)', 'Bash(mine)']) => {
+  const dir = projectDir();
+  if (w !== null) put(dir, '.claude/rules/workflow.md', w);
+  if (c !== null) put(dir, '.claude/rules/code-standards.md', c);
+  if (deny) put(dir, '.claude/settings.json', JSON.stringify({ model: 'sonnet', permissions: { allow: ['x'], deny } }, null, 4) + '\n');
+  return dir;
+};
+
+test('project rules: copies nobody edited are replaced, and blocked commands only added', () => {
+  const rules = rulesDir(), dir = project();
+  const found = checkRules(dir, { rules });
+  assert(found.offer && found.replace.length === 2 && found.add.join() === 'Bash(c)' && !found.edited.length, `wrong offer: ${JSON.stringify(found)}`);
+  assert(get(dir, '.claude/rules/workflow.md') === W1, 'a check must change nothing.');
+  const after = applyRules(dir, { rules });
+  assert(get(dir, '.claude/rules/workflow.md') === W2 && get(dir, '.claude/rules/code-standards.md') === C2, 'both copies must be the new ones.');
+  const settings = JSON.parse(get(dir, '.claude/settings.json'));
+  assert(settings.permissions.deny.join() === 'Bash(a),Bash(b),Bash(mine),Bash(c)', 'their own entry stays, and the new one is added.');
+  assert(settings.model === 'sonnet' && settings.permissions.allow.join() === 'x', 'every other setting stays.');
+  assertMatch(get(dir, '.claude/settings.json'), /\n {4}"model"[\s\S]*\n$/, 'the file keeps its indent and last line.');
+  assert(!after.offer && after.updated.length === 3, `nothing is left to offer: ${JSON.stringify(after)}`);
+});
+
+test('project rules: Windows line endings are not an edit, and are kept', () => {
+  const rules = rulesDir(), dir = project(W1.replace(/\n/g, '\r\n'), null, null);
+  assert(checkRules(dir, { rules }).replace.length === 1, 'the words are the same, so it is our copy.');
+  applyRules(dir, { rules });
+  assert(get(dir, '.claude/rules/workflow.md') === W2.replace(/\n/g, '\r\n'), 'the file keeps its line endings.');
+});
+
+test('project rules: a file the user changed is reported and never written', () => {
+  const rules = rulesDir(), mine = W1 + '- Talk like a pirate.\n', dir = project(mine, C1, null);
+  const after = applyRules(dir, { rules });
+  assert(get(dir, '.claude/rules/workflow.md') === mine, "the user's own wording was overwritten.");
+  assert(get(dir, '.claude/rules/code-standards.md') === C2, 'the other file is still updated.');
+  assert(after.offer && after.edited.join() === '.claude/rules/workflow.md', 'the edited one must stay on offer.');
+});
+
+test("project rules: an edit to today's rules is not called old", () => {
+  const rules = rulesDir();
+  assert(!checkRules(project(W2 + '- Mine.\n', null, null), { rules }).offer, 'every current line is there.');
+  const dir = project(W2, null, null);
+  checkRules(dir, { rules });
+  put(dir, '.claude/rules/workflow.md', '# Workflow\n\n- Finish the job.\n');
+  assert(!checkRules(dir, { rules }).offer, 'it was seen at the current version, so the cut is their choice.');
+});
+
+test('project rules: a blocked command the user removed is not put back', () => {
+  const rules = rulesDir(), dir = project(null, null, ['Bash(a)', 'Bash(b)']);
+  checkRules(dir, { rules });
+  put(dir, '.claude/settings.json', JSON.stringify({ permissions: { deny: ['Bash(a)'] } }));
+  applyRules(dir, { rules });
+  assert(JSON.parse(get(dir, '.claude/settings.json')).permissions.deny.join() === 'Bash(a),Bash(c)', 'only the new one is added.');
+});
+
+test('project rules: no copy of ours, or settings that are not JSON, is left alone', () => {
+  const rules = rulesDir();
+  assert(!checkRules(project(null, null, ['Bash(mine)']), { rules }).offer, 'a list of their own is not our copy.');
+  const dir = project(null, null, null);
+  put(dir, '.claude/settings.json', '{ "permissions": { "deny": ["Bash(a)"], }');
+  assert(!applyRules(dir, { rules }).offer, 'a broken file offers nothing.');
+  assert(get(dir, '.claude/settings.json') === '{ "permissions": { "deny": ["Bash(a)"], }', 'and stays as it is.');
+});
+
+test('project rules: "not now" holds until the rules change again', () => {
+  const rules = rulesDir(), dir = project();
+  assert(answerLater(dir, { rules }).later, 'the answer must be kept.');
+  assert(rulesNotice({ source: 'startup' }, dir, { rules }) === null, 'nothing is said after "not now".');
+  put(rules, 'code-standards.md', '# Code\n\n- Write even less.\n');
+  recordRules('Shorter code.', { rules, today: '2026-03-01' });
+  const found = checkRules(dir, { rules });
+  assert(found.offer && !found.later, 'newer rules are a new question.');
+  assert(found.news[0] === 'Shorter code.', `the newest comes first: ${found.news}`);
+});
+
+test('project rules: a change nobody would notice is not offered on its own', () => {
+  const rules = rulesDir(), dir = project(W2, C2, null);
+  put(rules, 'workflow.md', W2 + '<!-- a note -->\n');
+  recordRules('', { rules });
+  assert(!checkRules(dir, { rules }).offer, 'only a comment changed.');
+});
+
+test('project rules: the line is said once, as a new session opens', () => {
+  const rules = rulesDir(), dir = project();
+  assert(rulesNotice({ source: 'resume' }, dir, { rules }) === null, 'a resumed session is not a new start.');
+  assertMatch(rulesNotice({ source: 'startup' }, dir, { rules }), /better rules for this project/, 'the first session must say it.');
+  assert(rulesNotice({ source: 'startup' }, dir, { rules }) === null, 'the second must not repeat it.');
+});
+
+test('session-start: newer rules reach the user, not Claude, and only in a set-up project', async () => {
+  const history = JSON.parse(readFileSync(join(repoRoot, 'rules', 'history.json'), 'utf8'));
+  const dir = project(null, null, history['permissions.json'][0].deny);
+  const open = async () => JSON.parse((await run(script('session-start.mjs'), { cwd: dir, env: { CLAUDE_PROJECT_DIR: dir }, input: JSON.stringify({ source: 'startup', cwd: dir }) })).stdout);
+  assert(!/better rules/.test((await open()).systemMessage ?? ''), 'before setup there is nothing to update.');
+  put(dir, 'docs/STATE.md', '# State\n\n## Now\nnothing\n');
+  const j = await open();
+  assertMatch(j.systemMessage ?? '', /better rules for this project/, 'the user must see the line.');
+  assert(!/better rules/.test(j.hookSpecificOutput.additionalContext), 'Claude must not pay for it.');
 });
 
 // --- the file tree and Blast Radius -------------------------------------------

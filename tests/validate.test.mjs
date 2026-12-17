@@ -16,6 +16,7 @@ import {
   test, assert, assertMatch, workspace, runValidate, covered, repoRoot,
   readText, writeText, editText, editJson, removeFile, replaceOnce,
 } from './harness.mjs';
+import { recordRules } from '../scripts/project-rules.mjs';
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -349,10 +350,14 @@ warns('a rule edited after the last measurement', '10d',
   // Inside the file's own comment, which is not sent to Claude, so the estimate cannot move.
   // An appended line moved it by one token on 2026-10-02, when the rules sat on a rounding
   // edge, and the test failed for a reason it does not test.
-  (d) => editText(d, 'rules/workflow.md', (t) => {
-    if (!t.includes('HTML comments are not sent to Claude.')) throw new Error('mutation target moved');
-    return t.replace('HTML comments are not sent to Claude.', 'HTML comments are not sent to Claude. Edited after the measurement.');
-  }),
+  (d) => {
+    editText(d, 'rules/workflow.md', (t) => {
+      if (!t.includes('HTML comments are not sent to Claude.')) throw new Error('mutation target moved');
+      return t.replace('HTML comments are not sent to Claude.', 'HTML comments are not sent to Claude. Edited after the measurement.');
+    });
+    // On record, as a contributor leaves it, so check 13a stays quiet.
+    recordRules('', { rules: join(d, 'rules') });
+  },
   /docs\/cost\.json: measured on .*changed since/);
 
 // --- 11. the STATE.md compaction rule must not drift -------------------------
@@ -435,6 +440,15 @@ breaks('a guardrail the template does not carry', '13',
 breaks('a guardrail the merged rules do not carry', '13',
   (d) => editJson(d, 'rules/permissions.json', (j) => { j.deny.pop(); }),
   /a project set up by kickoff runs without that guardrail/);
+
+// --- 13a. every shipped version of the rules is on record ---------------------
+breaks('a changed rule with no entry in its history', '13a',
+  (d) => editText(d, 'rules/workflow.md', (t) => t.replace('Finish what was asked', 'Do what was asked')),
+  /does not have rules\/workflow\.md as it is now/);
+
+breaks('a rules history that cannot be read', '13a',
+  (d) => writeText(d, 'rules/history.json', '{}\n'),
+  /rules\/history\.json/);
 
 // --- 13b. every command guardrail must be able to match something ------------
 // Each mutation goes into both copies, so check 13 stays quiet and only 13b can fire.
