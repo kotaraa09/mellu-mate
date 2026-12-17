@@ -228,6 +228,8 @@ declare module 'claude-code' {
       // The trash and the database copies, and what the panel is asking about them.
       kept: Kept[]
       keptTalk: KeptTalk
+      // Whether that list is open; one closed line until pressed.
+      keptShown: boolean
       // Newer rules for this project, and how updating them went.
       rules: RulesInfo | null
     }
