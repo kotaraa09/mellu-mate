@@ -58,8 +58,9 @@ export async function estimateFor($: any, text: string): Promise<{ kind: Kind | 
 
 // The draft changed. Once it settles, the status line shows what a request like it usually
 // costs; with no words left, `restore` puts back the line about the last request. While a
-// request runs the line is that request's, and a draft typed meanwhile leaves it alone.
-export function draftChanged($: any, text: string, isRunning: () => Promise<boolean>, restore: () => void) {
+// request runs the line is that request's, and a draft typed meanwhile leaves it alone. `tail`
+// is what the next message costs on top, after a break (fresh-start.ts).
+export function draftChanged($: any, text: string, isRunning: () => Promise<boolean>, restore: () => void, tail: () => Promise<string> = async () => '') {
   settle?.cancel()
   settle = $.clock.after(SETTLE_MS, () => {
     settle = null
@@ -67,7 +68,7 @@ export function draftChanged($: any, text: string, isRunning: () => Promise<bool
       if (await isRunning()) return
       const { kind, estimate: e, limits } = await estimateFor($, text)
       if (!kind) return restore()
-      $.ui.status(beforeLine(kind, e, limits))
+      $.ui.status(beforeLine(kind, e, limits) + await tail())
     })().catch(() => undefined)
   })
 }

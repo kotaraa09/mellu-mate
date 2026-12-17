@@ -98,6 +98,21 @@ export type UpdateInfo = {
   status: 'idle' | 'updating' | 'done' | 'failed'
 }
 
+// After a break: what the next message costs for storing the conversation again, against a
+// fresh start (hooks/fresh-start.ts).
+export type Away = { tokens: number; goOnUsd: number; freshUsd: number }
+
+// Fresh start, as the control panel shows it.
+export type Fresh = {
+  // busy: Claude is working, so nothing was written. failed: no note came, so nothing is
+  // cleared. ready: the note waits for the user's yes. started: the new conversation has it.
+  status: 'idle' | 'busy' | 'writing' | 'ready' | 'failed' | 'started'
+  note: string | null
+  costUsd: number | null
+  // The request the note was written after (its startedAt): a newer one makes it out of date.
+  after: number | null
+}
+
 export type Pressed = {
   key: string
   label: string
@@ -155,6 +170,10 @@ declare module 'claude-code' {
       pressed: Pressed | null
       // Whether the control panel asks "Start a fresh conversation?" before /clear.
       clearAsk: boolean
+      // The note Fresh start writes, and where it has got to.
+      fresh: Fresh
+      // What going on costs after a break; null when there was none, or it is not worth a line.
+      away: Away | null
       // The feature whose details show in "Your app" (hooks/features.tsx), by name.
       featurePicked: string | null
       // A newer release, and how its update went.

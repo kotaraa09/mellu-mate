@@ -30,13 +30,15 @@ const NAME = 'mellu-preview';
 const mod = join(target, NAME);
 
 // Mellu.mate's hooks module: the entry and the files it starts.
-const FILES = ['register.tsx', 'panels.tsx', 'clear-reminder.ts', 'savvy-progress/register.tsx', 'estimate.ts', 'estimate-hooks.ts', 'estimate-defaults.ts', 'tools-check.ts', 'update.ts', 'features.tsx'];
+const FILES = ['register.tsx', 'panels.tsx', 'clear-reminder.ts', 'savvy-progress/register.tsx', 'estimate.ts', 'estimate-hooks.ts', 'estimate-defaults.ts', 'tools-check.ts', 'update.ts', 'features.tsx', 'fresh-start.ts'];
 const swaps = [
   [/plugin: 'mellu'/g, `plugin: '${NAME}'`],
   [/'mellu-controls'/g, `'${NAME}-controls'`],
   [/'mellu-helpers'/g, `'${NAME}-helpers'`],
   [/'mellu-panels'/g, `'${NAME}'`],
   [/'mellu-features'/g, `'${NAME}-features'`],
+  [/'mellu-fresh'/g, `'${NAME}-fresh'`],
+  [/\/mellu-fresh/g, `/${NAME}-fresh`],
   [/const CONTROLS_TITLE = '⚙'/g, "const CONTROLS_TITLE = '⚙ P'"],
   [/const FEATURES_TITLE = '☰'/g, "const FEATURES_TITLE = '☰ P'"],
   [/pane: '◔'/g, "pane: '◔ P'"],
@@ -55,13 +57,19 @@ let source = sources['panels.tsx'];
 // the step bar and the step marks can be looked at in a session where Claude keeps no step
 // list. `/mellu-preview-demo waiting` shows the same request after its turn ended, with a
 // test run still going in the background, and `/mellu-preview-demo done` the same request
-// finished, its cost beside the estimate shown before it. The released plugin never has this
-// command.
+// finished, its cost beside the estimate shown before it. `/mellu-preview-demo away` shows the
+// welcome back without an hour's wait. The released plugin never has this command.
 const REGISTER = `await $.command.register({ name: '${NAME}', `;
 if (!source.includes(REGISTER)) throw new Error('hooks/panels.tsx: no command.register line to add the demo beside');
 source = source.replace(REGISTER, `await $.command.register({ name: '${NAME}-demo', description: 'Fill the preview progress bar with a sample request' })\n    ${REGISTER}`);
 const DEMO = `
   on('command.run', { command: '${NAME}-demo' }, async ($, e) => {
+    if (/away/.test(String(e.args ?? ''))) {
+      const cost = awayCost('claude-opus-5-5', 300000, floorNow())
+      await update($, away, () => cost)
+      if (cost) $.ui.status(awayLine(cost))
+      return { text: 'The preview panel now shows the welcome back, with a sample of 300k tokens.' }
+    }
     const waiting = /waiting/.test(String(e.args ?? ''))
     const done = /done/.test(String(e.args ?? ''))
     const now = await $.clock.now()

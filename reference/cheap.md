@@ -9,7 +9,8 @@
 
 The user is low on credits. Optimise for fewest turns, not shortest prose.
 
-- Narrowest thing that works. Happy path only. No abstractions.
+- First ask: does it need to exist, is it already in this project, does the platform or an installed library do it? Only then write the least code that works.
+- Narrowest thing that works. Happy path only. No abstractions. Never cut checks on user input, errors that would lose data, security, or anything asked for by name.
 - Edit existing files over creating new ones. No new dependencies.
 - No refactors, no doc updates, no STATE.md ceremony beyond a `## Debt` line.
 - Every step re-reads the whole conversation, so steps are the cost. Read everything you need in one parallel batch, edit each file once, and never re-read a file already in the conversation. No screenshots. No subagents.
