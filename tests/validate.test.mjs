@@ -649,6 +649,10 @@ breaks('the control panel naming a skill that does not exist', '12c',
   (d) => editText(d, 'hooks/panels.tsx', (t) => t.replace("{ name: 'humanizer',", "{ name: 'humaniser',")),
   /AVAILABLE_SKILLS lists "humaniser", but skills\/humaniser does not exist/);
 
+breaks('a new manual command the control panel does not show', '12c',
+  (d) => editText(d, 'hooks/panels.tsx', (t) => t.replace(/  \{ name: 'ideas',[\s\S]*?\n(?=  \{ name:)/, '')),
+  /"ideas" runs only when a person asks for it, and the control panel does not show it/);
+
 breaks('a companion skill the catalogue does not describe', '12c',
   (d) => editText(d, 'reference/skills-catalogue.md', (t) => t.replace(/^### impeccable\b/m, '### impeccable-gone')),
   /AVAILABLE_SKILLS lists the companion "impeccable", but reference\/skills-catalogue.md does not describe it/);

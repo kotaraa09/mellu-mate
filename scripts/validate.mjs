@@ -1026,9 +1026,25 @@ if (stopHook && budgetInScript) {
         if (!catalogue.split('\n').map((l) => l.trimEnd()).some((l) => l === `### ${name}` || l.startsWith(`### ${name} `))) {
           err('hooks/panels.tsx', `AVAILABLE_SKILLS lists the companion "${name}", but reference/skills-catalogue.md does not describe it`);
         }
-      } else if (!skillNames.includes(name)) {
+      } else if (!skillNames.includes(name) && !commandNames.includes(name)) {
         err('hooks/panels.tsx', `AVAILABLE_SKILLS lists "${name}", but skills/${name} does not exist`);
       }
+    }
+    // The other way round: a skill or command only a person can start is one nobody finds
+    // unless the panel shows it. /mellu:ideas was built without it (2026-12-17). These were
+    // there before the list, and the owner kept it short on purpose (2026-12-16). Add to the
+    // list, not to this set.
+    const LEFT_OUT = new Set(['deploy', 'generate-asset', 'pick-library', 'security-check', 'write-tests', 'cheap', 'what-went-wrong']);
+    const listed = new Set([...block[1].matchAll(/\{ name: '([\w-]+)'/g)].map((m) => m[1]));
+    const manual = (file) => /^disable-model-invocation:\s*true\s*$/m.test(
+      readFileSync(join(root, file), 'utf8').replace(/\r/g, '').match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '');
+    for (const [name, file] of [
+      ...skillNames.map((n) => [n, `skills/${n}/SKILL.md`]), ...commandNames.map((n) => [n, `commands/${n}.md`]),
+    ]) {
+      if (!existsSync(join(root, file)) || !manual(file)) continue;
+      if (listed.has(name) || panel.includes(`'mellu:${name}'`) || LEFT_OUT.has(name)) continue;
+      err('hooks/panels.tsx', `"${name}" runs only when a person asks for it, and the control panel does not show it. ` +
+        'Add it to AVAILABLE_SKILLS, or give it a button.');
     }
   }
 }
