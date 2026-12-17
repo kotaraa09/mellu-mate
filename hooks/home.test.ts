@@ -5,7 +5,7 @@ import { headFor, headline, iconSvg, planFrom } from './home'
 
 const request = (over: object) => ({ text: 'Add a gift option', startedAt: 0, endedAt: null, tools: 0, recent: [], steps: [], costAtStart: null, ...over }) as any
 
-describe("the panel's first page", () => {
+describe('what the panel opens with', () => {
   test('the plan gives the first open task, and "nothing" is not a task', () => {
     const md = '# State\n<!-- a note: ## Next -->\n## Now\n(nothing in progress)\n\n## Next\n- [x] Order form\n- [ ] **Send** an email\n- [ ] Footer\n\n## Blocked\nnone\n'
     expect(planFrom(md)).toEqual({ now: null, next: 'Send an email', blocked: null })
@@ -37,7 +37,7 @@ describe("the panel's first page", () => {
     expect(headFor(null, null, null)).toEqual({ eyebrow: null, title: 'What would you like to make?', note: 'Type it below, in your own words.', action: null })
   })
 
-  test('each of the three buttons has a drawing, for a light and a dark app', () => {
-    for (const name of ['ship', 'undo', 'features']) expect(iconSvg(name)).toMatch(/prefers-color-scheme: dark.*<(path|rect) /)
+  test('each button has a drawing, for a light and a dark app', () => {
+    for (const name of ['ship', 'undo', 'compact', 'clear', 'fresh', 'features', 'helpers', 'filetree', 'skills', 'connect']) expect(iconSvg(name)).toMatch(/prefers-color-scheme: dark.*<(path|rect) /)
   })
 })

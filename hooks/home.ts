@@ -1,15 +1,19 @@
-// The control panel's first page: one thing at a time. Where things stand, the one next step,
-// and three buttons people reach for. Everything else is a line on "All settings".
+// The control panel: what is going on or comes next, then the buttons people reach for, each
+// with what it does written on it, then a few lines that unfold where they are.
 //
-// Until 2.0 the panel was one long page: five titled sections, eight buttons and three
-// settings, each with its explanation, and every new feature added another. Someone who had
-// used it for months called it bloated and a bit alien (2026-12-17). So a new feature gets a
-// line on the second page, or a notice that goes away, and never a place on this one.
+// Until 2.0 the panel was one long page of sections that grew with every feature, and someone
+// who had used it for months called it bloated and a bit alien (2026-12-17). The first answer
+// was a small front page with the rest on pages behind it. They liked the idea and found it
+// harder to use: Compact and Clear, their most used buttons, were two presses away, a button
+// that changed the page looked like one that opens a tab, and a line of text was hard to hit.
+// So: nothing used often is more than one press away, nothing navigates, and the whole row is
+// the button. A new feature gets a line inside a fold, or a notice that goes away.
 //
 // Pure, so the tests can call it; panels.tsx draws it.
 import type { Request } from '../types'
 
-export type Page = 'home' | 'all' | 'chat' | 'trash' | 'skills'
+// The line that is unfolded, if any.
+export type Fold = 'settings' | 'tools' | 'trash' | 'fills' | null
 
 export type Plan = { now: string | null; next: string | null; blocked: string | null }
 
@@ -69,13 +73,20 @@ export function headFor(plan: Plan | null, r: Request | null, step: string | nul
     : { eyebrow: null, title: 'What would you like to make?', note: done ?? 'Type it below, in your own words.', action: null }
 }
 
-// Line drawings for the three buttons, in the text's colour on a light and a dark app. The
-// symbols other buttons use are letters of a font, and looked like it at this size.
+// Line drawings beside each button's name, in the text's colour on a light and a dark app. The
+// symbols used in a terminal are letters of a font, and looked like it.
 const DRAWN: Record<string, string> = {
   ship: '<path d="M12 15V4M8 8l4-4 4 4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>',
   undo: '<path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  compact: '<path d="M12 3v6M9 6.5l3 3 3-3M12 21v-6M9 17.5l3-3 3 3M4 12h16"/>',
+  clear: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.5 11v5M13.5 11v5"/>',
+  fresh: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
   features: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+  helpers: '<path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6.5h8M12 12.5h8M12 18.5h8"/>',
+  filetree: '<path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>',
+  skills: '<path d="M12 5v14M5 12h14"/>',
+  connect: '<path d="M9 7H7a5 5 0 0 0 0 10h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/>',
 }
 export const iconSvg = (name: string): string =>
-  '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24"><style>.i{stroke:#3d3d3a}@media (prefers-color-scheme: dark){.i{stroke:#d6d6d2}}</style>' +
-  `<g class="i" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${DRAWN[name] ?? ''}</g></svg>`
+  '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"><style>.i{stroke:#3d3d3a}@media (prefers-color-scheme: dark){.i{stroke:#e2e2de}}</style>' +
+  `<g class="i" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${DRAWN[name] ?? ''}</g></svg>`

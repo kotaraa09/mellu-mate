@@ -37,8 +37,8 @@ const world = (on: On, { keeps = [DB, DIST] as any[], restored = { ok: true, sai
 const mount = ($: any) => $.ui.mount({ plugin: 'mellu', surface: 'terminal', ...pane })
 // The list is read in the background the first time the panel draws; the next drawing shows it.
 const drawn = async ($: any) => { await (await mount($)).unmount(); return mount($) }
-// On its own page, two presses from the first.
-const opened = async ($: any) => pressed($, await pressed($, await drawn($), 'all'), 'go-trash')
+// Unfolded, one press.
+const opened = async ($: any) => pressed($, await drawn($), 'fold-trash')
 const pressed = async ($: any, ui: any, key: string) => { await ui.press({ key }); await ui.unmount(); return mount($) }
 
 describe('trash and copies', () => {
@@ -51,25 +51,24 @@ describe('trash and copies', () => {
     expect(keptFrom('[{"id":1},{"id":"x","kind":"other","name":"n","at":1}]')).toEqual([])
   })
 
-  test('with nothing kept, its page says so', async ($, on) => {
+  test('with nothing kept, the panel does not mention it', async ($, on) => {
     world(on, { keeps: [] })
-    const ui = await opened($)
-    expect(await ui.find({ type: 'Text', text: /Nothing is kept right now/ })).toBeDefined()
+    const ui = await drawn($)
+    expect(await ui.find({ key: 'fold-trash' })).toBeUndefined()
     await ui.unmount()
   })
 
-  test('the settings say how many are kept, and leaving the page clears what it said', async ($, on) => {
+  test('one line says how many are kept, and folding it clears what it said', async ($, on) => {
     world(on)
     let ui = await drawn($)
-    expect(await ui.find({ type: 'Text', text: /kept/ })).toBeUndefined()
-    ui = await pressed($, ui, 'all')
-    expect(await ui.find({ type: 'Text', text: /^2 kept/ })).toBeDefined()
-    ui = await pressed($, ui, 'go-trash')
+    expect(JSON.stringify(await ui.find({ key: 'fold-trash' }))).toMatch(/2 kept/)
+    expect(await ui.find({ key: 'put-back-a1' })).toBeUndefined()
+    ui = await pressed($, ui, 'fold-trash')
     expect((await ui.find({ key: 'kept-empty' }) as any).props.label).toBe('Empty (4.2 MB)')
     ui = await pressed($, ui, 'put-back-a1')
     expect(await ui.find({ type: 'Text', text: /dist is back/ })).toBeDefined()
-    ui = await pressed($, ui, 'back')
-    ui = await pressed($, ui, 'go-trash')
+    ui = await pressed($, ui, 'fold-trash')
+    ui = await pressed($, ui, 'fold-trash')
     expect(await ui.find({ type: 'Text', text: /dist is back/ })).toBeUndefined()
     await ui.unmount()
   })
@@ -118,7 +117,7 @@ describe('trash and copies', () => {
     ui = await pressed($, ui, 'kept-empty')
     ui = await pressed($, ui, 'kept-empty-yes')
     expect(ran).toEqual(['list', 'empty', 'list'])
-    expect(await ui.find({ type: 'Text', text: /Nothing is kept right now/ })).toBeDefined()
+    expect(await ui.find({ key: 'fold-trash' })).toBeUndefined()
     await ui.unmount()
   })
 })

@@ -41,7 +41,7 @@ const swaps = [
   [/\/mellu-fresh/g, `/${NAME}-fresh`],
   [/const CONTROLS_TITLE = '⚙ Mellu'/g, "const CONTROLS_TITLE = '⚙ Mellu P'"],
   [/const FEATURES_TITLE = '☰ App'/g, "const FEATURES_TITLE = '☰ App P'"],
-  [/pane: '◔ Progress'/g, "pane: '◔ Progress P'"],
+  [/pane: '◔ Steps'/g, "pane: '◔ Steps P'"],
   // A project with no plan of its own shows a sample one, so the first page can be looked at.
   [/readPlan\(\$\),/g, "readPlan($).then((t) => t ?? '## Next\\n- [ ] Send a confirmation email after each order'),"],
   // The copy has no plugins/ of its own, so it uses this repository's.

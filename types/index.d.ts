@@ -208,10 +208,8 @@ declare module 'claude-code' {
       agents: AgentRun[]
       agentsPanel: Panel
       agentsNow: number
-      // The control panel leaves out the line under each control that says what it does.
-      controlsBrief: boolean
-      // The page the control panel shows (hooks/home.ts).
-      page: 'home' | 'all' | 'chat' | 'trash' | 'skills'
+      // The line that is unfolded in the control panel (hooks/home.ts).
+      fold: 'settings' | 'tools' | 'trash' | 'fills' | null
       // The control panel button pressed last, until its request is on its way: the panel
       // says so at once, and a second press of it does nothing. Null when none is.
       pressed: Pressed | null

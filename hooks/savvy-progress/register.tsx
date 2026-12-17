@@ -48,7 +48,7 @@ export type Flow = {
 }
 
 const s = {
-  pane: '◔ Progress',
+  pane: '◔ Steps',
   cost: 'Cost',
   tokens: 'Tokens',
   time: 'Time',
@@ -908,6 +908,8 @@ async function autoOpen($: EngineInterface): Promise<void> {
 // --- used by panels.tsx, which owns session.start and turn.complete ----------------------
 // Claude Code takes one hook per event from a plugin, and follows `$` only within one file,
 // so panels.tsx makes the calls and these give it the values.
+// The progress tab, for the control panel's button to open.
+export const progressPane = () => ({ id: PANE, title: tr().pane })
 // /mellu-helpers, registered in panels.tsx and answered here.
 export const HELPERS_DESCRIPTION =
   'Show or hide the progress panel: the steps of your request, what Claude did, and the helpers it started'

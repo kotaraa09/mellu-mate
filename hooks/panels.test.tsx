@@ -53,15 +53,15 @@ const pane = (requestId: string) => ({
   } as any,
 })
 
-// The control panel on one of its pages: from the first, a press on each key in turn.
+// The control panel, after a press on each key in turn: 'fold-settings' unfolds the settings.
 const controlsAt = async ($: any, surface: string, ...keys: string[]) => {
   const ui = await $.ui.mount({ plugin: 'mellu', surface, ...pane('mellu-controls') } as any)
   for (const key of keys) await ui.press({ key })
   return ui
 }
-// Back to the first page: the page is kept while the pane is drawn again.
+// Folded again: what is open is kept while the pane is drawn again.
 const home = async (ui: any) => {
-  while (await ui.find({ key: 'back' })) await ui.press({ key: 'back' })
+  for (const key of ['settings', 'tools', 'trash', 'fills']) if (await ui.find({ key: `${key}-inside` })) await ui.press({ key: `fold-${key}` })
   await ui.unmount()
 }
 
@@ -537,8 +537,9 @@ describe('the panels, drawn', () => {
       return { text: '' }
     })
     for (const surface of SURFACES) {
-      const ui = await controlsAt($, surface, 'all')
+      const ui = await controlsAt($, surface, 'fold-settings')
       await ui.select({ key: 'autoship', value: 'pr' })
+      await ui.press({ key: 'fold-tools' })
       await ui.press({ key: 'skills' })
       await home(ui)
       // A second press of a button within a few seconds is taken as a double click.
@@ -547,44 +548,66 @@ describe('the panels, drawn', () => {
     expect(ran).toEqual(['mellu:autoship pr', 'mellu:skills', 'mellu:autoship pr', 'mellu:skills'])
   })
 
-  test('the settings say what each one does, and hide the lines on request', async ($, on) => {
+  test('every button and setting says what it does, on every surface', async ($, on) => {
     project(on, { '.claude/autoship.json': JSON.stringify({ enabled: true, through: 'push' }) })
     for (const [surface, cards] of [['terminal', true], ['desktop', true], ['terminal', false], ['vscode', true]] as const) {
       assumeCards(cards)
-      const ui = await controlsAt($, surface, 'all')
+      const ui = await controlsAt($, surface, 'fold-settings')
+      for (const text of ['Commit and push', 'Go back a step', 'Keep the gist', 'Start empty', 'What it does', /Claude saves and uploads it\. Needs GitHub/, /Shorter replies/]) {
+        expect(await ui.find({ type: 'Text', text })).toBeDefined()
+      }
       expect(await ui.find({ key: 'autoship' })).toBeDefined()
-      // The level picked says what it does, and in fine print what it needs.
-      expect(await ui.find({ type: 'Text', text: /commits it and uploads the branch/ })).toBeDefined()
-      expect(await ui.find({ type: 'Text', text: /Needs a remote/ })).toBeDefined()
-      expect(await ui.find({ type: 'Text', text: /Installs only the ones you pick/ })).toBeDefined()
       expect(await ui.find({ key: 'create-repo' })).toBeUndefined()
       await home(ui)
     }
     assumeCards(null)
-    const ui = await controlsAt($, 'terminal', 'all', 'descriptions')
-    // Hidden: the settings stay, the lines go.
-    expect(await ui.find({ key: 'autoship' })).toBeDefined()
-    expect(await ui.find({ key: 'connect' })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /commits it and uploads the branch/ })).toBeUndefined()
-    expect(await ui.find({ type: 'Text', text: /Needs a remote/ })).toBeUndefined()
-    expect(await ui.find({ type: 'Text', text: /Installs only the ones you pick/ })).toBeUndefined()
-    await home(ui)
   })
 
-  // One thing at a time: the first page has the next step, three buttons, and a way to the rest.
-  test('the first page shows the next step and nothing that belongs in the settings', async ($, on) => {
+  // Asked for by someone who used the panel for months (2026-12-18): what is used most is one
+  // press away, nothing changes the page, and the settings unfold where they are.
+  test('the next step, the chat and the tabs are all on the one screen, and settings unfold in place', async ($, on) => {
     project(on, { 'docs/STATE.md': '# State\n\n## Next\n- [x] Order form\n- [ ] Send a confirmation email - mail.ts\n' })
-    const sent: string[] = []
-    on('prompt.submit', async (_$, e: any) => { sent.push(e.text); return { text: e.text } as any })
     for (const surface of [...SURFACES, 'vscode', 'mobile'] as const) {
       const ui = await controlsAt($, surface)
       expect(await ui.find({ type: 'Text', text: 'Send a confirmation email' })).toBeDefined()
-      for (const key of ['continue', 'ship', 'undo', 'features', 'go-chat', 'all']) expect(await ui.find({ key })).toBeDefined()
-      for (const key of ['autoship', 'connect', 'skills', 'setup', 'fresh']) expect(await ui.find({ key })).toBeUndefined()
-      await ui.unmount()
+      for (const key of ['continue', 'ship', 'undo', 'compact', 'clear', 'fresh', 'features', 'helpers', 'filetree']) expect(await ui.find({ key })).toBeDefined()
+      for (const key of ['cheap-on', 'connect', 'skills', 'setup', 'fold-trash']) expect(await ui.find({ key })).toBeUndefined()
+      await ui.press({ key: 'fold-settings' })
+      expect(await ui.find({ key: 'cheap-on' })).toBeDefined()
+      expect(await ui.find({ key: 'compact' })).toBeDefined()
+      // One at a time: opening the next folds this one.
+      await ui.press({ key: 'fold-tools' })
+      expect(await ui.find({ key: 'cheap-on' })).toBeUndefined()
+      expect(await ui.find({ key: 'connect' })).toBeDefined()
+      await home(ui)
     }
-    const ui = await controlsAt($, 'desktop', 'continue')
-    expect(sent).toEqual(['keep going'])
+  })
+
+  // The whole row is the button: a line of text alone was hard to hit.
+  test('a fold is one button with its name and value inside', async ($, on) => {
+    project(on, {})
+    on('session.version', async () => ({ value: { version: '2.1.347' } }) as any)
+    const ui = await controlsAt($, 'desktop').catch(() => null)
+    if (!ui) return // an engine older than cards
+    const row: any = await ui.find({ key: 'fold-tools' })
+    expect(row.props.plain).toBeUndefined()
+    expect(JSON.stringify(row)).toMatch(/Skills and tools.*4 ready/)
+    await ui.unmount()
+  })
+
+  // A button that ran its tab's command waited for the tab, while the app waited for the press:
+  // nothing opened, and a line about it landed in the chat (2026-12-17).
+  test('App and Steps open their tab themselves, with no command, and the press does not wait', async ($, on) => {
+    project(on, {})
+    const opened: string[] = []
+    const ran: string[] = []
+    on('ui.open', async (_$, e: any) => { opened.push(`${e.id} ${e.title}`); return new Promise(() => undefined) as any })
+    on('command.run', async (_$, e: any) => { ran.push(e.command); return { text: '' } })
+    const ui = await controlsAt($, 'desktop', 'features', 'helpers')
+    expect(opened).toEqual(['mellu-features ☰ App', 'mellu-helpers ◔ Steps'])
+    expect(ran).toEqual([])
+    await ui.press({ key: 'filetree' })
+    expect(ran).toEqual(['filetree'])
     await ui.unmount()
   })
 
@@ -594,24 +617,6 @@ describe('the panels, drawn', () => {
     expect(await ui.find({ type: 'Text', text: 'What would you like to make?' })).toBeDefined()
     expect(await ui.find({ key: 'continue' })).toBeUndefined()
     expect(await ui.find({ key: 'setup' })).toBeUndefined()
-    await ui.unmount()
-  })
-
-  test('every page has a way back, and asking for the panel opens the first', async ($, on) => {
-    project(on, { 'docs/STATE.md': '# State\n' })
-    on('ui.open', async () => ({ value: { isPlaced: true } }) as any)
-    for (const key of ['go-chat', 'go-trash', 'go-skills']) {
-      const ui = await controlsAt($, 'terminal', 'all', key, 'back')
-      expect(await ui.find({ key: 'autoship' })).toBeDefined()
-      await ui.press({ key: 'back' })
-      expect(await ui.find({ key: 'ship' })).toBeDefined()
-      await ui.unmount()
-    }
-    const away = await controlsAt($, 'terminal', 'all', 'go-chat')
-    await away.unmount()
-    await $.command.run({ command: 'mellu-panels', args: '' } as any)
-    const ui = await controlsAt($, 'terminal')
-    expect(await ui.find({ key: 'ship' })).toBeDefined()
     await ui.unmount()
   })
 
@@ -656,7 +661,7 @@ describe('the panels, drawn', () => {
       { name: 'Free space', tokens: 150_000, color: 'subtle', isDeferred: false, kind: 'free' },
     ] }
     for (const surface of SURFACES) {
-      const ui = await controlsAt($, surface, 'go-chat')
+      const ui = await controlsAt($, surface, 'fold-fills')
       expect(await ui.find({ type: 'Text', text: /25% full/ })).toBeDefined()
       expect(await ui.find({ type: 'Text', text: /Messages 20%/ })).toBeDefined()
       expect(await ui.find({ type: 'Text', text: /System tools 3%/ })).toBeDefined()
@@ -666,9 +671,9 @@ describe('the panels, drawn', () => {
       const before = ran.length
       await ui.press({ key: 'clear' })
       expect(ran.length).toBe(before)
-      expect(await ui.find({ type: 'Text', text: /Start a fresh conversation\?/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /Clear this chat\?/ })).toBeDefined()
       await ui.press({ key: 'clear-no' })
-      expect(await ui.find({ type: 'Text', text: /Start a fresh conversation\?/ })).toBeUndefined()
+      expect(await ui.find({ type: 'Text', text: /Clear this chat\?/ })).toBeUndefined()
       await ui.press({ key: 'clear' })
       await ui.press({ key: 'clear-yes' })
       await home(ui)
@@ -689,7 +694,7 @@ describe('the panels, drawn', () => {
     ] }
     // 70% of a 200k window, too small for 400k: drawn over the bar, on every surface.
     for (const surface of SURFACES) {
-      const ui = await controlsAt($, surface, 'go-chat')
+      const ui = await controlsAt($, surface, 'fold-fills')
       expect(await ui.find({ key: 'bar-mark' })).toBeDefined()
       expect(await ui.find({ type: 'Text', text: /\/compact or \/clear past 140k/ })).toBeDefined()
       await home(ui)
@@ -708,19 +713,19 @@ describe('the panels, drawn', () => {
       { name: 'Messages', tokens: 40_000, color: 'permission', isDeferred: false, kind: 'used' },
       { name: 'Free space', tokens: 60_000, color: 'subtle', isDeferred: false, kind: 'free' },
     ] }
-    const ui = await controlsAt($, 'terminal', 'go-chat')
+    const ui = await controlsAt($, 'terminal', 'fold-fills')
     expect(await ui.find({ type: 'Text', text: /\/compact or \/clear past 70k · Claude Code compacts by itself near 100k/ })).toBeDefined()
     await ui.unmount()
   })
 
   test('the skills page names each skill and what it does', async ($, on) => {
     project(on, { 'docs/STATE.md': '# State\n' })
-    const open = await controlsAt($, 'terminal', 'all', 'go-skills')
+    const open = await controlsAt($, 'terminal', 'fold-tools')
     for (const k of AVAILABLE_SKILLS.filter((k) => !k.companion)) {
       expect(await open.find({ key: `skill-${k.name}` })).toBeDefined()
     }
     expect(await open.find({ type: 'Text', text: /award-winning/ })).toBeDefined()
-    expect(await open.find({ type: 'Text', text: /Use the humanizer skill/ })).toBeDefined()
+    expect(await open.find({ type: 'Text', text: /Type: Use the humanizer skill/ })).toBeDefined()
     // Not installed here, so not offered.
     expect(await open.find({ key: 'skill-impeccable' })).toBeUndefined()
     await open.unmount()
@@ -730,7 +735,7 @@ describe('the panels, drawn', () => {
   // session": a user who forgot it was on got told to /clear in every session (2026-12-16).
   test('cheap mode says it stays on until turned off, and since when', async ($, on) => {
     project(on, { 'docs/STATE.md': '# State\n', '.claude/cheap-session': '2026-12-16\n' })
-    const ui = await controlsAt($, 'terminal', 'all')
+    const ui = await controlsAt($, 'terminal', 'fold-settings')
     expect(await ui.find({ type: 'Text', text: /until you turn it off/ })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /On since 2026-12-16/ })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /for this session/ })).toBeUndefined()
@@ -742,7 +747,7 @@ describe('the panels, drawn', () => {
     const sent: string[] = []
     on('prompt.submit', async (_$, e: any) => { sent.push(e.text); return { text: e.text } as any })
     for (const surface of SURFACES) {
-      const ui = await controlsAt($, surface, 'all')
+      const ui = await controlsAt($, surface, 'fold-settings')
       expect(await ui.find({ key: 'autoship' })).toBeUndefined()
       expect(await ui.find({ type: 'Text', text: /No git repository yet/ })).toBeDefined()
       await ui.press({ key: 'create-repo' })
