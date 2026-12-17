@@ -152,7 +152,9 @@ than any visual fault.
 ### 7. Build the signature moment first
 
 Build the one moment as a working slice before the rest of the site: real content, real
-type, real motion. Open it in the browser, use it, and take screenshots.
+type, real motion. Open it in the browser and use it. Judge how it looks from sharp pictures,
+not from the browser tool's own, which the desktop app shrinks to the size of its panel:
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/shot.mjs <address>`, then Read each one.
 
 **Cause and effect stay in view together.** When a control changes something (a slider, a
 dial, a toggle, a scrubber), the control and the thing it changes must be on screen at the
@@ -261,9 +263,12 @@ Check each item in the browser, on desktop and at phone width:
 
 You built the page, so you will score it too kindly. Someone else scores it.
 
-1. Serve the site and capture screenshots into a `review/` folder next to it: desktop at
-   1440px and phone at 390px, one per section; the signature moment before, during and
-   after use; each step of the main task; the menu open; the 404 page.
+1. Serve the site and capture screenshots into a `review/` folder next to it with
+   `node ${CLAUDE_PLUGIN_ROOT}/scripts/shot.mjs <address> --screens 12 --out review`: it takes
+   desktop at 1440px and phone at 390px, one per screen. Use `--click` with another `--out`
+   folder inside `review/` for what only shows after a press. The reviewer needs every section,
+   the signature moment before, during and after use, each step of the main task, the menu
+   open, and the 404 page.
 2. Read `reference/jury.md` next to this skill, and start a reviewer with the Agent tool
    using its **site review** prompt. Give it the brief, the `review/` folder and the site's
    folder. Do not give it your rationale, your notes or this conversation.

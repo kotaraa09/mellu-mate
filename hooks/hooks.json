@@ -69,6 +69,16 @@
         ]
       },
       {
+        "matcher": "mcp__Claude_Browser__(computer|browser_batch)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/shot-hint.mjs\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
         "matcher": "Edit|Write|MultiEdit|NotebookEdit",
         "hooks": [
           {

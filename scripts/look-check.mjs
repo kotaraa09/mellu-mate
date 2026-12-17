@@ -3,8 +3,8 @@
 // The gate checks exit codes. For a website, a beginner's "done" is "I opened it and it
 // works", and a page can pass every test with a button that does nothing. So when a turn
 // changed what a web page shows and nothing in that turn looked at the page, the Stop hook
-// sends the turn back once: look at it with a browser tool if there is one, or tell the
-// user how to see it for themselves if there is not.
+// sends the turn back once: take sharp pictures of it (shot.mjs) and look at them, or tell the
+// user how to see it for themselves if that cannot run.
 //
 // A script and not a line in build-task, for the reason later-memo.mjs gives: twice in the
 // benchmark, guidance inside a skill did not change what Claude did, and a hook did.
@@ -15,11 +15,13 @@
 //
 // No dependencies: node: builtins only, same rule as validate.mjs.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import { cheapArmed } from './personal.mjs';
 
+const SHOT = JSON.stringify(join(dirname(fileURLToPath(import.meta.url)), 'shot.mjs').replaceAll('\\', '/'));
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 const memoPath = (root, session) =>
   join(tmpdir(), `mellu-look-${sha(`${root}\0${session}`).slice(0, 16)}.json`);
@@ -31,6 +33,8 @@ const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit']);
 // Any tool that can show a page: the desktop app's browser pane, Claude in Chrome, a
 // Playwright or Puppeteer server, or a preview tool.
 const LOOK_TOOL = /browser|playwright|puppeteer|chrome|screenshot|preview/i;
+// Our own pictures (shot.mjs), run through a terminal tool.
+const tookPictures = (t) => /^(Bash|PowerShell)$/.test(t.name) && /\bshot\.mjs\b/.test(t.input?.command ?? '');
 const WEB_DEPS = /^(react|react-dom|vue|svelte|next|nuxt|vite|astro|preact|solid-js|@angular\/core|@sveltejs\/kit)$/;
 
 const PAGES = ['index.html', 'public/index.html', 'src/index.html'];
@@ -88,7 +92,7 @@ export function lookBlock(root, payload, { lookSetting } = {}) {
 
   const changedPage = turn.tools.some((t) => EDIT_TOOLS.has(t.name) &&
     PAGE_FILE.test(t.input?.file_path ?? '') && !TEST_FILE.test(t.input?.file_path ?? ''));
-  if (!changedPage || turn.tools.some((t) => LOOK_TOOL.test(t.name)) || !isWebProject(root)) return null;
+  if (!changedPage || turn.tools.some((t) => LOOK_TOOL.test(t.name) || tookPictures(t)) || !isWebProject(root)) return null;
 
   const file = memoPath(root, session);
   try { if (JSON.parse(readFileSync(file, 'utf8')).held === turn.id) return null; } catch { /* none yet */ }
@@ -100,10 +104,13 @@ export function lookBlock(root, payload, { lookSetting } = {}) {
   return 'Mellu.mate: the checks pass, but this turn changed what a web page shows and nothing ' +
     'looked at the page. For the user, "done" means they open it and it works. Your reply to ' +
     'this is the last message the user reads, so it must stand on its own: start it with one ' +
-    'line on what you changed. If this session ' +
-    'has a browser tool, open the page, do what the user would do for this task, take a ' +
-    'screenshot, and check it shows what they asked for; fix what it does not. If there is no ' +
-    'browser tool, do not search for one or install one: tell the user in one plain line how to ' +
+    'line on what you changed. Start the site if it needs starting, then run ' +
+    `\`node ${SHOT} <address or .html file>\`, adding \`--click "<words>"\` for what the user would ` +
+    'press in this task. It saves sharp pictures at computer and phone size: Read them, check ' +
+    'they show what the user asked for, and fix what they do not. If this session has a browser ' +
+    'tool, use it for steps that need typing, but judge the look from these pictures: that ' +
+    'browser\'s own are shrunk to its panel. If you can neither run that nor open a browser ' +
+    'tool, do not search for one or install one: tell the user in one plain line how to ' +
     `open the page (${howToOpen(root)}) and what to click to see it work, and do not call it ` +
     'seen. Then end the turn.';
 }
