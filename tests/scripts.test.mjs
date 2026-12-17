@@ -1698,11 +1698,14 @@ test('planning gate: the answer is found in the result when the input has none',
   assert(readyAnswer(p) === 'wait', 'a "not yet" in the result must read as wait.');
 });
 
-test('planning gate: a short typed go closes it, a longer request does not', async () => {
+test('planning gate: a short typed go closes it, also first in a longer message; a longer request does not', async () => {
   const { isGo } = await import('../scripts/plan-gate.mjs');
-  for (const t of ['start building', 'Yes, start building', 'go ahead', 'ok, go ahead', "let’s start building", 'เริ่มสร้างเลย', 'ลุยเลยครับ'])
+  for (const t of ['start building', 'Yes, start building', 'go ahead', 'ok, go ahead', "let’s start building", 'เริ่มสร้างเลย', 'ลุยเลยครับ',
+    "Yes, please start building! I'd like to pick my own 4 number code.", 'Go ahead. Make it pink.'])
     assert(isGo(t), `a go was missed: ${t}`);
-  for (const t of ['start building a shop with a cart and a booking page', 'build a bakery website', 'not yet', 'how do I start?', 'go', 'start', 'Go'])
+  for (const t of ['start building a shop with a cart and a booking page', 'build a bakery website', 'not yet', 'how do I start?', 'go', 'start', 'Go',
+    'start now? or do you have more questions', "Don't start building yet. I have more.", 'Not yet! Wait.',
+    'Sure. I also want a gallery page with photos.'])
     assert(!isGo(t), `not a go: ${t}`);
   const dir = await openedNewFolder();
   const typed = await run(script('prompt-check.mjs'), { cwd: dir, env: { CLAUDE_PROJECT_DIR: dir }, input: JSON.stringify({ prompt: 'go ahead', session_id: 'g2' }) });
