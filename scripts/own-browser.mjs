@@ -41,6 +41,18 @@ export function platformOf(platform = process.platform, arch = process.arch) {
   }[`${platform} ${arch}`] ?? null;
 }
 
+// Ubuntu 23.10 and later let only installed programs shut a web page in a box of its own, so a
+// browser unpacked in a folder refuses to start there ("No usable sandbox!", on GitHub's
+// Ubuntu, 2026-12-17). Starting it without the box would work, and would leave the computer
+// open to whatever a page loads. So it is not offered there; Chrome installed the usual way is
+// let through.
+const USERNS = '/proc/sys/kernel/apparmor_restrict_unprivileged_userns';
+export function canRun(platform = process.platform, read = (f) => readFileSync(f, 'utf8')) {
+  if (!platformOf(platform)) return false;
+  if (platform !== 'linux') return true;
+  try { return read(USERNS).trim() !== '1'; } catch { return true; }
+}
+
 // Writes the files of a zip into `dir`. Only what these archives use: stored or deflated files,
 // no encryption, no links. A name that would land outside `dir` stops it.
 export function unzip(zip, dir) {

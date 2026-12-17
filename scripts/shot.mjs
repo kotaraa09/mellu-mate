@@ -25,7 +25,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os';
 import { delimiter, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { SIZE, getBrowser, mayOffer, ownBrowser, platformOf } from './own-browser.mjs';
+import { SIZE, canRun, getBrowser, mayOffer, ownBrowser } from './own-browser.mjs';
 
 export const SIZES = {
   desktop: { width: 1440, height: 900, scale: 1, mobile: false },
@@ -121,11 +121,13 @@ function connect(child) {
       } else heard.get(m.method)?.(m.params, m.sessionId);
     }
   });
-  child.stdio[3].on('error', fail);
-  child.stdio[4].on('error', fail);
+  // A browser that quits breaks its pipes first, and "read ECONNRESET" tells nobody that.
+  const closed = () => fail(new Error(`the browser could not start, or closed${process.platform === 'linux'
+    ? '. Linux may lack a library it needs; Chrome or Chromium from the package manager brings them' : ''}`));
+  child.stdio[3].on('error', closed);
+  child.stdio[4].on('error', closed);
   child.on('error', fail);
-  child.on('exit', () => fail(new Error(`the browser closed${process.platform === 'linux'
-    ? '. Where Linux lacks a library it needs, installing Chromium with the package manager brings them' : ''}`)));
+  child.on('exit', closed);
   return {
     on: (method, f) => heard.set(method, f),
     send: (method, params = {}, sessionId) => new Promise((resolve, reject) => {
@@ -276,7 +278,10 @@ export async function shots(o, { cwd = process.cwd(), exe = findBrowser() } = {}
   }
 }
 
+const INSTALL = 'this Linux runs a browser only if it is installed the usual way: Chrome, from https://www.google.com/chrome';
+
 async function fetchBrowser() {
+  if (!canRun()) { console.error(`shot: ${INSTALL}`); return 1; }
   try {
     const { version, dir } = await getBrowser();
     console.log(`Ready: version ${version}, in ${dir}. It is used only to check pages, and deleting that folder removes it.`);
@@ -305,7 +310,9 @@ async function main() {
     if (e.code !== 'NO_BROWSER') return 1;
     console.error('Use a browser tool for now. In the desktop app\'s built-in browser the picture is as small as ' +
       'the panel, so say which details you could not see.');
-    if (platformOf() && mayOffer()) {
+    if (!canRun()) {
+      if (mayOffer()) console.error(`Tell the user once: to check pages properly Claude needs Chrome, and ${INSTALL}.`);
+    } else if (mayOffer()) {
       console.error(`\nOFFER, once, at the end of your reply, in the user's language: to check pages properly Claude needs ` +
         `a small browser that runs in the background. It is free, from Google, ${SIZE}, kept in a folder of its own, ` +
         'and their usual browser is not touched. Ask whether to download it. Only after a clear yes, run:\n' +

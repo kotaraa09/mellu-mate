@@ -24,13 +24,16 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - name: Why Linux refuses
-        if: runner.os == 'Linux'
-        run: |
-          cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns || true
-          MELLU_BROWSER_DIR=/tmp/b node scripts/shot.mjs --get-browser
-          /tmp/b/*/*/chrome-headless-shell --dump-dom about:blank 2>&1 | head -20 || true
       - name: Take pictures with the browser that is there, and with the one we download
         run: node scripts/test.mjs shot
+        env:
+          MELLU_TEST_DOWNLOAD: '1'
+      # Ubuntu lets no unpacked browser start, so the run above tests that it is not offered.
+      # Other Linux systems do, and with the rule off this machine stands in for them.
+      - name: The same on a Linux that lets a downloaded browser run
+        if: runner.os == 'Linux'
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          node scripts/test.mjs shot
         env:
           MELLU_TEST_DOWNLOAD: '1'

@@ -3,7 +3,7 @@
 // with no Chrome or Edge; GitHub's Ubuntu and Windows machines have one.
 import { test, assert, assertMatch, run, repoRoot, projectDir } from './harness.mjs';
 import { addressOf, findBrowser, parseArgs, shots, SIZES } from '../scripts/shot.mjs';
-import { browserDir, getBrowser, mayOffer, ownBrowser, platformOf, unzip } from '../scripts/own-browser.mjs';
+import { browserDir, canRun, getBrowser, mayOffer, ownBrowser, platformOf, unzip } from '../scripts/own-browser.mjs';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -44,7 +44,8 @@ test('shot: with no browser it says what to use instead, and what that cannot sh
   const r = await run(join(repoRoot, 'scripts', 'shot.mjs'), { cwd: dir, args: ['index.html'], env: { MELLU_BROWSER: join(dir, 'none'), MELLU_BROWSER_DIR: join(dir, 'browser') } });
   assert(r.code === 3, `exit 3 means no browser, not a broken page:\n${r.out}`);
   assertMatch(r.out, /as small as the panel/, 'the limit must be said');
-  assertMatch(r.out, /OFFER.*100-125 MB.*Only after a clear yes, run:\n\s+node "[^"]+shot\.mjs" --get-browser/s, 'the offer says what it is, how large, and that a yes comes first');
+  if (canRun()) assertMatch(r.out, /OFFER.*100-125 MB.*Only after a clear yes, run:\n\s+node "[^"]+shot\.mjs" --get-browser/s, 'the offer says what it is, how large, and that a yes comes first');
+  else assertMatch(r.out, /needs Chrome.*google\.com\/chrome/, 'where a download cannot run, it is not offered');
   assert(!existsSync(join(dir, 'browser', 'installed.json')), 'nothing is downloaded by itself');
 });
 
@@ -120,9 +121,17 @@ test('own browser: offered once, the same question within the hour, and again on
   assert(platformOf('darwin', 'arm64') === 'mac-arm64' && platformOf('freebsd', 'x64') === null, 'and only where Google has one');
 });
 
+test('own browser: not offered where Linux would not let it start', () => {
+  assert(!canRun('linux', () => '1\n'), 'Ubuntu 23.10 and later');
+  assert(canRun('linux', () => '0\n'), 'the same, switched off');
+  assert(canRun('linux', () => { throw new Error('ENOENT'); }), 'a Linux without that rule');
+  assert(canRun('darwin', () => '1'), 'a Mac has no such rule');
+});
+
 // The real download, on GitHub's Mac and Linux machines: see .github/workflows/pictures.yml.
 test('own browser: the real one downloads and takes a picture', async () => {
   if (!process.env.MELLU_TEST_DOWNLOAD) return console.log('  (skipped: set MELLU_TEST_DOWNLOAD=1 to download about 125 MB)');
+  if (!canRun()) return console.log('  (skipped: this Linux runs installed browsers only)');
   const dir = projectDir();
   writeFileSync(join(dir, 'index.html'), '<!doctype html><meta name="viewport" content="width=device-width"><h1>Hi</h1>');
   const { exe } = await getBrowser({ env: { MELLU_BROWSER_DIR: join(dir, 'b') } });
