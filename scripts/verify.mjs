@@ -25,6 +25,8 @@ import { withLanguage } from './language.mjs';
 import { isTrusted, trust, askedAlready, markAsked, commandList } from './trust.mjs';
 import { locations } from './locations.mjs';
 import { pythonTestsFor } from './py-related.mjs';
+import { weakerTestsBlock, changedFilesNote } from './turn-check.mjs';
+import { isTestStep } from './bug-test.mjs';
 
 const args = process.argv.slice(2);
 const HOOK = args.includes('--hook');
@@ -345,6 +347,10 @@ function looksUnrunnable(status, output, cmd) {
   return programNames(cmd).some((n) => namedIn(output, n));
 }
 
+// What the common runners print when they found no tests: vitest and jest, node --test,
+// mocha, unittest, pytest, go.
+const NO_TESTS = /\bno tests? (?:files? )?(?:found|ran|were found|to run)\b|^# tests 0\b|\bTests?:\s+0 total\b|^\s*0 passing\b|\bRan 0 tests?\b|\bcollected 0 items\b|\bno test files\b/im;
+
 function runStep(step) {
   const started = Date.now();
   const r = spawnSync(step.cmd, {
@@ -369,6 +375,12 @@ function runStep(step) {
   }
   if (looksUnrunnable(r.status, output, step.cmd)) {
     return { ...step, ms, output, result: UNRUNNABLE, why: `command not found (exit ${r.status})` };
+  }
+  // A test step that passed by running no tests checked nothing. Agents read an "ok" with
+  // nothing behind it as success (arXiv 2609.14758). A related run may find no test for the
+  // files it was given, and that is allowed: the whole command runs when the task ends.
+  if (r.status === 0 && !step.narrow && isTestStep(step) && NO_TESTS.test(output)) {
+    return { ...step, ms, output, result: FAIL, why: 'it ran no tests, so it checked nothing' };
   }
   return {
     ...step, ms, output,
@@ -439,6 +451,13 @@ if (HOOK) {
       'describe this work as verified. Unset MELLU_SKIP_VERIFY to turn the gate back on.');
   }
 
+  // Before the checks, and with no contract too: tests made weaker this turn would make
+  // the checks pass for the wrong reason. Once per state of the tests; see turn-check.mjs.
+  const weaker = weakerTestsBlock(root, payload.session_id ?? null);
+  if (weaker) hold(weaker);
+  // A passing turn says which files it changed, beside any other note.
+  const withChanged = (note) => [note, changedFilesNote(root, payload.session_id ?? null)].filter(Boolean).join('\n') || undefined;
+
   const cfg = loadConfig();
   if (!cfg) allowAfterLook('No verify contract in this project - run the kickoff skill to add one.');
   if (cfg.error) allow(`Mellu.mate: ${cfg.error}`);
@@ -454,7 +473,7 @@ if (HOOK) {
   const changed = changedPaths();
   if (changed && (changed.length === 0 || changed.every((p) => matchesAny(p, cfg.docsOnly)))) {
     // Saved already, as with automatic shipping: the fix is in the last commit.
-    allow(bugTest(cfg.steps.filter((s) => s.tier === 'fast')));
+    allow(withChanged(bugTest(cfg.steps.filter((s) => s.tier === 'fast'))));
   }
 
   // A turn is judged by what it changed. If the tree is exactly as the last check or the
@@ -529,16 +548,37 @@ if (HOOK) {
     allow(`Mellu.mate: ${failedNames.join(', ')} still failing after the last block, so the ` +
       'turn ends here. This work is not verified.');
   }
-  remember(root, { session, tree, failed: failedNames });
+  // How many checks in a row each step has failed in this session, each after an edit (a
+  // check with nothing changed ends the turn above and never gets here). People who cannot
+  // read the code re-prompt instead of debugging, and give up (arXiv 2605.24521); a way to
+  // stop and ask cut runs that burned their whole budget from 34% to 7% (arXiv 2610.31895).
+  const before = seen?.session === session ? seen.streaks ?? {} : {};
+  const streaks = Object.fromEntries(failedNames.map((n) => [n, (before[n] ?? 0) + 1]));
+  remember(root, { session, tree, failed: failedNames, streaks });
   saveChecks(results);
 
   if (!failed.length) {
     const ms = new Map(results.map((r) => [r.name, r.ms]));
     const note = unrunnable.length ? undefined : bugTest(due.map((s) => ({ ...s, ms: ms.get(s.name) })));
-    allowAfterLook(note ?? (unrunnable.length
+    allowAfterLook(withChanged(note ?? (unrunnable.length
       ? `Verify step(s) could not run: ${unrunnable.map((r) => `${r.name} (${r.why})`).join(', ')}. ` +
         'Everything else passed. Fix the contract or install the toolchain.'
-      : undefined), cfg);
+      : undefined)), cfg);
+  }
+
+  // Every third failure in a row: stop trying fixes, and let the user choose.
+  const stuck = failed.filter((r) => streaks[r.name] % 3 === 0);
+  if (stuck.length) {
+    hold([
+      `Mellu.mate: ${stuck.map((r) => r.name).join(', ')} failed ${streaks[stuck[0].name]} times in a row, each after a change. ` +
+        'Stop trying fixes now.',
+      '',
+      ...stuck.map((r) => [`[${r.name}] ${r.cmd} - ${r.why}`, tail(r.output), ''].join('\n')),
+      'Tell the user in plain words what is still failing and what you tried, then give them two choices:',
+      '1. Stop here, and you explain what is wrong and what it would take to fix it.',
+      '2. Go back to the last version that worked (the rescue skill), and try another way from there.',
+      'Do not change any more files until they choose. Do not describe this work as done.',
+    ].join('\n'));
   }
 
   const heldBack = cfg.steps.length - due.length;
