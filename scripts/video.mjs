@@ -1,5 +1,5 @@
 // Everyday video jobs on FFmpeg, which is free and runs on this computer: cut, join, shrink,
-// burn in captions, and make a silent loop for a website. /mellu:edit-video is the way in.
+// burn in captions, and make a silent loop for a website. /mellu:montage is the way in.
 //
 //   node video.mjs info <file>                        length, size, sound, and pictures to look at
 //   node video.mjs trim <file> --from 0:05 --to 1:10  keep that part

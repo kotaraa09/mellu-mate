@@ -261,7 +261,7 @@ Draws a diagram as one web page file: 54 kinds, from flow charts to timelines.
 
 - `npx skills@latest add cathrynlavery/diagram-design -a claude-code`
 - MIT. **1 skill**, about 254 tokens per turn (measured). Nothing to install unless you want PNG.
-- For a picture of your own app, `/mellu:how-it-works` is built in.
+- For a picture of your own app, `/mellu:blueprint` is built in.
 
 ### hugohe3/ppt-master
 
@@ -276,7 +276,7 @@ Makes a video from a description: titles, charts and captions that move.
 - `/plugin marketplace add heygen-com/hyperframes`, then `/plugin`
 - Apache-2.0. Needs Node 22 and FFmpeg.
 - Warning: it reports usage, and suggests an account.
-- To cut, join, shrink or caption a video you already have, `/mellu:edit-video` is built in.
+- To cut, join, shrink or caption a video you already have, `/mellu:montage` is built in.
 
 ## game development
 

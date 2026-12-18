@@ -82,7 +82,7 @@ Imports point one way. The file everything imports and that imports little is th
 A person who does not read code cannot tell the two apart. "The cart saves to the database" from
 a line you read is a fact. From a file name, it is a guess: say "I think", or go and read it.
 
-To explain the whole app to its owner, with a picture, offer `/mellu:how-it-works`.
+To explain the whole app to its owner, with a picture, offer `/mellu:blueprint`.
 
 ## 7. Do not pay twice
 

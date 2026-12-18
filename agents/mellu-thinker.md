@@ -1,6 +1,6 @@
 ---
 name: mellu-thinker
-description: One viewpoint for /mellu:ideas. Only that command uses it.
+description: One viewpoint for /mellu:eureka. Only that command uses it.
 tools: Read
 model: sonnet
 omitClaudeMd: true
