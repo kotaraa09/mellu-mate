@@ -123,6 +123,14 @@ loaded, and CI passed on Ubuntu and Windows.
 Plan both before making either: what each shot or slide shows, the words said over it, and
 where the pilot's result (a one-line beginner request, 13 of 13 wishes built) appears.
 
+**Planned on 2026-12-18, in Thai,** for RAISE-2 Demo Day on 19 Dec: four minutes, a 62-second
+clip inside a three-minute talk on six slides, as the Demo Day Kit sets out.
+`design/demo-day/video-60s.md` has the shot list, and `design/demo-day/slides-3min.md` the slides,
+the words, and answers for the judges' questions. The pilot's result appears three times, each
+marked as a pilot. **Left:** the presenter fills in what the repo cannot know (who was
+interviewed, who uses it next, the one thing to ask for), then the clip is recorded and the
+slides are made.
+
 ## Now: small and cheap
 
 Each item here is a few days at most, and costs a few dollars of runs or none.
