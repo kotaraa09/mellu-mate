@@ -27,7 +27,7 @@
 // No dependencies: node: builtins only.
 import { spawn } from 'node:child_process';
 import {
-  cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync,
+  cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, extname, join, relative } from 'node:path';
@@ -105,7 +105,9 @@ async function oneRun(arm, n, saveRoot) {
   const [who, level] = arm.split('-');
   const save = join(saveRoot, `${arm}-${n}`);
   mkdirSync(save, { recursive: true });
-  const work = join(mkdtempSync(join(tmpdir(), 'mellu-build-')), 'app');
+  // The long name: on Windows tmpdir() can be an 8.3 short path (ASUSEX~1), and Claude Code refuses
+  // file tools on one, so a run on 2026-12-19 spent its whole budget unable to write a file.
+  const work = join(mkdtempSync(join(realpathSync.native(tmpdir()), 'mellu-build-')), 'app');
   mkdirSync(work);
   const started = Date.now();
   const conversation = [{ who: 'user', text: read(`${level}.md`).trim() }];
