@@ -1,7 +1,7 @@
 // Draws "How my app works": one web page with a picture of the app's parts and short stories
 // that walk through them. Claude reads the code and writes down what it found as JSON; this
 // checks it against the project and draws it, so every page looks right, costs few tokens, and
-// names no file that is not there. /mellu:how-it-works is the way in.
+// names no file that is not there. /mellu:blueprint is the way in.
 //
 //   node app-tour.mjs <notes.json> [--out docs/HOW-IT-WORKS.html]
 //

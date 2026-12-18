@@ -1035,7 +1035,7 @@ if (stopHook && budgetInScript) {
       }
     }
     // The other way round: a skill or command only a person can start is one nobody finds
-    // unless the panel shows it. /mellu:ideas was built without it (2026-12-17). These were
+    // unless the panel shows it. /mellu:eureka was built without it (2026-12-17). These were
     // there before the list, and the owner kept it short on purpose (2026-12-16). Add to the
     // list, not to this set. Setup happens by itself since 2.0, and its box was what the owner
     // asked to take away.

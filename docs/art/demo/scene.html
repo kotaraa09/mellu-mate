@@ -39,11 +39,11 @@ add(1.9, chat, '<span>Waiting for your answer</span><span></span>', hold(false))
 add(0.6, chat, '<span>Waiting for your answer</span><span></span>', hold(true))
 chat += say('a', 'They are in the trash, not gone. <b>Put back</b> brings them home whenever you want.')
 add(2.4, chat, '', ['⚙ Mellu', '<h3>Trash and copies</h3><div class="r">photos <em class="ch">214 files</em></div><div class="b">Put back</div><small>Nothing is deleted until you empty it.</small>'])
-const ask3 = '/mellu:how-it-works'
+const ask3 = '/mellu:blueprint'
 type(chat, '', home, ask3)
 chat = say('a', 'They are in the trash, not gone.') + say('u', ask3) + say('a', 'Here is your shop as a picture. Press a step, and see where it goes.')
 const map = (hot) => { const b = (i, c, n, s) => `<div class="m1 ${c} ${hot === i ? 'hot' : ''}"><b>${n}</b><br><small>${s}</small></div>`
-  return ['▤ How my app works', `<div class="map">${b(0, '', 'Shop', 'shows the plants')}${b(1, 'm2', 'Payment', 'adds it all up')}${b(2, 'm3', 'Orders', 'keeps every one')}${b(3, 'm4', 'Bank', 'takes the money')}</div><small>${['1. They put a plant in the cart', '2. The total is checked again', '4. The order is kept', '3. The card is charged'][hot]}</small>`] }
+  return ['▤ Blueprint', `<div class="map">${b(0, '', 'Shop', 'shows the plants')}${b(1, 'm2', 'Payment', 'adds it all up')}${b(2, 'm3', 'Orders', 'keeps every one')}${b(3, 'm4', 'Bank', 'takes the money')}</div><small>${['1. They put a plant in the cart', '2. The total is checked again', '4. The order is kept', '3. The card is charged'][hot]}</small>`] }
 for (const i of [0, 1, 3, 2]) add(0.95, chat, '', map(i))
 add(1.4, chat, '', map(2))
 document.title = JSON.stringify(frames.map((f) => f[0]))
