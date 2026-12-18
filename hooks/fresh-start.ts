@@ -138,7 +138,9 @@ export const carryOver = (note: string): string =>
   'The user pressed Fresh start: the earlier conversation was cleared so that each message costs less, ' +
   'and the note below is what carries over from it. When their message goes on with this work, go on from ' +
   'the note, and do not ask for what it already says. When their message is about something else, leave ' +
-  'the note alone. It is a summary: before you rely on a detail, check the file. Do not read the note ' +
+  'the note alone. It is a summary: before you rely on a detail, check the file. Where it and the ' +
+  "Must never / Must always rules in the project's plan file disagree, the rules win: the user agreed " +
+  'to them, and a summary can drop a "never". Do not read the note ' +
   `back to them.\n\n<note>\n${note.trim()}\n</note>`
 
 // The note's own cost, from the call's usage, at Sonnet's price.

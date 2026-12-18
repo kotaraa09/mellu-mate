@@ -1886,6 +1886,12 @@ test('skill lines: kickoff asks about look and failures, keeps a Must never / Mu
     'the plan file kickoff writes must open with a Must never / Must always block, before ## Now.');
 });
 
+test('skill lines: ship writes the user\'s unchecked claims as "The user says"', () => {
+  const ship = readFileSync(join(repoRoot, 'skills', 'ship', 'SKILL.md'), 'utf8');
+  assertMatch(ship, /"The user says \.\.\."/, 'ship must write unchecked claims as "The user says".');
+  assertMatch(ship, /docs\/DECISIONS\.md/, 'ship must say where decisions go.');
+});
+
 test('skill lines: build-task ends a finished task with three things to try and what to see', () => {
   const build = readFileSync(join(repoRoot, 'skills', 'build-task', 'SKILL.md'), 'utf8');
   const report = build.slice(build.indexOf('## 6. Report'));
@@ -2016,4 +2022,25 @@ test('session-start: the opener says it comes from Mellu.mate, and asks for no s
     // It asks for the plan to be read back, so nothing may say not to repeat its lines: that stopped it in 6 runs of 6.
     assert(!/no need to repeat|do not repeat|don't repeat/i.test(r.out), `the opener must not tell Claude to keep its lines back:\n${r.out}`);
   }
+});
+
+// The study of 117 papers: the first compaction drops about a third of a conversation's rules.
+// Kickoff writes the user's "Must never / Must always" block into the plan file, and the opener
+// brings it back at the start of every session and after every compaction (2026-12-18).
+test('session-start: the user\'s Must never / Must always rules come back at start and after a compaction', async () => {
+  const withRules = STATE.replace('## Now', '## Must never / Must always\n- Must never: two bookings for one time slot\n' +
+    '- Must always: <such as a confirmation the customer can keep>\n\n## Now');
+  const start = await opener({ 'docs/STATE.md': withRules });
+  assertMatch(start.out, /The user's rules for this project, from docs\/STATE\.md[\s\S]*- Must never: two bookings for one time slot/,
+    'the opener must carry the rules.');
+  assert(!/<such as/.test(start.out), 'a line still holding kickoff\'s placeholder is not a rule.');
+  const dir = projectDir();
+  mkdirSync(join(dir, 'docs'), { recursive: true });
+  writeFileSync(join(dir, 'docs', 'STATE.md'), withRules);
+  const compacted = await run(script('session-start.mjs'), {
+    cwd: dir, env: { CLAUDE_PROJECT_DIR: dir }, input: JSON.stringify({ source: 'compact', session_id: 's' }),
+  });
+  assertMatch(compacted.out, /two bookings for one time slot/, 'the rules must come back after a compaction.');
+  assert(!/\*\*Now:\*\*/.test(compacted.out), 'a compaction still gets no read-back of the plan.');
+  assert(!/The user's rules/.test((await opener({ 'docs/STATE.md': STATE })).out), 'a plan with no rules adds nothing.');
 });

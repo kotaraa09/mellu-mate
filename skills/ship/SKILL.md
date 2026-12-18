@@ -46,6 +46,7 @@ One commit per logical change. The message says **why**, not what — the diff a
 ## 5. State, then PR
 
 - Move finished tasks to `## Done` in `docs/STATE.md`, keeping it to the ten most recent — older entries move to `docs/CHANGELOG.md`, newest first. `## Now` keeps only work still in progress, one short line each: never a running summary.
+- A decision this work rests on goes in `docs/DECISIONS.md` with its reason. **Write what the user told you as what they told you:** a claim you did not check, such as "nobody uses the old page", reads "The user says ...", in that file, in `docs/STATE.md` and in the PR body. Write as fact only what you checked, in the code or by running something. A later session cannot tell a guess from a fact otherwise.
 - Open the PR with a body covering: what changed, why, how to test it, and anything left in `## Debt`.
 
 ## 6. Before a repo goes public or deploys for the first time

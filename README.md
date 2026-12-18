@@ -105,7 +105,7 @@ Inside a terminal session of Claude Code, `/plugin marketplace add kotaraa09/mel
 - Shows its progress in a bar above the prompt, and puts each feature on a button in a control panel.
 - Lists your app feature by feature in a "Your app" panel, marks the features that changed since your last saved version, and marks as Checked the ones whose tests passed after that change.
 - After a bug fix, tries the new test on the code from before the fix. If it passes there too, it would never catch that bug, and Claude has to write a better one.
-- Holds the end of a turn once if its tests got weaker than when your message arrived: a test removed, fewer checks, or a test switched off. A test step that ran no tests counts as failed. When the same check fails three times in a row, Claude stops trying fixes and asks whether to explain the problem or go back to the last version that worked. A turn that passes says which files it changed.
+- Holds the end of a turn once if its tests got weaker than when your message arrived: a test removed, fewer checks, or a test switched off. A test step that ran no tests counts as failed. When the same check fails three times in a row, Claude stops trying fixes and asks whether to explain the problem or go back to the last version that worked. A turn that passes says what it checked, what it did not run and when that runs, and which files it changed.
 - Works with Claude Code's plan mode: you approve a plan once, and are not asked again.
 - Draws your app as a picture, with stories you can follow step by step (`/mellu:blueprint`), and says which parts it read and which it guessed.
 - Cuts, joins, shrinks and captions videos you have, and makes silent loops for a page (`/mellu:montage`).
@@ -154,7 +154,7 @@ The same request, in the same small sample shop, three runs with Mellu.mate and 
 
 Open a project and say what you want. There is nothing to set up yourself.
 
-**A new, empty folder:** Mellu.mate asks its questions in a form: what you build, who uses it, and what must work. The same form offers at most two extra skills that fit your project, each with its cost. Each form ends with "is the plan clear enough to start?", and nothing is built until you say yes. Then it writes a few files into `docs/`.
+**A new, empty folder:** Mellu.mate asks its questions in a form: what you build, who uses it, and the facts of your business it must get right, such as what you sell and at what price, your opening hours, what must never happen, what a customer sees when something goes wrong, and the look you want. The same form offers at most two extra skills that fit your project, each with its cost. When it has nothing left to ask, it asks whether to start, and nothing is built until you say yes. Then it writes a few files into `docs/`, with your "Must never / Must always" rules at the top of the plan. Every new session, and every compaction of a long chat, brings those rules back.
 
 **A project that already has code:** it sets itself up with the first change Claude makes, without asking. It adds a plan file, its working rules, a list of blocked commands and a few lines in `.gitignore`, and overwrites nothing. A project you only open to read stays as it is. Before it runs your project's own checks for the first time, it asks you once. To keep it out of a project, put `{ "autoSetup": false }` in `.claude/easyclaude.json`.
 

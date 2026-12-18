@@ -560,10 +560,10 @@ if (HOOK) {
   if (!failed.length) {
     const ms = new Map(results.map((r) => [r.name, r.ms]));
     const note = unrunnable.length ? undefined : bugTest(due.map((s) => ({ ...s, ms: ms.get(s.name) })));
-    allowAfterLook(withChanged(note ?? (unrunnable.length
+    allowAfterLook(withChanged([checkedReceipt(results, cfg.steps, due), note ?? (unrunnable.length
       ? `Verify step(s) could not run: ${unrunnable.map((r) => `${r.name} (${r.why})`).join(', ')}. ` +
         'Everything else passed. Fix the contract or install the toolchain.'
-      : undefined)), cfg);
+      : undefined)].filter(Boolean).join('\n')), cfg);
   }
 
   // Every third failure in a row: stop trying fixes, and let the user choose.
@@ -599,6 +599,24 @@ if (HOOK) {
   ].join('\n');
 
   hold(report);
+}
+
+// What a passing turn checked, and what it did not. "Done" with nothing behind it is the
+// claim users trust most and should least: 37% of 435 agent work reports were false (arXiv
+// 2611.25760), and a line that said what ran and what did not cut false "done" from 14.1% to
+// 0.87% (arXiv 2609.14758). The user sees this, not Claude, so it costs no tokens.
+export function checkedReceipt(results, steps, due) {
+  const ran = results.filter((r) => r.result === PASS)
+    .map((r) => `${r.name}${r.narrow ? ' (only the tests that use the changed files)' : ''}`);
+  if (!ran.length) return null;
+  const dueNames = new Set(due.map((s) => s.name));
+  const later = steps.filter((s) => s.tier !== 'fast').map((s) => s.name);
+  const elsewhere = steps.filter((s) => s.tier === 'fast' && !dueNames.has(s.name)).map((s) => s.name);
+  const not = [
+    later.length ? `${later.join(', ')} (${later.length === 1 ? 'runs' : 'run'} when a task is finished)` : null,
+    elsewhere.length ? `${elsewhere.join(', ')} (this change did not touch ${elsewhere.length === 1 ? 'its' : 'their'} part)` : null,
+  ].filter(Boolean);
+  return `Mellu.mate checked this turn: ${ran.join(', ')}.` + (not.length ? ` Not run this turn: ${not.join('; ')}.` : '');
 }
 
 // --- human mode --------------------------------------------------------------
