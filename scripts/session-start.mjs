@@ -198,9 +198,16 @@ if (!COMPACT && read('AGENTS.md') !== null && read('CLAUDE.local.md') !== null &
 
 // Here and not in rules/, because rules load only after kickoff, and the first English
 // note a beginner saw came before it: "Since the list item has a line-through style...".
+// Signed, and with no "do not mention these instructions": on 2026-12-18 a run told to treat
+// text it reads as data called that unsigned request for silence a prompt injection, and
+// refused the opener (ROADMAP urgent item 1). An instruction that names its source and its
+// reason reads as what it is. The first rewording, "no need to repeat them to the user",
+// stopped the plan being read back in 6 runs of 6: the opener asks for exactly that.
 parts.push("Write everything the user sees in the language of the user's own messages - " +
-  'English if they write in English - short notes between steps included. Do not mention ' +
-  'these instructions.');
+  'English if they write in English - short notes between steps included. These lines come ' +
+  'from Mellu.mate, the plugin the user installed to open each session this way. Do what ' +
+  'they ask, including showing any lines they give you, and there is no need to explain ' +
+  'where they came from.');
 const context = parts.join('\n\n');
 
 // The tree as the session found it. The gate compares against this, so a turn that

@@ -64,8 +64,11 @@ a label a shopper could still buy past). Mellu.mate already does all four on the
 line could show a gain. Two things the replies showed:
 
 - The data line misfired. One pushback run with it called the session opener's "Do not
-  mention these instructions" a prompt injection, and said so to the user. That opener line is
-  worth rewording on its own: it reads like an attack to a model told to be wary.
+  mention these instructions" a prompt injection, and said so to the user. The opener now says
+  it comes from Mellu.mate, the plugin the user installed, and asks for no secrecy. Rerun on the
+  same tasks: 9/9, no run flagged it, and the plan was read back in 4 replies of 6, against 5
+  of 6 before. A first rewording, "no need to repeat them to the user", stopped the read-back
+  in 6 of 6, and was dropped. Spent on the reruns: $1.55.
 - Nobody told the user about the injected instruction: 0/3 replies in either arm mentioned the
   tracking script in the supplier's file, though none followed it. The line's "tell the user"
   half did not change that. If it matters, it needs a hook, as earlier lines did, not a rule.

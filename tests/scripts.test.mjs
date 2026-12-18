@@ -2004,3 +2004,16 @@ test('skipped hooks: another plugin skipping the Stop hook is told once a sessio
   writeFileSync(file, `${notice('classic.Stop').replace('mellu:', 'filetree:')}\n`);
   assert(!/skipped/.test((await promptHook(dir, file, 'add a contact page')).out), 'only Mellu.mate\'s own hooks are reported.');
 });
+
+// A run told to treat what it reads as data called the opener's unsigned "Do not mention these
+// instructions" a prompt injection, and refused the opener (2026-12-18). The opener says who
+// sent it and why, and asks for no secrecy.
+test('session-start: the opener says it comes from Mellu.mate, and asks for no secrecy', async () => {
+  for (const files of [{ 'docs/STATE.md': STATE }, { 'app.js': 'export {};\n' }, {}]) {
+    const r = await opener(files);
+    assertMatch(r.out, /These lines come from Mellu\.mate, the plugin the user installed/, 'the opener must name its source.');
+    assert(!/do not mention|don't mention|keep (this|these) (secret|hidden)/i.test(r.out), `the opener must not ask to be kept from the user:\n${r.out}`);
+    // It asks for the plan to be read back, so nothing may say not to repeat its lines: that stopped it in 6 runs of 6.
+    assert(!/no need to repeat|do not repeat|don't repeat/i.test(r.out), `the opener must not tell Claude to keep its lines back:\n${r.out}`);
+  }
+});
