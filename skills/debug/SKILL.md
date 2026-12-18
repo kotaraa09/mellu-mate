@@ -14,7 +14,12 @@ The discipline is refusing to guess. Every step below narrows the search; changi
 
 Get the smallest reliable trigger: exact input, exact steps, exact command. If it's intermittent, find what makes it more likely — a specific order, an empty state, a slow network, a second run.
 
-If you genuinely cannot reproduce it, say so and ask for what's missing. That's a real answer.
+**What the user says caused it is a guess to check, not a fact.** "It broke when I added the
+coupon" says where to look first. Confirm it with the repro or the diff before you act on it,
+and if the evidence points somewhere else, say so.
+
+If you genuinely cannot reproduce it, say so, **change nothing**, and ask for what's missing. A
+fix for a bug nobody saw happen is a guess with a diff. Saying you could not reproduce it is a real answer.
 
 ## 2. Read the actual error
 

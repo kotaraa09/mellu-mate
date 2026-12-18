@@ -75,3 +75,9 @@ ship. If the user asked you to ship in this turn, invoke `ship` whatever the lev
 ## 6. Report
 
 Three lines: what now works, what verify said, what's next. No summary of your process.
+
+Then end with three things the user can try themselves, each with what they should see, in
+their language: "Try these three things: 1. Open the shop and press Pay with an empty cart -
+you should see ...". Pick what this task changed, including one thing it must refuse. If
+nothing it changed can be tried by hand, such as a test or a setting, say that in one line
+instead.
