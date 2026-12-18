@@ -28,12 +28,42 @@
 
 ## What it does for you
 
-- When a request like "make it better" could mean a few different things, Claude tells you which one it would pick and waits for your answer.
-- A new feature gets a short plan and a task list first. Nothing gets built until you pick "start building".
-- After every change it runs your project's checks, and Claude can't say "done" while one of them fails. A bug fix comes with a test that catches the bug if it ever comes back.
-- The plan lives in a file in your project, so "finish the rest" still works tomorrow in a fresh session.
-- If a command would delete a folder, throw away unsaved work or wipe a database, it's held first. You see what you'd lose, and you can keep a copy to put back later.
-- It answers in your language, in plain words, and tells you what a request usually costs while you're still typing it.
+<table>
+<tr>
+<td width="33%" align="center" valign="top">
+<img src="docs/assets/icon-asks.png" width="96" alt="A speech bubble with a question mark"><br>
+<b>Asks before it guesses</b><br>
+<sub>When "make it better" could mean a few things, Claude says which one it would pick and waits for you.</sub>
+</td>
+<td width="33%" align="center" valign="top">
+<img src="docs/assets/icon-plans.png" width="96" alt="A clipboard with a checklist"><br>
+<b>Plans before it builds</b><br>
+<sub>A new feature gets a short plan and a task list first. Nothing gets built until you pick "start building".</sub>
+</td>
+<td width="33%" align="center" valign="top">
+<img src="docs/assets/icon-checks.png" width="96" alt="A magnifying glass over a tick"><br>
+<b>Checks its own work</b><br>
+<sub>Your checks run after every change, and Claude can't say "done" while one fails. Bug fixes come with a test.</sub>
+</td>
+</tr>
+<tr>
+<td width="33%" align="center" valign="top">
+<img src="docs/assets/icon-remembers.png" width="96" alt="A notebook with a bookmark"><br>
+<b>Remembers tomorrow</b><br>
+<sub>The plan lives in a file in your project, so "finish the rest" still works in a fresh session.</sub>
+</td>
+<td width="33%" align="center" valign="top">
+<img src="docs/assets/icon-protects.png" width="96" alt="A shield"><br>
+<b>Stops before you lose work</b><br>
+<sub>Deleting a folder, throwing away unsaved work or wiping a database is held first, with a copy you can put back.</sub>
+</td>
+<td width="33%" align="center" valign="top">
+<img src="docs/assets/icon-cost.png" width="96" alt="A price tag"><br>
+<b>Plain words, clear costs</b><br>
+<sub>It answers in your language, in plain words, and shows what a request usually costs while you type it.</sub>
+</td>
+</tr>
+</table>
 
 There's nothing to learn first. Install it, open a project, and say what you want. Everything else it does is in [the guide](docs/guide.md).
 
