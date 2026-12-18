@@ -2,6 +2,7 @@
 
 Usage: python docs/art/hero.py <picked.png>
        python docs/art/hero.py --sheet <raw-dir>   (the icons on grey, hero.mjs's style reference)
+       python docs/art/hero.py --logo <picked.png>  (the square logo, 512x512, round corners)
 <picked.png> is the draft from hero.mjs you chose, after checking its spelling. The banner is
 cut off its grey background once and laid on the same grid paper draw.py used, so the light
 and dark heroes are the same picture. Writes docs/assets/hero-light.png, hero-dark.png
@@ -53,6 +54,27 @@ def main(src):
             print('docs/assets/social-preview.png', card.size)
 
 
+def logo(src):
+    # Drawn at twice the size, then shrunk, like render.sh: draw.py's 40 px grid, 112 px corners.
+    s = 1024
+    im = Image.new('RGBA', (s, s), THEMES['light'][0] + (255,))
+    d = ImageDraw.Draw(im)
+    for v in range(0, s, 80):
+        d.line([(v, 0), (v, s)], fill=THEMES['light'][1], width=3)
+        d.line([(0, v), (s, v)], fill=THEMES['light'][1], width=3)
+    art = cutout(src)
+    scale = (s * 0.8) / max(art.size)
+    art = art.resize((round(art.width * scale), round(art.height * scale)), Image.LANCZOS)
+    at = ((s - art.width) // 2, (s - art.height) // 2 - 6)
+    im.alpha_composite(shadow(art, (s, s), at, THEMES['light'][2], THEMES['light'][3], blur=0.008, drop=0.008))
+    mask = Image.new('L', (s, s), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, s - 1, s - 1), radius=224, fill=255)
+    im.putalpha(mask)
+    im = im.resize((512, 512), Image.LANCZOS)
+    im.save(os.path.join(assets, 'logo.png'), optimize=True)
+    print('docs/assets/logo.png', im.size)
+
+
 def sheet(raw):
     names = ['asks', 'plans', 'checks', 'remembers', 'protects', 'cost']
     out = Image.new('RGBA', (900, 600), (128, 128, 128, 255))
@@ -65,6 +87,8 @@ def sheet(raw):
 if __name__ == '__main__':
     if len(sys.argv) == 3 and sys.argv[1] == '--sheet':
         sys.exit(sheet(sys.argv[2]))
+    if len(sys.argv) == 3 and sys.argv[1] == '--logo':
+        sys.exit(logo(sys.argv[2]))
     if len(sys.argv) != 2:
         sys.exit('usage: python docs/art/hero.py <picked.png>')
     main(sys.argv[1])

@@ -1,7 +1,7 @@
 #!/bin/sh
-# Draws the divider and the logo with draw.py, then renders them into docs/assets/.
-# The code-drawn hero goes to docs/art/hero-old.png, the layout reference for hero.mjs:
-# the README's hero is AI-drawn now, by hero.mjs and hero.py.
+# Draws the divider with draw.py, then renders it into docs/assets/.
+# The code-drawn hero and logo go to docs/art/hero-old.png and logo-old.png, the layout
+# references for hero.mjs: the README's hero and the logo are AI-drawn now, by hero.mjs and hero.py.
 # Uses Microsoft Edge in headless mode, Git Bash's cygpath for Windows paths, and
 # Python with Pillow to shrink and compress the result.
 # Set EDGE to the browser's path if it is somewhere else; Chrome takes the same flags.
@@ -43,6 +43,6 @@ def save(name, out, size, radius=0):
 save('hero-light', '../art/hero-old', (1640, 820))
 save('divider', 'divider-light', (1640, 72))
 save('divider', 'divider-dark', (1640, 72))
-save('logo', 'logo', (512, 512), radius=112)
+save('logo', '../art/logo-old', (512, 512), radius=112)
 EOF
 rm -rf "$tmp" 2>/dev/null || true
