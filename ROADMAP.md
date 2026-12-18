@@ -125,7 +125,7 @@ where the pilot's result (a one-line beginner request, 13 of 13 wishes built) ap
 
 **Planned on 2026-12-18, in Thai,** for RAISE-2 Demo Day on 19 Dec: four minutes, a 62-second
 clip inside a three-minute talk on six slides, as the Demo Day Kit sets out.
-`design/demo-day/video-60s.md` has the shot list, and `design/demo-day/slides-3min.md` the slides,
+`design/demo-day/video.md` has the shot list, and `design/demo-day/slides.md` the slides,
 the words, and answers for the judges' questions. The pilot's result appears three times, each
 marked as a pilot. **Left:** the presenter fills in what the repo cannot know (who was
 interviewed, who uses it next, the one thing to ask for), then the clip is recorded and the
