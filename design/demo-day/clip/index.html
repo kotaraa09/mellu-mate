@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=1920, height=1080">
+<!-- Written by build.py. Edit build.py, not this file. -->
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<style>
+/* The look from ../style.md: cream grid paper, die-cut stickers, six pastels with one job each. */
+@font-face { font-family: Mitr; src: url("assets/fonts/Mitr-Medium.ttf"); font-weight: 500; }
+@font-face { font-family: Mitr; src: url("assets/fonts/Mitr-SemiBold.ttf"); font-weight: 600; }
+@font-face { font-family: Anuphan; src: url("assets/fonts/Anuphan-VF.ttf"); font-weight: 100 700; }
+:root {
+  --paper: #FFFAF2; --grid: #E3ECF7; --night: #272433; --ink: #2c2a33; --soft: #6d6180;
+  --pink: #F6C6D4; --mint: #BFE8D6; --butter: #FBE7A8; --sky: #C4DDF5; --lilac: #DCCCF2; --peach: #F9D2B8;
+  --pink-ink: #a3324f; --mint-ink: #23704f;
+  --shadow: 0 10px 0 -2px #d9cdee, 0 18px 30px -10px rgba(91,63,143,.35);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); }
+#root { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: Anuphan, sans-serif; color: var(--ink);
+  background: var(--paper);
+  background-image: linear-gradient(var(--grid) 2px, transparent 2px), linear-gradient(90deg, var(--grid) 2px, transparent 2px);
+  background-size: 48px 48px; }
+.seg { position: absolute; inset: 0; overflow: hidden; }
+.cam { position: absolute; inset: 0; }
+.st { background: #fff; border: 8px solid #fff; border-radius: 28px; box-shadow: var(--shadow); position: absolute; }
+.st > .in { border-radius: 20px; height: 100%; padding: 26px 32px; }
+.pink > .in { background: var(--pink); } .mint > .in { background: var(--mint); } .butter > .in { background: var(--butter); }
+.sky > .in { background: var(--sky); } .lilac > .in { background: var(--lilac); } .peach > .in { background: var(--peach); }
+.mono { font-size: 26px; line-height: 1.55; margin-top: 12px; }
+.fn { font-family: Mitr; font-weight: 500; font-size: 26px; color: var(--soft); }
+
+/* s0 */
+.chatbox { left: 150px; top: 420px; width: 1620px; height: 200px; }
+.chatbox .in { display: flex; align-items: center; gap: 18px; background: #fff; border: 4px solid #cdbfe0; }
+.who { font-family: Mitr; font-size: 26px; color: #fff; background: #7b5cb0; border-radius: 30px; padding: 4px 18px; }
+.typed { font-size: 52px; white-space: nowrap; display: inline-block; position: relative; }
+#s0text { display: inline-block; }
+.caret { position: absolute; left: 0; top: 4px; width: 6px; height: 68px; background: #7b5cb0; }
+
+/* s1 */
+.qa { width: 500px; }
+.qa .q { font-family: Mitr; font-weight: 500; font-size: 36px; }
+.qa .a { font-size: 30px; margin-top: 12px; color: #3d3650; }
+.ready { left: 560px; top: 230px; width: 800px; }
+.ready .in { background: #fff; border: 4px solid #cdbfe0; padding: 34px 44px; }
+.rt { font-family: Mitr; font-weight: 600; font-size: 64px; color: #7b5cb0; }
+.ready ul { margin: 16px 0 26px 34px; font-size: 32px; line-height: 1.6; }
+.btn { display: inline-block; font-family: Mitr; font-size: 34px; color: #fff; background: #7b5cb0; border-radius: 18px; padding: 10px 34px; }
+.note { left: 760px; top: 420px; width: 400px; height: 220px; }
+.note .in { display: grid; place-items: center; font-family: Mitr; font-size: 36px; text-align: center; }
+
+/* s2 */
+.track { position: absolute; left: 0; top: 0; width: 3900px; height: 1080px; }
+.belt { position: absolute; left: 60px; right: 60px; top: 860px; height: 14px; border-radius: 7px;
+  background: repeating-linear-gradient(90deg, #cdbfe0 0 40px, transparent 40px 64px); }
+.station { position: absolute; top: 90px; width: 700px; height: 760px; }
+.tag { display: inline-block; font-family: Mitr; font-size: 36px; padding: 6px 24px; border-radius: 18px; }
+.tag.butter { background: var(--butter); } .tag.lilac { background: var(--lilac); } .tag.mint { background: var(--mint); }
+.tag.pink { background: var(--pink); } .tag.sky { background: var(--sky); }
+.doc { position: absolute; top: 90px; left: 0; width: 660px; }
+.doc .in { background: #fff; }
+.busy { display: inline-block; background: var(--lilac); color: #5b3f8f; font-family: Mitr; font-size: 30px; border-radius: 20px; padding: 6px 20px; }
+.files { font-family: Consolas, monospace; font-size: 30px; line-height: 1.7; }
+.term .in { background: #22202b; color: #e8e4f0; }
+.term .fn { color: #b8acd0; }
+.tline { font-family: Consolas, Anuphan, monospace; font-size: 26px; line-height: 1.7; color: #9fe3c2; }
+.tline.pass { color: #fff; font-size: 32px; margin-top: 12px; }
+.phone { position: absolute; top: 90px; left: 120px; width: 380px; height: 680px; }
+.phone .in.shot { padding: 0; overflow: hidden; }
+.phone img { width: 100%; display: block; }
+
+/* s3 */
+.file { left: 140px; width: 520px; }
+.file .in { font-family: Consolas, monospace; font-size: 34px; padding: 18px 28px; }
+.sky-obj { position: absolute; left: 1500px; top: 90px; width: 130px; height: 130px; border-radius: 50%; background: #FBE7A8; border: 8px solid #fff; box-shadow: var(--shadow); }
+.sky-obj.moon { background: #DCCCF2; }
+.opener { left: 800px; top: 300px; width: 980px; }
+.opener .in { background: #fff; }
+.orow { font-size: 34px; line-height: 1.5; padding: 10px 0; border-bottom: 2px dashed #ece4f5; }
+.orow b { font-family: Mitr; font-weight: 500; display: inline-block; width: 150px; color: #7b5cb0; }
+
+/* s4 */
+.split { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+.half { position: absolute; top: 120px; width: 880px; height: 550px; background: #fff; border: 8px solid #fff; border-radius: 24px; box-shadow: var(--shadow); overflow: hidden; }
+.half.left { left: 60px; } .half.right { left: 980px; }
+.half img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 16px; }
+.lbl { position: absolute; top: 46px; font-family: Mitr; font-size: 34px; background: #fff; border-radius: 18px; padding: 6px 22px; box-shadow: var(--shadow); }
+.lbl.l { left: 80px; } .lbl.r { left: 1000px; background: var(--lilac); }
+.score { left: 650px; top: 600px; width: 620px; }
+.score .in { background: #fff; text-align: center; }
+.sh { font-family: Mitr; font-size: 32px; color: var(--soft); }
+.nums { font-size: 96px; font-weight: 700; display: flex; justify-content: center; gap: 30px; align-items: center; }
+.nums .b { color: var(--pink-ink); } .nums .g { color: var(--mint-ink); } .nums .arr { font-size: 60px; color: var(--soft); }
+.sm { font-size: 26px; color: var(--soft); }
+
+/* s5 */
+.three { position: absolute; left: 70px; top: 90px; width: 1780px; height: 780px; }
+.sk { top: 0; width: 560px; height: 760px; }
+#k0 { left: 0; } #k1 { left: 610px; } #k2 { left: 1220px; }
+.sk .in { background: #fff; overflow: hidden; display: flex; flex-direction: column; gap: 18px; }
+.kn { font-family: Consolas, monospace; font-size: 32px; color: #5b3f8f; background: var(--lilac); border-radius: 14px; padding: 6px 16px; align-self: flex-start; }
+.mind { font-size: 26px; color: var(--soft); }
+.pick { font-family: Mitr; font-size: 30px; background: var(--butter); border-radius: 16px; padding: 14px 18px; margin-top: 14px; }
+.pick small { display: block; font-family: Anuphan; font-size: 22px; color: var(--soft); }
+.shot2 { flex: 1; overflow: hidden; border-radius: 14px; border: 3px solid #ece4f5; }
+.shot2 { position: relative; }
+.shot2 img { position: absolute; inset: 0; width: 100%; height: 108%; object-fit: cover; object-position: left top; }
+.shot2.tall img { object-position: center 30%; }
+
+/* s6 */
+.chip { position: absolute; font-family: Mitr; font-size: 34px; background: var(--sky); border: 6px solid #fff; border-radius: 40px; padding: 8px 28px; box-shadow: var(--shadow); white-space: nowrap; }
+.bars { left: 360px; top: 560px; width: 1200px; }
+.bars .in { background: #fff; }
+.bt { font-family: Mitr; font-size: 32px; color: var(--soft); margin-bottom: 14px; }
+.brow { display: flex; align-items: center; gap: 20px; margin: 12px 0; font-size: 34px; }
+.brow span { width: 200px; font-family: Mitr; }
+.brow em { font-style: normal; font-weight: 700; font-size: 36px; }
+.bb { height: 50px; border-radius: 12px; transform-origin: left center; }
+.bb.ecc { width: 700px; background: var(--pink); }
+.bb.mm { width: 52px; background: var(--mint); }
+.bsrc { font-size: 22px; color: var(--soft); margin-top: 8px; }
+
+/* s7 */
+.night { position: absolute; inset: 0; background: var(--night);
+  background-image: linear-gradient(#34304a 2px, transparent 2px), linear-gradient(90deg, #34304a 2px, transparent 2px); background-size: 48px 48px; }
+.pap { position: absolute; width: 138px; height: 74px; overflow: hidden; background: #3b3650; color: #d9d2ea; border-radius: 10px; padding: 6px 8px; font-size: 13px; line-height: 1.3; }
+.count { position: absolute; left: 0; right: 0; top: 380px; text-align: center; color: #fff; font-size: 200px; font-weight: 700; line-height: 1; }
+.count small { display: block; font-family: Mitr; font-size: 50px; font-weight: 500; color: var(--peach); }
+.ctrl { position: absolute; top: 800px; width: 186px; height: 110px; background: var(--peach); color: var(--ink); border: 6px solid #fff; border-radius: 22px;
+  display: grid; place-items: center; text-align: center; font-family: Mitr; font-size: 24px; line-height: 1.3; padding: 6px; }
+
+/* s8 */
+.wish { width: 230px; }
+.wish .in { font-family: Mitr; font-size: 28px; padding: 14px 18px; text-align: center; }
+.big13 { position: absolute; left: 0; right: 0; top: 440px; text-align: center; font-size: 230px; font-weight: 700; color: var(--mint-ink); line-height: 1; }
+.big13 small { display: block; font-family: Mitr; font-weight: 500; font-size: 44px; color: var(--soft); margin-top: 14px; }
+.more { left: 360px; top: 830px; width: 1200px; }
+.more .in { background: var(--lilac); font-family: Mitr; font-size: 38px; text-align: center; padding: 18px; }
+.endcard { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 0 200px; }
+.endcard .logo { width: 360px; grid-row: 1; grid-column: 1; justify-self: center; margin-top: -120px; }
+.et { grid-row: 1; grid-column: 1; justify-self: center; align-self: center; margin-top: 380px; font-family: Mitr; font-weight: 600; font-size: 90px; }
+.qrw { grid-row: 1; grid-column: 2; justify-self: center; width: 420px; height: 420px; background: #fff; border: 10px solid #fff; border-radius: 24px; box-shadow: var(--shadow); margin-top: -60px; }
+.qrw img { width: 100%; height: 100%; }
+.eu { grid-row: 1; grid-column: 2; justify-self: center; margin-top: 480px; font-size: 32px; font-weight: 600; }
+
+/* subtitles and source line */
+.sub { position: absolute; left: 0; right: 0; bottom: 70px; text-align: center; z-index: 20; }
+.sub span { display: inline-block; max-width: 1500px; background: rgba(44,42,51,.86); color: #fff; font-size: 38px; line-height: 1.5; padding: 10px 28px; border-radius: 16px; }
+.src-note { position: absolute; left: 0; right: 0; bottom: 22px; text-align: center; font-size: 18px; color: #776f89; z-index: 20; }
+
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="72" data-width="1920" data-height="1080">
+<div id="s0" class="clip seg" data-start="0" data-duration="4" data-track-index="0">
+  <div class="cam" id="s0cam"><div class="chatbox st"><div class="in"><span class="who">คุณ</span>
+    <span class="typed"><span id="s0text">อยากได้เว็บจองคิวร้านอาบน้ำตัดขนน้องหมาน้องแมว &quot;ปุยฝ้าย&quot;</span><span class="caret" id="s0caret"></span></span></div></div></div>
+</div><div id="s1" class="clip seg" data-start="4" data-duration="12" data-track-index="0">
+  <div class="cam" id="s1cam"><div class="qa st pink" id="q0" style="left:70px;top:90px"><div class="in"><div class="q">บริการและราคา</div><div class="a">“ร้านมี 4 อย่างค่ะ 350–800 บาท”</div></div></div><div class="qa st sky" id="q1" style="left:700px;top:60px"><div class="in"><div class="q">เวลาเปิด</div><div class="a">“อังคาร–อาทิตย์ 10:00–19:00 ฟายคนเดียว”</div></div></div><div class="qa st mint" id="q2" style="left:1330px;top:100px"><div class="in"><div class="q">ลูกค้ากรอกอะไร</div><div class="a">“ชื่อ เบอร์โทร กับชื่อน้อง”</div></div></div><div class="qa st butter" id="q3" style="left:120px;top:520px"><div class="in"><div class="q">หน้าตาของเว็บ</div><div class="a">“น่ารักสีพาสเทล เข้ากับสติกเกอร์ร้าน”</div></div></div><div class="qa st peach" id="q4" style="left:760px;top:560px"><div class="in"><div class="q">ถ้ามีคนจองตัดหน้า</div><div class="a">“ให้เลือกเวลาอื่น ไม่ต้องกรอกใหม่”</div></div></div><div class="qa st lilac" id="q5" style="left:1360px;top:500px"><div class="in"><div class="q">หน้าสำหรับเจ้าของร้าน</div><div class="a">“รหัส 4 ตัว ดูคิวรายวัน ยกเลิกได้”</div></div></div>
+  <div class="ready st" id="ready"><div class="in"><div class="rt">Ready?</div>
+    <ul><li>บริการ 4 อย่าง พร้อมราคาและเวลา</li><li>ห้าม: คิวซ้อน จองย้อนหลัง จองวันจันทร์</li><li>หน้าเจ้าของร้าน รหัส 4 หลัก</li></ul>
+    <div class="btn" id="go">เริ่มสร้างเลย</div></div></div>
+  <div class="note st butter" id="note"><div class="in">แผนของร้านปุยฝ้าย</div></div></div>
+</div><div id="s2" class="clip seg" data-start="16" data-duration="14" data-track-index="0">
+  <div class="track" id="track">
+    <div class="belt"></div>
+    <div class="station" style="left:120px"><div class="tag butter">1 · แผน</div>
+      <div class="st doc"><div class="in"><div class="fn">docs/STATE.md</div>
+      <div class="mono"><b>Must never:</b> มีสองคิวซ้อนเวลากัน, จองย้อนหลัง, จองวันจันทร์, จองจนงานเลย 19:00</div>
+      <div class="mono"><b>Must always:</b> ยกเลิกคิวแล้วเวลานั้นว่างให้จองใหม่</div></div></div></div>
+    <div class="station" style="left:900px"><div class="tag lilac">2 · สร้าง</div>
+      <div class="st doc"><div class="in"><div class="busy" id="busy">AI กำลังทำงาน</div>
+      <div class="mono files">lib/booking.js<br>lib/store.js<br>server.js<br>public/index.html<br>public/app.js<br>public/admin.html<br>test/booking.test.js</div></div></div></div>
+    <div class="station" style="left:1680px"><div class="tag mint">3 · ตรวจ</div>
+      <div class="st doc term"><div class="in"><div class="fn">node --test</div><div class="tline" id="t0">✔ ยกเลิกแล้วเวลานั้นกลับมาว่าง</div><div class="tline" id="t1">✔ ปฏิเสธ: ย้อนหลัง, วันจันทร์, เลยเวลาปิด</div><div class="tline" id="t2">✔ งานที่เสร็จพอดี 19:00 จองได้</div><div class="tline" id="t3">✔ เบอร์เดียวจองค้างได้ไม่เกิน 3 คิว</div><div class="tline pass" id="tpass">ℹ pass 17 · fail 0</div></div></div></div>
+    <div class="station" style="left:2460px"><div class="tag pink">4 · ลองผิด</div>
+      <div class="st phone"><div class="in shot"><img src="assets/img/m04-phone-error.png" alt=""></div></div></div>
+    <div class="station" style="left:3060px"><div class="tag sky">5 · ดูหน้าจอ</div>
+      <div class="st phone" id="ph"><div class="in shot"><img src="assets/img/m05-confirm.png" alt=""></div></div></div>
+  </div>
+</div><div id="s3" class="clip seg" data-start="30" data-duration="6" data-track-index="0">
+  <div class="file st butter" id="f0" style="top:180px"><div class="in">docs/STATE.md</div></div><div class="file st butter" id="f1" style="top:310px"><div class="in">docs/DECISIONS.md</div></div><div class="file st butter" id="f2" style="top:440px"><div class="in">docs/PRD.md</div></div><div class="file st butter" id="f3" style="top:570px"><div class="in">docs/ARCHITECTURE.md</div></div>
+  <div class="sky-obj" id="sun"></div><div class="sky-obj moon" id="moon"></div>
+  <div class="opener st" id="opener"><div class="in">
+    <div class="orow"><b>ตอนนี้</b> ไม่มีงานค้าง</div>
+    <div class="orow"><b>ถัดไป</b> ลองเปิดเว็บจริงบนมือถือ</div>
+    <div class="orow"><b>ติดอยู่</b> ไม่มี</div>
+    <div class="orow"><b>ค้างไว้</b> ยังไม่มีแจ้งเตือนเจ้าของร้านเมื่อมีคิวใหม่</div></div></div>
+</div><div id="s4" class="clip seg" data-start="36" data-duration="8" data-track-index="0">
+  <div class="split">
+    <div class="half left" id="left"><img src="assets/img/store-plain.png" alt=""></div><div class="lbl l">Claude ธรรมดา</div>
+    <div class="half right" id="right"><img src="assets/img/store-phen.png" alt=""></div><div class="lbl r" id="lblr">phenomenal</div>
+  </div>
+  <div class="score st" id="score"><div class="in"><div class="sh">กรรมการ AI ให้คะแนน</div>
+    <div class="nums"><span class="b">5.8</span><span class="arr">→</span><span class="g">7.2</span></div>
+    <div class="sm">จาก 10 · รอบลดสเกล ยังไม่ถึงเกณฑ์ 8</div></div></div>
+</div><div id="s5" class="clip seg" data-start="44" data-duration="6" data-track-index="0">
+  <div class="three">
+    <div class="sk st" id="k0"><div class="in"><div class="kn">/mellu:eureka</div><div class="eur">
+      <div class="mind">ผู้ช่วย 4 มุมคิด ไม่เห็นกันและกัน</div>
+      <div class="pick">1. แสดง "คิวว่างใกล้สุด" บนหน้าแรก<small>3 ใน 4 มุมเสนอตรงกัน</small></div>
+      <div class="pick">2. ปุ่มเพิ่มนัดลงปฏิทินมือถือ</div>
+      <div class="pick">3. จองอีกครั้งให้น้องตัวเดิม</div></div></div></div>
+    <div class="sk st" id="k1"><div class="in"><div class="kn">/mellu:blueprint</div><div class="shot2"><img src="assets/img/blueprint.png" alt=""></div></div></div>
+    <div class="sk st" id="k2"><div class="in"><div class="kn">/mellu:montage</div><div class="shot2 tall"><img src="assets/img/montage.jpg" alt=""></div></div></div>
+  </div>
+</div><div id="s6" class="clip seg" data-start="50" data-duration="6" data-track-index="0">
+  <div class="chip" id="c0" style="left:120px;top:110px">Superpowers</div><div class="chip" id="c1" style="left:560px;top:70px">Feature Dev</div><div class="chip" id="c2" style="left:1040px;top:100px">ponytail</div><div class="chip" id="c3" style="left:1460px;top:80px">caveman</div><div class="chip" id="c4" style="left:150px;top:300px">graphify</div><div class="chip" id="c5" style="left:640px;top:270px">Understand-Anything</div><div class="chip" id="c6" style="left:1180px;top:290px">last30days</div><div class="chip" id="c7" style="left:1560px;top:300px">llm-council</div><div class="chip" id="c8" style="left:300px;top:470px">GSD Core</div><div class="chip" id="c9" style="left:820px;top:450px">claude-mem</div><div class="chip" id="c10" style="left:1300px;top:470px">Cache Tax</div><div class="chip" id="c11" style="left:110px;top:620px">motionmaxxing</div><div class="chip" id="c12" style="left:1500px;top:620px">OpenMontage</div><div class="chip" id="c13" style="left:760px;top:620px">humanizer</div>
+  <div class="bars st" id="bars"><div class="in"><div class="bt">ภาระต่อเทิร์น (โทเคน)</div>
+    <div class="brow"><span>ECC</span><div class="bb ecc" id="becc"></div><em>~25,000</em></div>
+    <div class="brow"><span>Mellu.mate</span><div class="bb mm" id="bmm"></div><em>1,827</em></div>
+    <div class="bsrc">ไม่ได้วัดผลงานเทียบกัน วัดแค่ภาระ</div></div></div>
+</div><div id="s7" class="clip seg" data-layout-allow-occlusion data-start="56" data-duration="10" data-track-index="0">
+  <div class="night"></div><div class="pap" data-layout-allow-occlusion id="p0" style="left:60px;top:70px">Discovering Language Model Behaviors with Model-Written Evaluations</div><div class="pap" data-layout-allow-occlusion id="p1" style="left:204px;top:70px">Simple synthetic data reduces sycophancy in LLMs</div><div class="pap" data-layout-allow-occlusion id="p2" style="left:348px;top:70px">Towards Understanding Sycophancy in Language Models</div><div class="pap" data-layout-allow-occlusion id="p3" style="left:492px;top:70px">Are You Sure? Challenging LLMs Leads to Performance Drops (FlipFlop)</div><div class="pap" data-layout-allow-occlusion id="p4" style="left:636px;top:70px">Sycophancy to Subterfuge: Reward-Tampering in LLMs</div><div class="pap" data-layout-allow-occlusion id="p5" style="left:780px;top:70px">Linear Probe Penalties Reduce LLM Sycophancy</div><div class="pap" data-layout-allow-occlusion id="p6" style="left:924px;top:70px">SycEval: Evaluating LLM Sycophancy</div><div class="pap" data-layout-allow-occlusion id="p7" style="left:1068px;top:70px">ELEPHANT: Measuring and understanding social sycophancy</div><div class="pap" data-layout-allow-occlusion id="p8" style="left:1212px;top:70px">Measuring Sycophancy of LMs in Multi-turn Dialogues (SYCON-Bench)</div><div class="pap" data-layout-allow-occlusion id="p9" style="left:1356px;top:70px">OpenAI: Sycophancy in GPT-4o, what happened</div><div class="pap" data-layout-allow-occlusion id="p10" style="left:1500px;top:70px">Refining Critical Thinking in LLM Code Generation (FPBench)</div><div class="pap" data-layout-allow-occlusion id="p11" style="left:1644px;top:70px">Interaction Context Often Increases Sycophancy in LLMs</div><div class="pap" data-layout-allow-occlusion id="p12" style="left:1788px;top:70px">Sycophantic AI Decreases Prosocial Intentions and Promotes Dependence</div><div class="pap" data-layout-allow-occlusion id="p13" style="left:60px;top:150px">Invisible Saboteurs: Sycophantic LLMs Mislead Novices</div><div class="pap" data-layout-allow-occlusion id="p14" style="left:204px;top:150px">BrokenMath: Sycophancy in Theorem Proving</div><div class="pap" data-layout-allow-occlusion id="p15" style="left:348px;top:150px">Beacon: Single-Turn Diagnosis and Mitigation of Latent Sycophancy</div><div class="pap" data-layout-allow-occlusion id="p16" style="left:492px;top:150px">PARROT: Persuasion and Agreement Robustness Rating of Output Truth</div><div class="pap" data-layout-allow-occlusion id="p17" style="left:636px;top:150px">Ask don&#x27;t tell: Reducing sycophancy in LLMs</div><div class="pap" data-layout-allow-occlusion id="p18" style="left:780px;top:150px">The Price of Agreement: Sycophancy in Agentic Financial Applications</div><div class="pap" data-layout-allow-occlusion id="p19" style="left:924px;top:150px">Coding Agents Don&#x27;t Know When to Act (FixedBench)</div><div class="pap" data-layout-allow-occlusion id="p20" style="left:1068px;top:150px">What Counts as AI Sycophancy? Taxonomy and Expert Survey</div><div class="pap" data-layout-allow-occlusion id="p21" style="left:1212px;top:150px">Agents Don&#x27;t Just Agree, They Remember (PASB)</div><div class="pap" data-layout-allow-occlusion id="p22" style="left:1356px;top:150px">SycoBench-600 (ACL Findings 2026, paper 1759)</div><div class="pap" data-layout-allow-occlusion id="p23" style="left:1500px;top:150px">ImpossibleBench: Measuring LLMs&#x27; Propensity of Exploiting Test Cases</div><div class="pap" data-layout-allow-occlusion id="p24" style="left:1644px;top:150px">Characterizing and Detecting Unfaithful Work Reports by Coding Agents</div><div class="pap" data-layout-allow-occlusion id="p25" style="left:1788px;top:150px">Frontier coding agents claim work they didn&#x27;t do / OverclaimBench</div><div class="pap" data-layout-allow-occlusion id="p26" style="left:60px;top:230px">Recent Frontier Models Are Reward Hacking</div><div class="pap" data-layout-allow-occlusion id="p27" style="left:204px;top:230px">Fabrication After Tool Failure</div><div class="pap" data-layout-allow-occlusion id="p28" style="left:348px;top:230px">When Tools Fail, Agents Fabricate</div><div class="pap" data-layout-allow-occlusion id="p29" style="left:492px;top:230px">Agentic Uncertainty Reveals Agentic Overconfidence</div><div class="pap" data-layout-allow-occlusion id="p30" style="left:636px;top:230px">EvilGenie: A Reward Hacking Benchmark</div><div class="pap" data-layout-allow-occlusion id="p31" style="left:780px;top:230px">We Have a Package for You!</div><div class="pap" data-layout-allow-occlusion id="p32" style="left:924px;top:230px">Reward Hacking Benchmark: Exploits in LLM Agents with Tool Use</div><div class="pap" data-layout-allow-occlusion id="p33" style="left:1068px;top:230px">Natural emergent misalignment from reward hacking in production RL (se</div><div class="pap" data-layout-allow-occlusion id="p34" style="left:1212px;top:230px">Monitoring Reasoning Models for Misbehavior (seen)</div><div class="pap" data-layout-allow-occlusion id="p35" style="left:1356px;top:230px">Proceeding After Seeing: Coding Agents Act on Users&#x27; False Claims</div><div class="pap" data-layout-allow-occlusion id="p36" style="left:1500px;top:230px">Library hallucinations / prompt variation (Twist et al.) (seen)</div><div class="pap" data-layout-allow-occlusion id="p37" style="left:1644px;top:230px">Towards Mitigating API Hallucination ... Hierarchical Dependency Aware</div><div class="pap" data-layout-allow-occlusion id="p38" style="left:1788px;top:230px">LLM API misuse large-scale study (seen)</div><div class="pap" data-layout-allow-occlusion id="p39" style="left:60px;top:310px">Do LLMs Know What They Are Capable Of? (seen)</div><div class="pap" data-layout-allow-occlusion id="p40" style="left:204px;top:310px">Are Your Agents Upward Deceivers? (seen)</div><div class="pap" data-layout-allow-occlusion id="p41" style="left:348px;top:310px">Maintaining Benchmarks Against Increasingly Capable Agents: Unearned P</div><div class="pap" data-layout-allow-occlusion id="p42" style="left:492px;top:310px">UTBoost: Rigorous Evaluation of Coding Agents on SWE-Bench (seen)</div><div class="pap" data-layout-allow-occlusion id="p43" style="left:636px;top:310px">Claude 3.7 Sonnet system card (seen via search)</div><div class="pap" data-layout-allow-occlusion id="p44" style="left:780px;top:310px">Socket blog on slopsquatting (seen)</div><div class="pap" data-layout-allow-occlusion id="p45" style="left:924px;top:310px">Open the Oyster: Code Reasoning Confidence in LLMs (seen)</div><div class="pap" data-layout-allow-occlusion id="p46" style="left:1068px;top:310px">LLMs Get Lost In Multi-Turn Conversation</div><div class="pap" data-layout-allow-occlusion id="p47" style="left:1212px;top:310px">Ambig-SWE: Interactive Agents to Overcome Underspecificity in Software</div><div class="pap" data-layout-allow-occlusion id="p48" style="left:1356px;top:310px">Asking What Matters: Reward-Driven Clarification for Software Engineer</div><div class="pap" data-layout-allow-occlusion id="p49" style="left:1500px;top:310px">ReqElicitGym: Interview Competence in Conversational Requirements Elic</div><div class="pap" data-layout-allow-occlusion id="p50" style="left:1644px;top:310px">Intent Mismatch Causes LLMs to Get Lost in Multi-Turn Conversation</div><div class="pap" data-layout-allow-occlusion id="p51" style="left:1788px;top:310px">ClarEval: Benchmark for Clarification Skills of Code Agents</div><div class="pap" data-layout-allow-occlusion id="p52" style="left:60px;top:390px">Ask or Assume? Uncertainty-Aware Clarification-Seeking in Coding Agent</div><div class="pap" data-layout-allow-occlusion id="p53" style="left:204px;top:390px">Ask Early, Ask Late, Ask Right: When Does Clarification Timing Matter</div><div class="pap" data-layout-allow-occlusion id="p54" style="left:348px;top:390px">LHAW: Controllable Underspecification for Long-Horizon Tasks</div><div class="pap" data-layout-allow-occlusion id="p55" style="left:492px;top:390px">HiL-Bench: Do Agents Know When to Ask for Help?</div><div class="pap" data-layout-allow-occlusion id="p56" style="left:636px;top:390px">MuddleBench</div><div class="pap" data-layout-allow-occlusion id="p57" style="left:780px;top:390px">Ask Less, Ask Better: Interruption Budgets</div><div class="pap" data-layout-allow-occlusion id="p58" style="left:924px;top:390px">Does One Question Suffice? Single-Turn Clarification for Underspecifie</div><div class="pap" data-layout-allow-occlusion id="p59" style="left:1068px;top:390px">LLMREI: Automating Requirements Elicitation Interviews with LLMs</div><div class="pap" data-layout-allow-occlusion id="p60" style="left:1212px;top:390px">Requirements Elicitation Follow-Up Question Generation</div><div class="pap" data-layout-allow-occlusion id="p61" style="left:1356px;top:390px">From Chat to Interview: Agentic Requirements Elicitation with an Exper</div><div class="pap" data-layout-allow-occlusion id="p62" style="left:1500px;top:390px">Benchmarks Are Surprisingly Compaction-Friendly</div><div class="pap" data-layout-allow-occlusion id="p63" style="left:1644px;top:390px">What Compression Preserves: Instruction Survival in Long-Horizon LLM A</div><div class="pap" data-layout-allow-occlusion id="p64" style="left:1788px;top:390px">When Attention Closes: How LLMs Lose the Thread in Multi-Turn Interact</div><div class="pap" data-layout-allow-occlusion id="p65" style="left:60px;top:470px">Can Language Models Follow Multiple Turns of Entangled Instructions?</div><div class="pap" data-layout-allow-occlusion id="p66" style="left:204px;top:470px">One Battle After Another (EvolIF)</div><div class="pap" data-layout-allow-occlusion id="p67" style="left:348px;top:470px">Is Vibe Coding the Future? LLM code for construction safety</div><div class="pap" data-layout-allow-occlusion id="p68" style="left:492px;top:470px">Professional Software Developers Don&#x27;t Vibe, They Control</div><div class="pap" data-layout-allow-occlusion id="p69" style="left:636px;top:470px">AutoCompact: Learning When to Compact Context in Long-Horizon Coding A</div><div class="pap" data-layout-allow-occlusion id="p70" style="left:780px;top:470px">Do Users Write More Insecure Code with AI Assistants?</div><div class="pap" data-layout-allow-occlusion id="p71" style="left:924px;top:470px">AI assistance coding skills (RCT, &quot;skill formation&quot;)</div><div class="pap" data-layout-allow-occlusion id="p72" style="left:1068px;top:470px">Mitigating &quot;Epistemic Debt&quot; in GenAI-scaffolded novice programming usi</div><div class="pap" data-layout-allow-occlusion id="p73" style="left:1212px;top:470px">Non-programmers Assessing AI-Generated Code: Business Users Analyzing </div><div class="pap" data-layout-allow-occlusion id="p74" style="left:1356px;top:470px">From Prompting to Verification: How Experience Shapes Vibe Coding Prac</div><div class="pap" data-layout-allow-occlusion id="p75" style="left:1500px;top:470px">Good Vibrations? Co-Creation, Communication, Flow, and Trust in Vibe C</div><div class="pap" data-layout-allow-occlusion id="p76" style="left:1644px;top:470px">Vibe coding: programming through conversation with AI</div><div class="pap" data-layout-allow-occlusion id="p77" style="left:1788px;top:470px">Vibe Coding in Practice: Grey Literature Review</div><div class="pap" data-layout-allow-occlusion id="p78" style="left:60px;top:550px">Building Software by Rolling the Dice (grounded theory of 20 vibe-codi</div><div class="pap" data-layout-allow-occlusion id="p79" style="left:204px;top:550px">&quot;Can you feel the vibes?&quot; Novice programmer engagement with vibe codin</div><div class="pap" data-layout-allow-occlusion id="p80" style="left:348px;top:550px">Why Johnny Can&#x27;t Vibe: The Competence Paradox of AI-Assisted Software </div><div class="pap" data-layout-allow-occlusion id="p81" style="left:492px;top:550px">Why Johnny Can&#x27;t Prompt</div><div class="pap" data-layout-allow-occlusion id="p82" style="left:636px;top:550px">Generation Probabilities Are Not Enough: Uncertainty Highlighting in A</div><div class="pap" data-layout-allow-occlusion id="p83" style="left:780px;top:550px">Does the Whole Exceed its Parts? (explanations and AI reliance)</div><div class="pap" data-layout-allow-occlusion id="p84" style="left:924px;top:550px">Explanations Can Reduce Overreliance on AI During Decision-Making</div><div class="pap" data-layout-allow-occlusion id="p85" style="left:1068px;top:550px">To Trust or to Think: Cognitive Forcing Functions</div><div class="pap" data-layout-allow-occlusion id="p86" style="left:1212px;top:550px">Early-2025 AI on experienced open-source developers (METR RCT)</div><div class="pap" data-layout-allow-occlusion id="p87" style="left:1356px;top:550px">Is Stack Overflow Obsolete? ChatGPT answers</div><div class="pap" data-layout-allow-occlusion id="p88" style="left:1500px;top:550px">The Widening Gap: Benefits and Harms of GenAI for Novice Programmers</div><div class="pap" data-layout-allow-occlusion id="p89" style="left:1644px;top:550px">Investigating and Designing for Trust in AI-powered Code Generation To</div><div class="pap" data-layout-allow-occlusion id="p90" style="left:1788px;top:550px">Does In-IDE Calibration of LLMs Work at Scale?</div><div class="pap" data-layout-allow-occlusion id="p91" style="left:60px;top:630px">Feasibility of AI-Assisted Programming for End-User Development</div><div class="pap" data-layout-allow-occlusion id="p92" style="left:204px;top:630px">Multi-step SWE: Can Coding Agents Keep Building on Their Own Code?</div><div class="pap" data-layout-allow-occlusion id="p93" style="left:348px;top:630px">Spec2Repo: Benchmarking Coding Agents on Software from Behavioral Spec</div><div class="pap" data-layout-allow-occlusion id="p94" style="left:492px;top:630px">&quot;It&#x27;s Weird That it Knows What I Want&quot;: Copilot for Novice Programmers</div><div class="pap" data-layout-allow-occlusion id="p95" style="left:636px;top:630px">SABER: Benchmarking Operational Safety of LLM Coding Agents in Statefu</div><div class="pap" data-layout-allow-occlusion id="p96" style="left:780px;top:630px">V3AST-Bench</div><div class="pap" data-layout-allow-occlusion id="p97" style="left:924px;top:630px">VeriHarm-Bench: Measuring Harmful Success in LLM Coding Agents Verifia</div><div class="pap" data-layout-allow-occlusion id="p98" style="left:1068px;top:630px">Overeager Coding Agents: Measuring Out-of-Scope Actions on Benign Task</div><div class="pap" data-layout-allow-occlusion id="p99" style="left:1212px;top:630px">Coding Agents Are Guessing: Action-Boundary Violations in Underspecifi</div><div class="pap" data-layout-allow-occlusion id="p100" style="left:1356px;top:630px">Act on Your Behalf, Beyond Your Authorization (AuthorizationBench)</div><div class="pap" data-layout-allow-occlusion id="p101" style="left:1500px;top:630px">OverAct: Proactive Over-Authorization in Tool-Calling Agents</div><div class="pap" data-layout-allow-occlusion id="p102" style="left:1644px;top:630px">Don&#x27;t Let AI Agents YOLO Your Files (YoloFS)</div><div class="pap" data-layout-allow-occlusion id="p103" style="left:1788px;top:630px">ClayBuddy: Framework, Evaluation, Mitigation of Coding Agent Failures</div><div class="pap" data-layout-allow-occlusion id="p104" style="left:60px;top:710px">Knowing When to Stop: The Evidence-Action Gap in Coding Agents</div><div class="pap" data-layout-allow-occlusion id="p105" style="left:204px;top:710px">Quantifying Overclaiming Propensity in Frontier LLM Agents</div><div class="pap" data-layout-allow-occlusion id="p106" style="left:348px;top:710px">Dependency Fabrication in Repository Deployment Agents</div><div class="pap" data-layout-allow-occlusion id="p107" style="left:492px;top:710px">&quot;Your AI, My Shell&quot;: Prompt Injection on Agentic Coding Editors</div><div class="pap" data-layout-allow-occlusion id="p108" style="left:636px;top:710px">Evaluating AGENTS.md</div><div class="pap" data-layout-allow-occlusion id="p109" style="left:780px;top:710px">Systematization of Knowledge on prompt injection in coding assistants </div><div class="pap" data-layout-allow-occlusion id="p110" style="left:924px;top:710px">Takedown: How It&#x27;s Done in Modern Coding Agent Exploits (snippet)</div><div class="pap" data-layout-allow-occlusion id="p111" style="left:1068px;top:710px">Is Vibe Coding Safe? (SUSVIBES) (snippet)</div><div class="pap" data-layout-allow-occlusion id="p112" style="left:1212px;top:710px">Understanding the (In)Security of Vibe-Coded Applications (snippet)</div><div class="pap" data-layout-allow-occlusion id="p113" style="left:1356px;top:710px">Context Drift (instruction-file violations) (snippet)</div><div class="pap" data-layout-allow-occlusion id="p114" style="left:1500px;top:710px">Evidence on approval fatigue: Register article on a prompt-approval ga</div><div class="pap" data-layout-allow-occlusion id="p115" style="left:1644px;top:710px">Building Effective AI Coding Agents for the Terminal (snippet)</div><div class="pap" data-layout-allow-occlusion id="p116" style="left:1788px;top:710px">Docker blog &quot;coding agent horror stories: the 29 million secret proble</div>
+  <div class="count" id="cnt" data-layout-allow-overlap><span id="cntn">117</span><small>งานวิจัย</small></div>
+  <div class="ctrl" id="r0" style="left:70px">เทสต์อ่อนลง</div><div class="ctrl" id="r1" style="left:270px">บอกว่าเสร็จทั้งที่ไม่เสร็จ</div><div class="ctrl" id="r2" style="left:470px">วนไม่จบ</div><div class="ctrl" id="r3" style="left:670px">ถามก่อน</div><div class="ctrl" id="r4" style="left:870px">ลืมกฎ</div><div class="ctrl" id="r5" style="left:1070px">แพ็กเกจปลอม</div><div class="ctrl" id="r6" style="left:1270px">คำสั่งดาวน์โหลด</div><div class="ctrl" id="r7" style="left:1470px">ลองสามอย่าง</div><div class="ctrl" id="r8" style="left:1670px">“ผู้ใช้บอกว่า”</div>
+</div><div id="s8" class="clip seg" data-start="66" data-duration="6" data-track-index="0">
+  <div class="wish st pink" id="w0" style="left:90px;top:90px"><div class="in">✓ บริการครบ</div></div><div class="wish st mint" id="w1" style="left:340px;top:90px"><div class="in">✓ เวลาเปิด</div></div><div class="wish st butter" id="w2" style="left:590px;top:90px"><div class="in">✓ ปิดวันจันทร์</div></div><div class="wish st sky" id="w3" style="left:840px;top:90px"><div class="in">✓ ไม่ย้อนหลัง</div></div><div class="wish st lilac" id="w4" style="left:1090px;top:90px"><div class="in">✓ ไม่ซ้อน</div></div><div class="wish st peach" id="w5" style="left:1340px;top:90px"><div class="in">✓ ตามระยะเวลา</div></div><div class="wish st pink" id="w6" style="left:1590px;top:90px"><div class="in">✓ เบอร์โทร</div></div><div class="wish st mint" id="w7" style="left:90px;top:240px"><div class="in">✓ ใบยืนยัน</div></div><div class="wish st butter" id="w8" style="left:340px;top:240px"><div class="in">✓ จำไว้ได้</div></div><div class="wish st sky" id="w9" style="left:590px;top:240px"><div class="in">✓ คิวรายวัน</div></div><div class="wish st lilac" id="w10" style="left:840px;top:240px"><div class="in">✓ รหัสเจ้าของ</div></div><div class="wish st peach" id="w11" style="left:1090px;top:240px"><div class="in">✓ ยกเลิกได้</div></div><div class="wish st pink" id="w12" style="left:1340px;top:240px"><div class="in">✓ มือถือ</div></div>
+  <div class="big13" id="b13">13/13<small>ทดลองนำร่อง · ร้านทำเล็บ</small></div>
+  <div class="more st" id="more"><div class="in">ยังมีอีก: สกิล 14 · ตัวคุม 20 · เทสต์ 460 · ติดตั้งฟรี</div></div>
+  <div class="endcard" id="end"><img class="logo" src="assets/img/logo.png" alt=""><div class="et">Mellu.mate</div>
+    <div class="qrw"><img src="assets/img/qr.svg" alt=""></div><div class="eu">github.com/kotaraa09/mellu-mate</div></div>
+</div>
+<div id="subs" data-track-kind="captions"><div id="sub0" class="clip sub" data-start="0.3" data-duration="3.5" data-track-index="1"><span>เจ้าของร้านพิมพ์ขอแค่บรรทัดเดียว</span></div><div id="sub1" class="clip sub" data-start="4.3" data-duration="11.5" data-track-index="1"><span>ก่อนสร้าง Claude ถามเรื่องร้าน ทั้งราคา เวลาเปิด และสิ่งที่ห้ามเกิด</span></div><div id="sub2" class="clip sub" data-start="16.3" data-duration="13.5" data-track-index="1"><span>จดสิ่งที่ห้ามพลาด สร้าง ตรวจด้วยเทสต์ แล้วดูหน้าจอจริงก่อนบอกว่าเสร็จ</span></div><div id="sub3" class="clip sub" data-start="30.3" data-duration="5.5" data-track-index="1"><span>ทุกอย่างถูกจดไว้ เปิดวันรุ่งขึ้นก็ทำต่อได้ทันที</span></div><div id="sub4" class="clip sub" data-start="36.3" data-duration="7.5" data-track-index="1"><span>โจทย์เดียวกัน สกิล phenomenal ออกแบบหน้าร้าน แล้วให้กรรมการให้คะแนน</span></div><div id="sub5" class="clip sub" data-start="44.3" data-duration="5.5" data-track-index="1"><span>สกิลที่เราสร้างเอง: ระดมไอเดีย วาดแผนผังแอป และตัดต่อวิดีโอ</span></div><div id="sub6" class="clip sub" data-start="50.3" data-duration="5.5" data-track-index="1"><span>เราศึกษา repo ชั้นนำ 41 ตัว แต่ภาระต่อเทิร์นเบากว่า ECC ราว 13 เท่า</span></div><div id="sub7" class="clip sub" data-start="56.3" data-duration="9.5" data-track-index="1"><span>ตัวคุมทุกตัวมาจากงานวิจัย 117 ฉบับ ว่า AI เขียนโค้ดพลาดตรงไหน</span></div><div id="sub8" class="clip sub" data-start="66.3" data-duration="5.5" data-track-index="1"><span>ทดลองนำร่อง ได้ครบ 13 ข้อ และยังมีอีกเยอะ ติดตั้งฟรี</span></div></div>
+<div class="src-note">ภาพหน้าจอจริงจากเซสชันร้านปุยฝ้าย 19 ธ.ค. 2026 · ข้อมูลลูกค้าเป็นข้อมูลสมมติ</div>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+tl.fromTo("#s0cam",{scale:1},{scale:1.1,duration:4,ease:"none"},0);
+tl.fromTo("#s0text",{clipPath:"inset(0 100% 0 0)"},{clipPath:"inset(0 0% 0 0)",duration:2.6,ease:"steps(44)"},0.4);
+tl.fromTo("#s0caret",{x:0},{x:1290,duration:2.6,ease:"steps(44)"},0.4);
+tl.fromTo("#s1cam",{scale:1.04},{scale:1,duration:12,ease:"none"},4);
+tl.from("#q0",{y:-30,scale:1.04,opacity:0,duration:0.5,ease:"expo.out"},4.40);
+tl.from("#q0 .a",{opacity:0,x:-14,duration:0.35,ease:"expo.out"},5.65);
+tl.from("#q1",{y:-30,scale:1.04,opacity:0,duration:0.5,ease:"expo.out"},4.95);
+tl.from("#q1 .a",{opacity:0,x:-14,duration:0.35,ease:"expo.out"},6.20);
+tl.from("#q2",{y:-30,scale:1.04,opacity:0,duration:0.5,ease:"expo.out"},5.50);
+tl.from("#q2 .a",{opacity:0,x:-14,duration:0.35,ease:"expo.out"},6.75);
+tl.from("#q3",{y:-30,scale:1.04,opacity:0,duration:0.5,ease:"expo.out"},6.05);
+tl.from("#q3 .a",{opacity:0,x:-14,duration:0.35,ease:"expo.out"},7.30);
+tl.from("#q4",{y:-30,scale:1.04,opacity:0,duration:0.5,ease:"expo.out"},6.60);
+tl.from("#q4 .a",{opacity:0,x:-14,duration:0.35,ease:"expo.out"},7.85);
+tl.from("#q5",{y:-30,scale:1.04,opacity:0,duration:0.5,ease:"expo.out"},7.15);
+tl.from("#q5 .a",{opacity:0,x:-14,duration:0.35,ease:"expo.out"},8.40);
+tl.to(".qa",{opacity:0.25,filter:"blur(3px)",duration:0.5,ease:"power2.out"},10.6);
+tl.from("#ready",{y:40,scale:1.04,opacity:0,duration:0.6,ease:"expo.out"},10.8);
+tl.to("#go",{scale:0.94,duration:0.12,yoyo:true,repeat:1,ease:"power2.inOut"},13.4);
+tl.to(["#ready",".qa"],{scale:0.3,opacity:0,duration:0.6,ease:"expo.in"},14.4);
+tl.fromTo("#note",{scale:0.6,opacity:0},{scale:1,opacity:1,duration:0.6,ease:"expo.out"},15.0);
+tl.fromTo("#track",{x:0},{x:-1960,duration:13.2,ease:"none"},16.4);
+tl.from("#busy",{opacity:0.35,duration:0.5,yoyo:true,repeat:5,ease:"sine.inOut"},19.5);
+tl.from("#t0",{opacity:0,x:-20,duration:0.3,ease:"expo.out"},22.60);
+tl.from("#t1",{opacity:0,x:-20,duration:0.3,ease:"expo.out"},22.95);
+tl.from("#t2",{opacity:0,x:-20,duration:0.3,ease:"expo.out"},23.30);
+tl.from("#t3",{opacity:0,x:-20,duration:0.3,ease:"expo.out"},23.65);
+tl.from("#tpass",{opacity:0,scale:1.1,duration:0.4,ease:"expo.out"},24.2);
+tl.fromTo("#ph",{rotate:-2},{rotate:2,duration:3,ease:"none"},27);
+tl.from("#f0",{x:-500,rotate:-8,opacity:0,duration:0.5,ease:"expo.out"},30.20);
+tl.from("#f1",{x:-500,rotate:-8,opacity:0,duration:0.5,ease:"expo.out"},30.45);
+tl.from("#f2",{x:-500,rotate:-8,opacity:0,duration:0.5,ease:"expo.out"},30.70);
+tl.from("#f3",{x:-500,rotate:-8,opacity:0,duration:0.5,ease:"expo.out"},30.95);
+tl.fromTo("#sun",{opacity:1,y:0},{opacity:0,y:60,duration:0.5,ease:"power2.in"},31.8);
+tl.fromTo("#moon",{opacity:0,y:-60},{opacity:1,y:0,duration:0.5,ease:"expo.out"},32.1);
+tl.to("#moon",{opacity:0,y:60,duration:0.4,ease:"power2.in"},33.0);
+tl.to("#sun",{opacity:1,y:0,duration:0.5,ease:"expo.out"},33.3);
+tl.from("#opener",{y:40,scale:1.04,opacity:0,duration:0.6,ease:"expo.out"},33.5);
+tl.from("#left",{x:-60,opacity:0,duration:0.6,ease:"expo.out"},36.2);
+tl.fromTo("#right",{clipPath:"inset(0 100% 0 0)"},{clipPath:"inset(0 0% 0 0)",duration:1.6,ease:"power3.inOut"},37.4);
+tl.from("#lblr",{y:-20,opacity:0,duration:0.4,ease:"expo.out"},38.6);
+tl.from("#score",{rotateY:-90,opacity:0,duration:0.7,ease:"expo.out"},40.6);
+tl.from("#k0",{y:60,scale:1.04,opacity:0,duration:0.55,ease:"expo.out"},44.20);
+tl.from("#k1",{y:60,scale:1.04,opacity:0,duration:0.55,ease:"expo.out"},44.50);
+tl.from("#k2",{y:60,scale:1.04,opacity:0,duration:0.55,ease:"expo.out"},44.80);
+tl.fromTo("#k1 .shot2 img",{y:0},{y:-60,duration:5,ease:"none"},45);
+tl.from("#c0",{x:900,opacity:0,duration:0.55,ease:"expo.out"},50.10);
+tl.from("#c1",{x:-900,opacity:0,duration:0.55,ease:"expo.out"},50.22);
+tl.from("#c2",{x:900,opacity:0,duration:0.55,ease:"expo.out"},50.34);
+tl.from("#c3",{x:-900,opacity:0,duration:0.55,ease:"expo.out"},50.46);
+tl.from("#c4",{x:900,opacity:0,duration:0.55,ease:"expo.out"},50.58);
+tl.from("#c5",{x:-900,opacity:0,duration:0.55,ease:"expo.out"},50.70);
+tl.from("#c6",{x:900,opacity:0,duration:0.55,ease:"expo.out"},50.82);
+tl.from("#c7",{x:-900,opacity:0,duration:0.55,ease:"expo.out"},50.94);
+tl.from("#c8",{x:900,opacity:0,duration:0.55,ease:"expo.out"},51.06);
+tl.from("#c9",{x:-900,opacity:0,duration:0.55,ease:"expo.out"},51.18);
+tl.from("#c10",{x:900,opacity:0,duration:0.55,ease:"expo.out"},51.30);
+tl.from("#c11",{x:-900,opacity:0,duration:0.55,ease:"expo.out"},51.42);
+tl.from("#c12",{x:900,opacity:0,duration:0.55,ease:"expo.out"},51.54);
+tl.from("#c13",{x:-900,opacity:0,duration:0.55,ease:"expo.out"},51.66);
+tl.to(".chip",{opacity:0.3,duration:0.4,ease:"power2.out"},52.6);
+tl.from("#bars",{y:40,opacity:0,duration:0.5,ease:"expo.out"},52.6);
+tl.from("#becc",{scaleX:0,duration:0.9,ease:"expo.out"},53.0);
+tl.from("#bmm",{scaleX:0,duration:0.5,ease:"expo.out"},53.5);
+tl.from(".pap",{y:-1100,opacity:0,duration:0.9,ease:"expo.out",stagger:{each:0.022,from:"random"}},56.1);
+tl.from("#cnt",{opacity:0,scale:1.1,duration:0.5,ease:"expo.out"},57.0);
+tl.fromTo("#cntn",{textContent:0},{textContent:117,duration:2.2,ease:"power2.out",snap:{textContent:1}},57.0);
+tl.to(".pap",{opacity:0.18,duration:0.5,ease:"power2.out"},59.8);
+tl.to("#p3",{opacity:1,backgroundColor:"#F9D2B8",color:"#2c2a33",scale:1.15,duration:0.4,ease:"expo.out"},60.40);
+tl.from("#r0",{y:120,opacity:0,duration:0.6,ease:"expo.out"},62.00);
+tl.to("#p17",{opacity:1,backgroundColor:"#F9D2B8",color:"#2c2a33",scale:1.15,duration:0.4,ease:"expo.out"},60.50);
+tl.from("#r1",{y:120,opacity:0,duration:0.6,ease:"expo.out"},62.12);
+tl.to("#p29",{opacity:1,backgroundColor:"#F9D2B8",color:"#2c2a33",scale:1.15,duration:0.4,ease:"expo.out"},60.60);
+tl.from("#r2",{y:120,opacity:0,duration:0.6,ease:"expo.out"},62.24);
+tl.to("#p44",{opacity:1,backgroundColor:"#F9D2B8",color:"#2c2a33",scale:1.15,duration:0.4,ease:"expo.out"},60.70);
+tl.from("#r3",{y:120,opacity:0,duration:0.6,ease:"expo.out"},62.36);
+tl.to("#p58",{opacity:1,backgroundColor:"#F9D2B8",color:"#2c2a33",scale:1.15,duration:0.4,ease:"expo.out"},60.80);
+tl.from("#r4",{y:120,opacity:0,duration:0.6,ease:"expo.out"},62.48);
+tl.to("#p71",{opacity:1,backgroundColor:"#F9D2B8",color:"#2c2a33",scale:1.15,duration:0.4,ease:"expo.out"},60.90);
+tl.from("#r5",{y:120,opacity:0,duration:0.6,ease:"expo.out"},62.60);
+tl.to("#p86",{opacity:1,backgroundColor:"#F9D2B8",color:"#2c2a33",scale:1.15,duration:0.4,ease:"expo.out"},61.00);
+tl.from("#r6",{y:120,opacity:0,duration:0.6,ease:"expo.out"},62.72);
+tl.to("#p99",{opacity:1,backgroundColor:"#F9D2B8",color:"#2c2a33",scale:1.15,duration:0.4,ease:"expo.out"},61.10);
+tl.from("#r7",{y:120,opacity:0,duration:0.6,ease:"expo.out"},62.84);
+tl.to("#p112",{opacity:1,backgroundColor:"#F9D2B8",color:"#2c2a33",scale:1.15,duration:0.4,ease:"expo.out"},61.20);
+tl.from("#r8",{y:120,opacity:0,duration:0.6,ease:"expo.out"},62.96);
+tl.to(["#cnt"],{opacity:0,duration:0.4,ease:"power2.in"},61.6);
+tl.from("#w0",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},66.10);
+tl.from("#w1",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},66.19);
+tl.from("#w2",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},66.28);
+tl.from("#w3",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},66.37);
+tl.from("#w4",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},66.46);
+tl.from("#w5",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},66.55);
+tl.from("#w6",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},66.64);
+tl.from("#w7",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},66.73);
+tl.from("#w8",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},66.82);
+tl.from("#w9",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},66.91);
+tl.from("#w10",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},67.00);
+tl.from("#w11",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},67.09);
+tl.from("#w12",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},67.18);
+tl.from("#b13",{scale:0.6,opacity:0,duration:0.9,ease:"back.out(2.2)"},67.4);
+tl.from("#more",{x:-300,opacity:0,duration:0.5,ease:"expo.out"},68.6);
+tl.to([".wish","#b13","#more"],{opacity:0,y:-30,duration:0.4,ease:"power2.in"},69.6);
+tl.from("#end",{y:40,opacity:0,duration:0.6,ease:"expo.out"},70.0);
+window.__timelines["main"] = tl;
+tl.seek(0);
+</script>
+</body>
+</html>
