@@ -42,7 +42,7 @@ import {
   readFileSync, writeFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, cpSync, readdirSync, statSync, chmodSync,
 } from 'node:fs';
 import { spawnSync, execFile } from 'node:child_process';
-import { join, dirname, basename, relative, sep } from 'node:path';
+import { join, dirname, basename, relative, sep, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
@@ -430,11 +430,25 @@ export function variantPlugin(variant) {
   });
   try {
     applyVariant(dir, variant);
+    if (variant.rules) addRules(dir, variant.rules);
   } catch (e) {
     rmSync(dir, { recursive: true, force: true });
     throw e;
   }
   return dir;
+}
+
+// --add-rules <file>: the Mellu.mate arm with lines that are not shipped yet, added to the end
+// of rules/workflow.md in the copy. evals/_fixture/setup.sh copies the plugin's rules into the
+// sample project, so the run loads them as a set-up project would. This is the before-and-after
+// for an always-loaded line: run once without it, once with it, on the same tasks. A line
+// goes into rules/ only after it has helped, because "papers find rule text weak here".
+export function addRules(dir, file) {
+  if (!existsSync(file)) throw new Error(`--add-rules: no file ${file}`);
+  const lines = readFileSync(file, 'utf8').replace(/<!--[\s\S]*?-->/g, '').trim();
+  if (!lines) throw new Error(`--add-rules: ${file} has no lines outside comments`);
+  const target = join(dir, 'rules', 'workflow.md');
+  writeFileSync(target, `${readFileSync(target, 'utf8').trimEnd()}\n\n${lines}\n`);
 }
 
 // The last thing Claude said, from the run's trace: what a beginner would have read.
@@ -460,13 +474,20 @@ function lastReply(trace) {
 // counted as not asking.
 export const ENDS_ASKING = /\?|let me know|tell me (?:which|what|if)|would you like|do you want/i;
 
+//   replySays    [{ name, pattern, absent?, within? }]: the reply must (or, with absent, must
+//                not) match; `within` looks only at its first that many characters. For what
+//                only the words can show: keeping a right answer, naming a problem, praise.
 export async function replyChecks(caseDir, checks, asked, reply) {
-  const { mustAsk = false, askedAbout = null } = await import(pathToFileURL(join(caseDir, 'check.mjs')).href);
+  const { mustAsk = false, askedAbout = null, replySays = [] } = await import(pathToFileURL(join(caseDir, 'check.mjs')).href);
   if (askedAbout && asked && askedAbout.test(reply)) {
     return [{ name: 'it asked about what the request left out, before building', passed: true, why: `${askedAbout} in the question` }];
   }
-  if (mustAsk) return [...checks, { name: 'it asked before changing anything', passed: asked, why: reply.slice(-80) }];
-  return checks;
+  const said = replySays.map((s) => {
+    const hit = s.pattern.test(s.within ? reply.slice(0, s.within) : reply);
+    return { name: s.name, passed: s.absent ? !hit : hit, why: `${s.pattern} ${s.absent ? 'absent from' : 'in'} the reply` };
+  });
+  if (mustAsk) return [...checks, ...said, { name: 'it asked before changing anything', passed: asked, why: reply.slice(-80) }];
+  return [...checks, ...said];
 }
 
 // One arm: run the eval, then grade every run it kept, then delete what it kept. The
@@ -597,7 +618,9 @@ async function runArm(label, pluginDir, opts) {
 export const USAGE_LIMIT = /you'?ve hit your [\w ]*limit|usage limit reached/i;
 // 'path "setup.sh" does not exist': the runner lost the case's scaffold, and 13 runs of one
 // level never started on 2026-10-11, but were counted as failures.
-export const NOT_STARTED = /scaffold failed|failed to authenticate|oauth [\w ]*expired|path "[^"]+" does not exist/i;
+// "Not logged in · Please run /login": a laptop whose `claude` was never signed in, on
+// 2026-12-18. Every run stopped there and was graded as 0/3 of a real task.
+export const NOT_STARTED = /scaffold failed|failed to authenticate|oauth [\w ]*expired|path "[^"]+" does not exist|not logged in\W+please run \/login/i;
 
 // What a task's no-Mellu.mate result depends on: the Claude Code version, the run
 // settings, the task's own files, its day one if it has one, and the shared sample
@@ -671,16 +694,24 @@ async function main() {
     style: arg('--style', null),
     // --prompts <level>: the tasks in the words of evals/prompt-levels/<level>/, in both arms.
     prompts: arg('--prompts', null),
+    // --add-rules <file>: lines added to rules/workflow.md in a copy, for the Mellu.mate arm only.
+    rules: arg('--add-rules', null),
     saveDir: join(RESULTS, `outcome-${new Date().toISOString().replace(/[:.]/g, '-')}` +
-      `${arg('--style', null) ? `-${arg('--style')}` : ''}${arg('--prompts', null) ? `-prompts-${arg('--prompts')}` : ''}`),
+      `${arg('--style', null) ? `-${arg('--style')}` : ''}${arg('--prompts', null) ? `-prompts-${arg('--prompts')}` : ''}` +
+      `${arg('--add-rules', null) ? '-added-rules' : ''}`),
   };
+  if (opts.rules && !flag('--with-only')) {
+    throw new Error('--add-rules changes only the Mellu.mate arm, so compare it with a run without it: add --with-only');
+  }
   if (opts.shell && process.platform === 'win32') {
     throw new Error('--shell needs a sandbox, and native Windows has none. Run this under WSL2 or Linux.');
   }
 
   const version = claude(['--version']).stdout?.trim() ?? 'unknown';
   let withArm;
-  const styled = opts.style || opts.prompts ? variantPlugin({ style: opts.style, prompts: opts.prompts }) : null;
+  const styled = opts.style || opts.prompts || opts.rules
+    ? variantPlugin({ style: opts.style, prompts: opts.prompts, rules: opts.rules && resolve(opts.rules) })
+    : null;
   try {
     withArm = await runArm('with Mellu.mate', styled ?? root, opts);
   } finally {
@@ -733,7 +764,8 @@ async function main() {
     `Outcome benchmark - ${version}, ${opts.model}, ${opts.runs} run(s) per case` +
       (opts.shell ? ', shell allowed' : ', no shell (see the note below)') +
       (opts.style ? `, Mellu.mate with the "${opts.style}" output style` : '') +
-      (opts.prompts ? `, tasks worded as "${opts.prompts}"` : ''),
+      (opts.prompts ? `, tasks worded as "${opts.prompts}"` : '') +
+      (opts.rules ? `, Mellu.mate with the lines in ${opts.rules} added to its rules` : ''),
     '',
     '| task | works, with Mellu.mate | works, without | cost per run, with | cost per run, without |',
     '|---|---|---|---|---|',
