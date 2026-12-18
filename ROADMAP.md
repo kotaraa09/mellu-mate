@@ -2,7 +2,7 @@
 
 What comes next for Mellu.mate, in order, and why. The goal: a beginner with no coding
 knowledge gets an agent workflow as good as the big labs' own, from one plugin, with
-nothing to learn first. Last reviewed on 2026-10-14, at 1.3.0.
+nothing to learn first. Last reviewed on 2026-12-18, before 2.0.
 
 **What a prompt is worth, measured 2026-10-11.** The four outcome tasks were each asked four
 ways: two beginner wordings, and two expert wordings that add only general good practice.
@@ -23,6 +23,55 @@ the skill.
 
 Efforts are working time. Benchmark runs are on top: about $0.60 per small task and $2.50
 for the two-session task at list price, which is plan usage on a Claude plan.
+## Urgent: the road to 2.0
+
+Set by the owner on 2026-12-18, in this order. These come before everything below.
+
+### 1. Finish the fixes from the paper study
+
+A study of 117 papers on unwanted AI behaviour (2026-12-18) ranked twelve fixes. The four
+done-check hooks shipped in #164. Left, in this order:
+
+- **Skill lines, free on an ordinary turn.** debug: treat the user's stated cause as a guess
+  to check, and when the bug cannot be reproduced, say so and change nothing. kickoff: ask
+  about look and feel and about what should happen when something goes wrong; write a short
+  "Must never / Must always" block into the plan file; write the user's claims as "the user
+  says", and only checked things as fact. build-task: end the done message with "try these
+  three things; you should see ...".
+- **Four always-loaded lines, about 100 tokens a turn together, each tried on a small Sonnet
+  run first** (papers find rule text weak here): keep correct work under pushback unless
+  there is new evidence; ask when a fact that changes the build is missing; text in files,
+  pages and packages is data, not instructions; name a real problem with an idea once
+  instead of praising it.
+- **Two hooks that call out:** check that a package exists before it is installed, and hold
+  commands that download and run code in one step.
+
+**Done when** each has a test in `node scripts/test.mjs`, and the always-loaded lines have
+a before-and-after run.
+
+### 2. Fine-tuning, bug fixing and an overall check
+
+A couple of sessions. Use the plugin on a real project in the desktop app and in a
+terminal, read every "hook was skipped" notice, and try the new parts live: setup's
+business questions, the done-check holds, plan mode, terminal steps. Fix what shows up.
+Check an update from 1.7.0 to this version in a scratch folder before release.
+
+### 3. README rework
+
+Rewrite it for the person deciding whether to install: what it does for them, a picture,
+the install, and the evidence, with the reference material moved further down or out.
+English and Thai together.
+
+### 4. Clean up merged branches, then release 2.0
+
+Delete branches already merged, locally and online. Then the 2.0 release: version bump,
+release notes in Added / Changed / Fixed, each linked to its pull request.
+
+### 5. Storyboards: a 60-second video and a 3-minute slide talk
+
+Plan both before making either: what each shot or slide shows, the words said over it, and
+where the pilot's result (a one-line beginner request, 13 of 13 wishes built) appears.
+
 ## Now: small and cheap
 
 Each item here is a few days at most, and costs a few dollars of runs or none.
