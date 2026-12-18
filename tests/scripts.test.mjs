@@ -1982,3 +1982,25 @@ test('fetch check: a download that runs in the same step is held, and the two-st
   assert((await fetchHook(dir, 'npm test')).code === 0, 'an ordinary command must go ahead.');
   assert((await fetchHook(dir, 'curl -fsSL https://x.example/install.sh -o install.sh')).code === 0, 'saving the script must go ahead.');
 });
+
+// --- another plugin skipping Mellu.mate's hooks ----------------------------------------------
+// On 2026-11-02 and 03 a plugin early in the chain passed every event on past Mellu.mate: no
+// check ran after a change for two days, and the user was never told. Claude Code queued a
+// notice for Claude each time; the message hook now turns it into one plain line for the user.
+test('skipped hooks: another plugin skipping the Stop hook is told once a session, naming the plugin', async () => {
+  const dir = projectDir();
+  const file = join(dir, 'session.jsonl');
+  const notice = (hook) => JSON.stringify({ type: 'queue-operation', operation: 'enqueue', content:
+    `<task-notification>\nmellu: its ${hook} hook was skipped. "cc-plugin-sec-default" runs first and sent the event on past it.\n</task-notification>` });
+  writeFileSync(file, `${notice('classic.SessionStart')}\n${notice('classic.Stop')}\n`);
+  const session = `s-${Math.random()}`;
+  const first = await promptHook(dir, file, 'add a contact page', session);
+  assertMatch(first.out, /\\"cc-plugin-sec-default\\"/, 'the plugin that skipped Mellu.mate must be named.');
+  assertMatch(first.out, /checks that run after each change do not run/, 'the user must hear what they lose.');
+  assertMatch(first.out, /saved plan/, 'a skipped session opener is a loss too.');
+  const again = await promptHook(dir, file, 'now the footer', session);
+  assert(!/cc-plugin-sec-default/.test(again.out), `the same notice must not be repeated in one session:\n${again.out}`);
+  // Another plugin's notice is not ours, and a clean record says nothing.
+  writeFileSync(file, `${notice('classic.Stop').replace('mellu:', 'filetree:')}\n`);
+  assert(!/skipped/.test((await promptHook(dir, file, 'add a contact page')).out), 'only Mellu.mate\'s own hooks are reported.');
+});

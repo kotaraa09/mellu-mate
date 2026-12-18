@@ -28,6 +28,7 @@ import { locations } from './locations.mjs';
 import { isGo, isOpen as planningOpen, isSetup, close as closePlanning, open as openPlanning, typesPlanningSkill, SETUP_GO, PLAN_MODE } from './plan-gate.mjs';
 import { markBug } from './bug-test.mjs';
 import { markTurn } from './turn-check.mjs';
+import { skippedNote } from './skipped-hooks.mjs';
 
 // History, in tokens, beyond what the session's first request carried. That first request
 // is Claude Code's own prompt, tools and project files - a floor no /clear removes - so it
@@ -262,6 +263,8 @@ function main() {
   // Where this turn starts, for the done check's test and changed-file checks; see turn-check.mjs.
   markTurn(root, payload.session_id);
   const nudges = [
+    // Another plugin kept Claude Code from running ours: the user hears it once. See skipped-hooks.mjs.
+    skippedNote(payload.transcript_path, payload.session_id),
     go,
     // Typed, the skill never passes through the Skill tool, where plan-gate.mjs says this.
     payload.permission_mode === 'plan' && typesPlanningSkill(prompt) ? PLAN_MODE : null,
@@ -279,7 +282,7 @@ function main() {
   // With nothing else to say, a long session still gets the user's language; see language.mjs.
   const nudgeText = withLanguage(nudges.join('\n\n'), prompt) || languageReminder(prompt, transcriptBytes(payload.transcript_path));
   // Outside cheap mode there is nothing to measure, so the transcript - which can run to
-  // megabytes - is not read.
+  // megabytes - is not read here. skipped-hooks.mjs reads only what it gained since the last message.
   if (!cheap) return say(nudgeText);
   const history = payload.transcript_path ? historyTokens(payload.transcript_path) : null;
   if (history === null) return say(nudgeText);

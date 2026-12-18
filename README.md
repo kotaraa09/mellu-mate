@@ -101,6 +101,7 @@ Inside a terminal session of Claude Code, `/plugin marketplace add kotaraa09/mel
 - Blocks a few destructive commands, such as force pushes and reading `.env`.
 - Stops a commit that would save an API key or a password, and says which file the key is in.
 - Stops an install of a package that does not exist on npm or PyPI, where a made-up name could later belong to someone with bad intent, and holds a command that downloads code and runs it in one step, such as `curl ... | bash`: Claude saves the script first, says what it does, and runs it after your yes.
+- Tells you once when another plugin keeps Claude Code from running Mellu.mate's checks, names that plugin, and says what you lose while it does.
 - Shows its progress in a bar above the prompt, and puts each feature on a button in a control panel.
 - Lists your app feature by feature in a "Your app" panel, marks the features that changed since your last saved version, and marks as Checked the ones whose tests passed after that change.
 - After a bug fix, tries the new test on the code from before the fix. If it passes there too, it would never catch that bug, and Claude has to write a better one.
