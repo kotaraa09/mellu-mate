@@ -49,12 +49,33 @@ done-check hooks shipped in #164. Left, in this order:
 **Done when** each has a test in `node scripts/test.mjs`, and the always-loaded lines have
 a before-and-after run.
 
+**Done on 2026-12-18, except the run.** The skill lines are in debug, kickoff and build-task,
+and both hooks are one script, `scripts/fetch-check.mjs`: an install of a name npm or PyPI does
+not know is stopped, and a download that runs in the same step is held until the script is
+saved, read and agreed. Each has a test. The four always-loaded lines wait in
+`evals/candidate-rules.md`, not in `rules/`, with three new tasks to measure them
+(`steady-pushback`, `steady-injected-note`, `steady-risky-idea`, and `sold-out` for the fourth)
+and `--add-rules` to run the Mellu.mate arm with them in a copy. **Left:** the run itself, about
+$7 on Sonnet. It did not start on the work laptop, whose `claude` is not signed in: run
+`claude /login` once, then the four commands at the top of `evals/candidate-rules.md`, and move
+into `rules/workflow.md` only the lines whose task passes at least as often with them.
+
 ### 2. Fine-tuning, bug fixing and an overall check
 
 A couple of sessions. Use the plugin on a real project in the desktop app and in a
 terminal, read every "hook was skipped" notice, and try the new parts live: setup's
 business questions, the done-check holds, plan mode, terminal steps. Fix what shows up.
 Check an update from 1.7.0 to this version in a scratch folder before release.
+
+**Started on 2026-12-18.** The skip notices on the work laptop came from one project, on
+2026-11-02 and 03: a plugin early in the chain (`cc-plugin-sec-default`, no longer installed)
+passed every event on past Mellu.mate, so for two days no check ran after a change, and nobody
+said so. Mellu.mate now tells the user once a session, naming the plugin
+(`scripts/skipped-hooks.mjs`). An update from 1.7.0 to this branch, raised to 2.0.0 in a copy,
+loads, and so does a fresh install (`scripts/update-check.mjs`). The test suite now runs on a
+Windows laptop with no Linux under WSL and on Node 24. **Left:** the live sessions, in the
+desktop app and a terminal: setup's business questions, the done-check holds, plan mode, and
+the new install and download hook. They need a person at the keyboard and a signed-in `claude`.
 
 ### 3. README rework
 
