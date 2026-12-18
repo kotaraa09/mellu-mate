@@ -38,7 +38,7 @@
 | 4 | อัดหน้าเว็บด้วย Playwright (มือถือและหน้าเจ้าของร้าน) | Claude | น้อย |
 | 5 | รันโจทย์หน้าร้านสองแบบ: Claude ธรรมดา กับ `/mellu:phenomenal` พร้อมรายงานกรรมการ | Claude | สูงสุดในทุกขั้น หลายดอลลาร์ ใช้เวลานาน |
 | 6 | รัน eureka, blueprint, montage กับโปรเจกต์ร้าน | Claude | ราว $0.20 ถึง $0.50 |
-| 7 | ติดตั้ง HyperFrames และลอง render ทดสอบบน Windows | Claude | น้อย แต่ต้องดาวน์โหลด Chrome สำหรับ render |
+| 7 | ติดตั้ง HyperFrames และลอง render ทดสอบบน Windows **เสร็จ 19 ธ.ค.: FFmpeg 9.1 (winget), `hyperframes` 0.10.46 ใน `clip/`, render ภาษาไทย 1920×1080 ผ่าน ตั้ง `HYPERFRAMES_TELEMETRY=0` ทุกครั้ง** | Claude | น้อย แต่ต้องดาวน์โหลด Chrome สำหรับ render |
 | 8 | เขียนฉากทั้ง 8 ช่วงเป็น HTML ตาม style.md, ใส่เพลงและซับ แล้ว render | Claude | ใช้ลิมิตของการคุยมากที่สุด |
 | 9 | ทำสไลด์ 7 แผ่นจาก HTML ชุดเดียวกัน และ PDF สำรอง **ทำแล้ว 19 ธ.ค.: [slides/index.html](slides/index.html) และ `slides/slides.pdf` ยังรอคลิป `slides/clip.mp4`** | Claude | ปานกลาง |
 
