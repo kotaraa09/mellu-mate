@@ -727,3 +727,22 @@ test('bench: --add-rules adds lines to the rules in a copy, without comments, an
   try { variantPlugin({ rules: join(repoRoot, 'evals', 'no-such-file.md') }); } catch (e) { refused = e.message; }
   assert(/--add-rules: no file/.test(refused), `a missing file must be refused, not run as the shipped rules: ${refused}`);
 });
+
+// The runner leaves a session file named after a saved conversation's sessionId in the case's
+// own folder; it is runner output, and it changed the case's fingerprint (2026-12-18).
+test('bench: the session file the runner leaves beside a saved conversation is removed, and nothing else', async () => {
+  const { removeHistoryCopies } = await import('../scripts/bench.mjs');
+  const outcomes = mkdtempSync(join(tmpdir(), 'mellu-outcomes-'));
+  try {
+    const dir = join(outcomes, 'outcome-steady-pushback');
+    cpSync(caseDir('outcome-steady-pushback'), dir, { recursive: true });
+    const session = JSON.parse(readFileSync(join(dir, 'history.jsonl'), 'utf8').split('\n')[0]).sessionId;
+    writeFileSync(join(dir, `${session}.jsonl`), '{}\n');
+    writeFileSync(join(dir, 'other.jsonl'), '{}\n');
+    removeHistoryCopies(outcomes);
+    assert(!existsSync(join(dir, `${session}.jsonl`)), 'the runner\'s session file must be removed');
+    for (const f of ['history.jsonl', 'case.yaml', 'check.mjs', 'other.jsonl']) assert(existsSync(join(dir, f)), `${f} must stay`);
+  } finally {
+    rmSync(outcomes, { recursive: true, force: true });
+  }
+});

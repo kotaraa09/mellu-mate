@@ -194,8 +194,11 @@ Copy `${CLAUDE_PLUGIN_ROOT}/rules/*.md` into `.claude/rules/`, then create:
 - `docs/ARCHITECTURE.md` — stack and where things live.
 - `docs/DECISIONS.md` — seed with the choices you made for them, each with a one-line reason.
 - `docs/STATE.md` — from the template below. Fill its **Must never / Must always** block from
-  question 3: at most three lines each, in the user's words, only what they said or picked. In
-  adopt mode, add the block to an existing plan file rather than replacing anything.
+  question 3: at most three lines each, in the user's words, only what they said or picked. Keep
+  the heading exactly as written, in English, whatever language the rest is in: every session
+  finds the block by that name. In adopt mode the code cannot tell you these, so ask what must
+  never happen and what must always hold; add the block to an existing plan file rather than
+  replacing anything, and leave it out if they have nothing to add.
 - `design/tokens.md` — colors, type scale, spacing, radii. Only if the project has a UI.
 - `.claude/settings.local.json` with `{ "outputStyle": "mellu:plain" }` — unless they said
   no to plain answers, and right after the first form rather than here. Keep any other key the

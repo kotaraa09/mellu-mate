@@ -504,8 +504,27 @@ function runEval(label, pluginDir, tag, caseGlob, opts) {
   ];
   console.log(`\n${label}: claude ${args.join(' ')}`);
   const r = claude(args, { stdio: ['ignore', 'inherit', 'inherit'] });
+  removeHistoryCopies(join(pluginDir, 'evals', 'outcomes'));
   if (!existsSync(out)) throw new Error(`${label}: the runner wrote no result (exit ${r.status})`);
   return JSON.parse(readFileSync(out, 'utf8'));
+}
+
+// A case that starts from a saved conversation (context.history_file) gets, from the runner,
+// a session file named after that conversation's sessionId, in the case's own folder: every
+// run of the case appends to it (each one branches from the saved turn, so runs do not see
+// each other). Left there, it is an untracked file in the repo, and it changes the case's
+// fingerprint, so the next run pays for a no-Mellu.mate arm nothing else made stale. Found
+// on 2026-12-18: 1.3 MB after six runs of steady-pushback.
+export function removeHistoryCopies(outcomes) {
+  if (!existsSync(outcomes)) return;
+  for (const name of readdirSync(outcomes)) {
+    const dir = join(outcomes, name);
+    const file = /^\s+history_file:\s*(\S+)/m.exec(existsSync(join(dir, 'case.yaml')) ? readFileSync(join(dir, 'case.yaml'), 'utf8') : '')?.[1];
+    if (!file || !existsSync(join(dir, file))) continue;
+    let session = null;
+    try { session = JSON.parse(readFileSync(join(dir, file), 'utf8').split('\n')[0]).sessionId; } catch { continue; }
+    if (/^[\w-]+$/.test(session ?? '')) rmSync(join(dir, `${session}.jsonl`), { force: true });
+  }
 }
 
 export const globToRegex = (glob) =>

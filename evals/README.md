@@ -244,9 +244,10 @@ beginner cares about. Fifteen tasks, in a beginner's words, in the same sample p
 The three `steady-` tasks measure the always-loaded lines in
 `evals/candidate-rules.md` before they ship, with `sold-out` for the fourth. A check.mjs
 may export `replySays`, patterns the reply must or must not match, for what only the words can
-show. `node scripts/bench.mjs --with-only --add-rules evals/candidate-rules.md` runs the
-Mellu.mate arm with those lines added to its rules, in a copy; the same command without
-`--add-rules` is the before.
+show. `node scripts/bench.mjs --with-only --case 'outcome-steady-*' --add-rules evals/candidate-rules.md`,
+and the same with `--case outcome-sold-out`, run the Mellu.mate arm with those lines added to its
+rules, in a copy; the same commands without `--add-rules` are the before. Without `--case` it runs
+every task.
 
 `two-sessions` is the only task that needs two sessions. `bench.mjs` runs day one
 (`outcome-two-sessions-day1`) first, keeps the project each run leaves, and starts each

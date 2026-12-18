@@ -21,9 +21,8 @@ import { tmpdir } from 'node:os';
 // A record seen for the first time is read whole, up to this much from its end.
 const MAX_READ = 64 * 1024 * 1024;
 
-// The record writes the notice inside JSON, so its quotes may be escaped. A "\n" before it is a
-// line break as the record stores one, in two characters, and not part of a longer name.
-const NOTICE = /(?:\\n|(?<![\w-]))mellu: its ([\w.]+) hook was skipped\.\s*\\*"([^"\\]+)\\*" runs first/g;
+// The notice as Claude Code words it, read from the record's own entry, so no escaping is left.
+const NOTICE = /(?:^|\n)mellu: its ([\w.-]+) hook was skipped\.\s*"([^"]+)" runs first/g;
 
 // What the user loses when that hook does not run, in plain words.
 const LOSS = {
@@ -33,7 +32,8 @@ const LOSS = {
   'session.compact': 'the plan is not carried over when the conversation is compacted',
 };
 
-// The text of the record from `from` to its end, and where that end is.
+// The whole lines of the record from `from` on, and where the last whole line ends. A line
+// Claude Code is still writing is left for the next message, not skipped for good.
 function readFrom(path, from) {
   let fd;
   try {
@@ -42,7 +42,9 @@ function readFrom(path, from) {
     const start = size < from ? 0 : Math.max(from, size - MAX_READ);
     const buf = Buffer.alloc(size - start);
     readSync(fd, buf, 0, buf.length, start);
-    return { text: buf.toString('utf8'), end: size };
+    const lastBreak = buf.lastIndexOf(0x0a);
+    if (lastBreak === -1) return { text: '', end: start };
+    return { text: buf.subarray(0, lastBreak + 1).toString('utf8'), end: start + lastBreak + 1 };
   } catch {
     return { text: '', end: from };
   } finally {
@@ -50,10 +52,18 @@ function readFrom(path, from) {
   }
 }
 
-// [{ hook, plugin }] in a piece of the record, each pair once.
+// [{ hook, plugin }] in a piece of the record, each pair once. Only entries Claude Code queued
+// itself count: a file Claude read, a tool's output or a pasted message can hold the same words,
+// and this repository's own tests do.
 export function skippedIn(text) {
   const seen = new Map();
-  for (const m of String(text).matchAll(NOTICE)) seen.set(`${m[1]}|${m[2]}`, { hook: m[1], plugin: m[2] });
+  for (const line of String(text).split('\n')) {
+    if (!line.includes('hook was skipped')) continue;
+    let entry;
+    try { entry = JSON.parse(line); } catch { continue; }
+    if (entry?.type !== 'queue-operation' || typeof entry.content !== 'string') continue;
+    for (const m of entry.content.matchAll(NOTICE)) seen.set(`${m[1]}|${m[2]}`, { hook: m[1], plugin: m[2] });
+  }
   return [...seen.values()];
 }
 
@@ -63,7 +73,10 @@ export function skippedNote(transcriptPath, sessionId, { dir = join(tmpdir(), 'm
   if (!transcriptPath) return null;
   const stateFile = join(dir, `${String(sessionId ?? 'none').replace(/[^\w-]/g, '_')}.json`);
   let state = { offset: 0, told: [] };
-  try { if (existsSync(stateFile)) state = { ...state, ...JSON.parse(readFileSync(stateFile, 'utf8')) }; } catch { /* start over */ }
+  try {
+    const saved = existsSync(stateFile) ? JSON.parse(readFileSync(stateFile, 'utf8')) : null;
+    if (Number.isInteger(saved?.offset) && Array.isArray(saved?.told)) state = { offset: saved.offset, told: saved.told.map(String) };
+  } catch { /* start over */ }
   const { text, end } = readFrom(transcriptPath, state.offset);
   const fresh = skippedIn(text).filter(({ hook, plugin }) => !state.told.includes(`${hook}|${plugin}`));
   try {

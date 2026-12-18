@@ -264,7 +264,8 @@ function main() {
   markTurn(root, payload.session_id);
   const nudges = [
     // Another plugin kept Claude Code from running ours: the user hears it once. See skipped-hooks.mjs.
-    skippedNote(payload.transcript_path, payload.session_id),
+    // Never at the cost of the message: a failure here says nothing.
+    (() => { try { return skippedNote(payload.transcript_path, payload.session_id); } catch { return null; } })(),
     go,
     // Typed, the skill never passes through the Skill tool, where plan-gate.mjs says this.
     payload.permission_mode === 'plan' && typesPlanningSkill(prompt) ? PLAN_MODE : null,

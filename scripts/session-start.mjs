@@ -105,11 +105,22 @@ function opener(md, plan = 'docs/STATE.md') {
 }
 
 // The user's "Must never / Must always" lines, which kickoff writes into the plan file. A
-// line still holding kickoff's "<such as ...>" placeholder is not a rule yet.
+// bullet or a numbered line starts a rule, and an indented line goes on with it. Only kickoff's
+// own "<such as ...>" placeholder is left out: "never edit the <head> of the page" is a rule.
+const RULES_MAX = 20;
 function mustRules(md) {
   const s = sections(String(md ?? ''));
   const key = Object.keys(s).find((k) => /^must never\b/i.test(k));
-  return (s[key] ?? []).filter((l) => /^\s*[-*]\s+\S/.test(l) && !/<[^>]+>/.test(l)).map((l) => l.trim()).slice(0, 12);
+  const rules = [];
+  for (const line of s[key] ?? []) {
+    if (/^\s*([-*]|\d+[.)])\s+\S/.test(line)) rules.push(line.trim());
+    else if (rules.length && /^\s+\S/.test(line)) rules[rules.length - 1] += ` ${line.trim()}`;
+    else if (/\S/.test(line)) rules.push(`- ${line.trim()}`);
+  }
+  const real = rules.filter((r) => !/<such as [^>]*>/i.test(r));
+  return real.length > RULES_MAX
+    ? [...real.slice(0, RULES_MAX), `(and ${real.length - RULES_MAX} more in the plan file: read them before a change)`]
+    : real;
 }
 
 // The study of 117 papers (2026-12-18): the first compaction drops about a third of a

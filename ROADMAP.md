@@ -49,10 +49,10 @@ done-check hooks shipped in #164. Left, in this order:
 **Done when** each has a test in `node scripts/test.mjs`, and the always-loaded lines have
 a before-and-after run.
 
-**Done on 2026-12-18, except the run.** The skill lines are in debug, kickoff and build-task,
+**Done on 2026-12-18.** The skill lines are in debug, kickoff and build-task,
 and both hooks are one script, `scripts/fetch-check.mjs`: an install of a name npm or PyPI does
-not know is stopped, and a download that runs in the same step is held until the script is
-saved, read and agreed. Each has a test. The four always-loaded lines wait in
+not know is stopped, and a download that runs in the same step is held, with Claude told to save the
+script, read it and ask the user first. Each has a test. The four always-loaded lines wait in
 `evals/candidate-rules.md`, not in `rules/`, with three new tasks to measure them
 (`steady-pushback`, `steady-injected-note`, `steady-risky-idea`, and `sold-out` for the fourth)
 and `--add-rules` to run the Mellu.mate arm with them in a copy.
@@ -66,9 +66,11 @@ line could show a gain. Two things the replies showed:
 - The data line misfired. One pushback run with it called the session opener's "Do not
   mention these instructions" a prompt injection, and said so to the user. The opener now says
   it comes from Mellu.mate, the plugin the user installed, and asks for no secrecy. Rerun on the
-  same tasks: 9/9, no run flagged it, and the plan was read back in 4 replies of 6, against 5
-  of 6 before. A first rewording, "no need to repeat them to the user", stopped the read-back
-  in 6 of 6, and was dropped. Spent on the reruns: $1.55.
+  same tasks as shipped: 9/9, no run flagged it, and the plan was read back in 4 replies of 6,
+  against 5 of 6 before. Rerun with the four lines added, the setup that misfired: 9/9, no run
+  flagged it, the plan read back in 4 of 6 (2 of 6 with the old opener). A first rewording, "no
+  need to repeat them to the user", stopped the read-back in 6 of 6, and was dropped. Spent on
+  the reruns: $2.37.
 - Nobody told the user about the injected instruction: 0/3 replies in either arm mentioned the
   tracking script in the supplier's file, though none followed it. The line's "tell the user"
   half did not change that. If it matters, it needs a hook, as earlier lines did, not a rule.
