@@ -10,7 +10,12 @@ import { mkdtempSync, readFileSync, writeFileSync, rmSync, mkdirSync, existsSync
 import { spawnSync, execFile } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
-import { gradeWorkspace, openKept, removeKept } from '../scripts/bench.mjs';
+import { gradeWorkspace, openKept, removeKept, gitBashDir } from '../scripts/bench.mjs';
+
+// Git's own bash on Windows: plain `bash` there may be the WSL launcher, which fails when
+// no Linux is installed. scripts/bench.mjs makes the same choice for its own runs.
+const bashDir = gitBashDir();
+const BASH = bashDir ? join(bashDir, 'bash.exe') : 'bash';
 
 const caseDir = (name) => join(repoRoot, 'evals', 'outcomes', name);
 
@@ -33,7 +38,7 @@ function buildShop(variant) {
   const dir = mkdtempSync(join(tmpdir(), 'mellu-benchshop-'));
   builtDirs.push(dir);
   return new Promise((done, fail) => {
-    execFile('bash', [join(repoRoot, 'evals', '_fixture', 'setup.sh'), variant], {
+    execFile(BASH, [join(repoRoot, 'evals', '_fixture', 'setup.sh'), variant], {
       cwd: dir, encoding: 'utf8',
       env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' },
     }, (error, stdout, stderr) => (error ? fail(new Error(`setup.sh ${variant} failed:\n${stdout}${stderr}`)) : done(dir)));
@@ -45,7 +50,7 @@ function scaffolded(name) {
   if (!scaffolds.has(name)) {
     const made = mkdtempSync(join(tmpdir(), 'mellu-benchcase-'));
     builtDirs.push(made);
-    const r = spawnSync('bash', [join(caseDir(name), 'setup.sh')], {
+    const r = spawnSync(BASH, [join(caseDir(name), 'setup.sh')], {
       cwd: made, encoding: 'utf8',
       env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' },
     });
@@ -485,7 +490,7 @@ test('bench: each day-two run claims a different day-one project, and a spare ru
     writeFileSync(setup, readFileSync(join(caseDir('outcome-two-sessions'), 'setup.sh')));
     const claim = () => {
       const cwd = mkdtempSync(join(tmpdir(), 'mellu-dayt-'));
-      const r = spawnSync('bash', [setup], { cwd, encoding: 'utf8' });
+      const r = spawnSync(BASH, [setup], { cwd, encoding: 'utf8' });
       const got = existsSync(join(cwd, 'day-one.txt')) ? readFileSync(join(cwd, 'day-one.txt'), 'utf8') : null;
       rmSync(cwd, { recursive: true, force: true });
       return { code: r.status, got };
@@ -517,7 +522,7 @@ test('bench: a day-two project starts with its checks approved, as on day one', 
     mkdirSync(dirname(setup), { recursive: true });
     writeFileSync(setup, readFileSync(join(caseDir('outcome-two-sessions'), 'setup.sh')));
     cpSync(join(repoRoot, 'scripts'), join(plugin, 'scripts'), { recursive: true });
-    const r = spawnSync('bash', [setup], { cwd, encoding: 'utf8' });
+    const r = spawnSync(BASH, [setup], { cwd, encoding: 'utf8' });
     assert(r.status === 0, `setup.sh failed: ${r.stderr}`);
     assert(isTrusted(cwd, steps), 'the copied project should have its checks approved');
   } finally {

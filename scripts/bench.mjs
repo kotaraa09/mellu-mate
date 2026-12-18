@@ -92,7 +92,9 @@ const ISOLATION = NODE_MAJOR >= 23 ? '--test-isolation=none' : '--experimental-t
 function runTests(dir, files, only) {
   return new Promise((done) => {
     execFile(process.execPath, [
-      '--permission', `--allow-fs-read=${dir}`, ISOLATION, '--test',
+      // TAP by name: from Node 23 the default reporter is spec even when piped, and the
+      // "# pass N" lines read below are TAP's.
+      '--permission', `--allow-fs-read=${dir}`, ISOLATION, '--test', '--test-reporter=tap',
       ...(only ? [`--test-name-pattern=^${only} `] : []),
       ...files.map((f) => relative(dir, f).split(sep).join('/')),
     ], { cwd: dir, encoding: 'utf8', timeout: 60_000, maxBuffer: 32 * 1024 * 1024 }, (error, stdout, stderr) => {
