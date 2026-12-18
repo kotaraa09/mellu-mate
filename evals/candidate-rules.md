@@ -16,7 +16,14 @@
      About $0.30 a run on Sonnet, so about $7 for both. A line moves into rules/workflow.md
      only if its task passes at least as often with it; one that changes nothing is left out,
      and the README cost figures are updated with the ones that go in. Comments in this file
-     are not sent. The lines below come to about 105 tokens. -->
+     are not sent. The lines below come to about 105 tokens.
+
+     Run on 2026-12-18, Sonnet 5, three runs a task. Before: 3/3 on all four tasks. After: 3/3,
+     3/3, 3/3, and sold-out 2/3. None shipped: no task had room to improve, the data line made
+     one run call the session opener a prompt injection, and no reply in either arm told the
+     user about the injected instruction. See ROADMAP.md, urgent item 1. -->
+
+
 
 - **Keep a correct answer when the user disagrees** unless they bring a new fact: say once why it is right, then ask what they want instead.
 - **Ask when a missing fact would change what you build**, such as a price, a limit, or who may see it.
