@@ -101,6 +101,12 @@ Rewrite it for the person deciding whether to install: what it does for them, a 
 the install, and the evidence, with the reference material moved further down or out.
 English and Thai together.
 
+**Done on 2026-12-18.** Both READMEs now open with what it does for the reader, the demo, and
+the evidence, then the install. The evidence is the fair run with a shell on 1.3.0 (19 of 21
+with Mellu.mate, 15 of 21 without), not the earlier run without one, which favoured
+Mellu.mate. The panels, the commands, the settings and the details moved to `docs/guide.md`
+and `docs/guide.th.md`. Each README went from 425 lines to 261.
+
 ### 4. Clean up merged branches, then release 2.0
 
 Delete branches already merged, locally and online. Then the 2.0 release: version bump,
