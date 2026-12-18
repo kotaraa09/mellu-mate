@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mellu.mate · Demo Day</title>
+<!-- Slides for RAISE-2 Demo Day, from slides.md and style.md. Right/left or space to move, N for the
+     speaker's words, F for full screen. Printing gives one page per slide: slides.pdf is the backup, made with headless Chrome --print-to-pdf. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Mitr:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#FFFAF2; --grid:#E3ECF7; --night:#272433; --ink:#2c2a33; --soft:#6d6180;
+  --pink:#F6C6D4; --mint:#BFE8D6; --butter:#FBE7A8; --sky:#C4DDF5; --lilac:#DCCCF2; --peach:#F9D2B8;
+  --pink-ink:#a3324f; --mint-ink:#23704f; --lilac-ink:#5b3f8f;
+  --shadow:0 10px 0 -2px #d9cdee, 0 18px 30px -10px rgba(91,63,143,.35);
+  --in:cubic-bezier(0.16,1,0.3,1); --out:cubic-bezier(0.7,0,0.84,0); --move:cubic-bezier(0.65,0,0.35,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#1c1a24;overflow:hidden}
+body{font-family:Anuphan,"Segoe UI",sans-serif;color:var(--ink)}
+.stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0}
+.slide{position:absolute;inset:0;overflow:hidden;background:var(--paper);
+  background-image:linear-gradient(var(--grid) 2px,transparent 2px),linear-gradient(90deg,var(--grid) 2px,transparent 2px);
+  background-size:48px 48px;visibility:hidden;opacity:0;transition:opacity .53s var(--out),visibility 0s .53s}
+.slide.on{visibility:visible;opacity:1;transition:opacity .8s var(--in)}
+h1,h2,.big,.mitr{font-family:Mitr,"Segoe UI",sans-serif;font-weight:500;line-height:1.35}
+.src{position:absolute;left:72px;bottom:40px;font-size:20px;color:var(--soft);max-width:1700px}
+.ph{background:#fff0f4;border:3px dashed var(--pink-ink);color:var(--pink-ink);border-radius:12px;padding:0 12px;white-space:nowrap}
+
+/* stickers: white die-cut edge, lavender shadow, pressed on from 104% */
+.st{background:#fff;border:8px solid #fff;border-radius:28px;box-shadow:var(--shadow);position:relative}
+.st>.in{border-radius:20px;height:100%;padding:28px 34px}
+.slide.on .pop{animation:pop .5s var(--in) both}
+@keyframes pop{from{transform:scale(1.04) translateY(-14px);opacity:0;box-shadow:none}to{transform:none;opacity:1}}
+.slide.on .rise{animation:rise .6s var(--in) both}
+@keyframes rise{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.slide.on .drift{animation:drift 14s linear both}
+@keyframes drift{from{transform:scale(1)}to{transform:scale(1.035)}}
+.d1{animation-delay:.12s!important}.d2{animation-delay:.24s!important}.d3{animation-delay:.36s!important}
+.d4{animation-delay:.48s!important}.d5{animation-delay:.6s!important}.d6{animation-delay:.72s!important}
+
+/* 1 */
+.s1 .hero{position:absolute;left:310px;top:90px;width:1300px}
+.s1 .hero img{width:100%;display:block;border-radius:30px}
+.s1 .line{position:absolute;left:0;right:0;bottom:120px;text-align:center}
+.s1 h1{font-size:96px;margin:0 0 6px;font-weight:600}
+.s1 p{font-family:Mitr;font-size:44px;margin:0;color:var(--soft)}
+
+/* 2: a pen line from left to right with five pink cards */
+.s2 .track{position:absolute;inset:0}
+.s2 svg.pen{position:absolute;left:0;top:0}
+.s2 .pen path{stroke:#c9b7e6;stroke-width:7;fill:none;stroke-dasharray:14 16;stroke-linecap:round}
+.s2 .card{position:absolute;width:520px}
+.s2 .card .in{background:var(--pink);font-size:36px;line-height:1.45}
+.s2 .card .in b{display:block;font-family:Mitr;font-weight:500;font-size:46px;color:var(--pink-ink);margin-bottom:4px}
+.s2 .card small{display:block;font-size:22px;color:var(--soft);margin-top:10px}
+.s2 .card.first .in{background:var(--mint)}.s2 .card.first .in b{color:var(--mint-ink)}
+.s2 .glyph{position:absolute;right:-26px;top:-34px;width:86px;height:86px;border-radius:50%;background:#fff;box-shadow:var(--shadow);display:grid;place-items:center}
+
+/* 3: three numbers */
+.s3 .row{position:absolute;left:96px;right:96px;top:170px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:56px}
+.s3 .card{height:640px}
+.s3 .card .in{background:var(--pink);display:flex;flex-direction:column;justify-content:space-between}
+.s3 .num{font-family:Anuphan;font-weight:700;font-size:150px;line-height:1.1;color:var(--pink-ink)}
+.s3 .num.word{font-family:Mitr;font-weight:600;font-size:104px;line-height:1.25}
+.s3 .what{font-size:40px;line-height:1.45}
+.s3 .who{font-size:24px;color:var(--soft)}
+
+/* 4: four boxes, Define larger */
+.s4 .row{position:absolute;left:72px;right:72px;top:120px;display:grid;grid-template-columns:1fr 1.55fr 1fr 1fr;gap:34px;align-items:stretch}
+.s4 .card{height:760px}
+.s4 .card .in{display:flex;flex-direction:column;gap:18px}
+.s4 .step{font-family:Mitr;font-size:30px;color:var(--soft)}
+.s4 .n{font-family:Anuphan;font-weight:700;font-size:76px;line-height:1.15}
+.s4 .t{font-size:30px;line-height:1.45}
+.s4 .e .in{background:var(--peach)}.s4 .i .in{background:var(--sky)}.s4 .x .in{background:var(--mint)}
+.s4 .def .in{background:var(--butter);justify-content:center}
+.s4 .def q{font-family:Mitr;font-weight:500;font-size:58px;line-height:1.4;quotes:"“" "”"}
+.s4 .def .t{color:#6b5a1f}
+
+/* 5: the clip's first frame */
+.s5 video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+.s5.has-clip video{display:block}
+.s5 .chat{position:absolute;left:210px;top:380px;width:1500px}
+.s5 .chat .in{background:#fff;border:4px solid #cdbfe0;font-size:64px;padding:54px 60px;display:flex;align-items:center;gap:6px}
+.s5 .chat .caret{display:inline-block;width:7px;height:78px;background:#7b5cb0;animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.s5 .hint{display:none;position:absolute;left:0;right:0;bottom:60px;text-align:center;font-size:26px;color:var(--soft)}
+
+/* 6 */
+.s6 .left{position:absolute;left:96px;top:120px;width:1060px;display:flex;flex-direction:column;gap:34px}
+.s6 .pair .in{background:#fff;display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:26px;padding:26px 36px}
+.s6 .lbl{font-size:34px}
+.s6 .lbl small{display:block;font-size:22px;color:var(--soft)}
+.s6 .bef{font-family:Anuphan;font-weight:600;font-size:56px;color:var(--pink-ink);background:var(--pink);border-radius:16px;padding:2px 20px}
+.s6 .arr{font-size:46px;color:var(--soft)}
+.s6 .aft{font-family:Anuphan;font-weight:700;font-size:70px;color:var(--mint-ink);background:var(--mint);border-radius:16px;padding:2px 22px}
+.s6 .shield{position:absolute;right:96px;top:120px;width:600px}
+.s6 .shield .in{background:var(--pink);display:flex;flex-direction:column;gap:30px}
+.s6 .shield h2{margin:0;font-size:46px;color:var(--pink-ink)}
+.s6 .shield li{font-size:34px;line-height:1.45;margin-bottom:22px}
+.s6 .shield ul{margin:0;padding-left:36px}
+
+/* 7 */
+.s7 .left{position:absolute;left:96px;top:110px;width:1040px;display:flex;flex-direction:column;gap:30px}
+.s7 .way .in{background:var(--sky);padding:30px 38px}
+.s7 .way h2{margin:0 0 12px;font-size:44px}
+.s7 .way p{margin:0;font-size:34px;line-height:1.5}
+.s7 .ask .in{background:var(--butter)}
+.s7 .qr{position:absolute;right:120px;top:130px;width:620px;text-align:center}
+.s7 .qr .in{background:#fff;padding:40px}
+.s7 .qr img,.s7 .qr .qrbox{width:520px;height:520px;display:block;margin:0 auto}
+.s7 .qr .url{font-family:Anuphan;font-weight:600;font-size:30px;margin-top:22px}
+.s7 .qr .free{font-family:Mitr;font-size:40px;color:var(--mint-ink);margin-top:6px}
+
+/* speaker notes */
+.notes{display:none}
+body.show-notes .notes{display:block;position:fixed;left:0;right:0;bottom:0;max-height:34vh;overflow:auto;background:#fff;
+  border-top:4px solid #7b5cb0;padding:14px 22px;font:18px/1.6 Anuphan,sans-serif;z-index:5}
+.count{position:fixed;right:14px;bottom:10px;color:#8d84a3;font:14px Anuphan,sans-serif;display:none}
+body.show-notes .count,body.show-notes .s5 .hint{display:block}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{
+  @page{size:1920px 1080px;margin:0}
+  html,body{background:none;overflow:visible;height:auto}
+  .stage{position:static;transform:none!important;width:1920px;height:auto}
+  .slide{position:relative;visibility:visible;opacity:1;height:1080px;width:1920px;page-break-after:always;break-after:page}
+  *{animation:none!important;transition:none!important}
+  .notes,.count,.s5 video{display:none!important}
+}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+
+<!-- 1 -->
+<section class="slide s1" data-t="0:00">
+  <div class="hero pop drift"><img src="../../../docs/assets/hero-light.png" alt="สติกเกอร์ Mellu.mate"></div>
+  <div class="line">
+    <h1 class="rise d2">Mellu.mate</h1>
+    <p class="rise d3">ให้คนไม่เขียนโค้ด สร้างงานกับ AI ได้อย่างปลอดภัยและครบอย่างที่ตั้งใจ</p>
+  </div>
+  <div class="notes">0:00–0:08 · "สวัสดีครับ ผม <span class="ph">[ต้องเติม: ชื่อ]</span> ทำ Mellu.mate ปลั๊กอินที่ช่วยให้คนไม่เขียนโค้ด สร้างงานกับ AI ได้ครบ และไม่พังทีหลังครับ"</div>
+</section>
+
+<!-- 2 -->
+<section class="slide s2" data-t="0:08">
+  <div class="track drift">
+    <svg class="pen" width="1920" height="1080" viewBox="0 0 1920 1080" aria-hidden="true">
+      <path d="M120 300 C 420 180, 560 520, 820 420 S 1240 160, 1420 380 S 1700 760, 1840 640"/>
+    </svg>
+    <div class="card first st pop" style="left:70px;top:120px"><div class="in"><b>สุดสัปดาห์เดียว</b>สร้างเสร็จ</div>
+      <span class="glyph"><svg width="48" height="48" viewBox="0 0 48 48"><path d="M24 4c8 6 11 16 8 26H16C13 20 16 10 24 4z" fill="#BFE8D6" stroke="#23704f" stroke-width="3"/><circle cx="24" cy="18" r="4" fill="#fff" stroke="#23704f" stroke-width="3"/><path d="M16 30l-6 8h10M32 30l6 8H28" fill="none" stroke="#23704f" stroke-width="3" stroke-linejoin="round"/></svg></span></div>
+    <div class="card st pop d2" style="left:560px;top:470px"><div class="in"><b>3 วันหลังเปิดตัว</b>ถูกเจาะ: โทเคน 1.5 ล้าน อีเมล 35,000<small>Moltbook</small></div></div>
+    <div class="card st pop d3" style="left:1060px;top:110px"><div class="in"><b>แอปเดียว</b>ข้อมูล 18,000 คนหลุด<small>แอปบน Lovable</small></div></div>
+    <div class="card st pop d4" style="left:1330px;top:470px;width:520px"><div class="in"><b>AI ลบฐานข้อมูลจริง</b>แล้วบอกว่ากู้ไม่ได้ ทั้งที่กู้ได้<small>Replit, ก.ค. 2025</small></div></div>
+    <div class="card st pop d5" style="left:300px;top:800px;width:900px"><div class="in"><b>จ้างคนมาเก็บกวาด</b>เกิดอาชีพ "vibe coding cleanup specialist"</div></div>
+  </div>
+  <div class="src">ที่มาพร้อมลิงก์: research/reports/What happens to apps non-coders build.md</div>
+  <div class="notes">0:08–0:30 · "ทุกวันนี้ใครก็สร้างแอปด้วย AI ได้ในสุดสัปดาห์เดียว แต่ดูว่าเกิดอะไรต่อ: เปิดตัวได้สามวันก็ถูกเจาะ อีเมลหลุดสามหมื่นห้าพันรายชื่อ อีกแอปข้อมูลหลุดหนึ่งหมื่นแปดพันคน บางรายให้ AI แก้งาน AI กลับลบฐานข้อมูลจริงทิ้ง แล้วบอกว่ากู้ไม่ได้ ทั้งที่กู้ได้ สุดท้ายต้องจ้างโปรแกรมเมอร์มาเก็บกวาด จนเกิดเป็นอาชีพใหม่ และบางทีแพงกว่าจ้างคนเขียนตั้งแต่แรกครับ"</div>
+</section>
+
+<!-- 3 -->
+<section class="slide s3" data-t="0:30">
+  <div class="row">
+    <div class="card st pop"><div class="in"><div class="num">45%</div><div class="what">ของงานเขียนโค้ดด้วย AI มีช่องโหว่</div><div class="who">Veracode GenAI Code Security Report</div></div></div>
+    <div class="card st pop d2"><div class="in"><div class="num">2,000+</div><div class="what">ช่องโหว่ร้ายแรง ในแอป 5,600 ตัวที่สร้างด้วย AI</div><div class="who">Escape.tech, ต.ค. 2025</div></div></div>
+    <div class="card st pop d4"><div class="in"><div class="num word">ไม่เคยตรวจ</div><div class="what">คนไม่เขียนโค้ดเป็นกลุ่มเดียวที่ไม่เคยตรวจโค้ดเลย</div><div class="who">งานสำรวจ 162 คน, arXiv 2605.24521</div></div></div>
+  </div>
+  <div class="src">Perry และคณะ: คนใช้ AI เข้ารหัสได้ปลอดภัย 21% เทียบกับ 43% · ทั้งหมดอยู่ในรายงานเดียวกับแผ่นก่อน</div>
+  <div class="notes">0:30–0:42 · "ปัญหาไม่ได้อยู่ที่คนไม่เก่ง เกือบครึ่งของโค้ดที่ AI เขียนมีช่องโหว่อยู่แล้ว และงานวิจัยพบว่ายิ่งใช้ AI คนยิ่งมั่นใจว่าโค้ดปลอดภัย ทั้งที่ปลอดภัยน้อยลง คนที่ไม่เขียนโค้ดยิ่งหนัก เพราะเขาไม่รู้ว่าต้องตรวจอะไรครับ"</div>
+</section>
+
+<!-- 4 -->
+<section class="slide s4" data-t="0:42">
+  <div class="row">
+    <div class="card e st pop"><div class="in"><div class="step">Empathize</div><div class="n">117</div><div class="t">งานวิจัย</div><div class="n">162</div><div class="t">คนในงานสำรวจ</div><div class="n">447</div><div class="t">เซสชันจริง + <span class="ph">[ต้องเติม]</span></div></div></div>
+    <div class="card def st pop d2"><div class="in"><div class="step">Define</div><q>คนไม่เขียนโค้ดขาดความรู้สองอย่าง: ไม่รู้ว่าต้องสั่ง AI อะไร และไม่รู้ว่าต้องตรวจอะไร</q><div class="t">สั่ง: คำขอแบบผู้เชี่ยวชาญ 40/40 · แบบมือใหม่ 31/40</div></div></div>
+    <div class="card i st pop d3"><div class="in"><div class="step">Ideate → Prototype</div><div class="n">41</div><div class="t">repo ชั้นนำ</div><div class="n">2</div><div class="t">แบบที่ลอง: กดอนุมัติแผน 1/13 · ถามเรื่องร้าน 13/13</div></div></div>
+    <div class="card x st pop d4"><div class="in"><div class="step">Test</div><div class="n">19/21</div><div class="t">เทียบ 15/21 ไม่มี Mellu.mate</div><div class="t" style="color:var(--soft)">งาน 7 แบบ ฝั่งละ 3 รอบ ผลที่ไม่ช่วยก็ตัดทิ้ง</div></div></div>
+  </div>
+  <div class="src">ROADMAP.md · arXiv 2605.24521 · Virk &amp; Liu 2508.06484 · research/build-gap/RESULTS.md · evals/README.md</div>
+  <div class="notes">0:42–1:00 · "ผมอ่านงานวิจัย 117 ฉบับ และไล่ดูการใช้งานจริง 447 เซสชัน <span class="ph">[ต้องเติม: และคุยกับใคร]</span> ข้อสรุปคือ คนไม่เขียนโค้ดขาดความรู้สองอย่าง ไม่รู้ว่าต้องสั่ง AI อะไร และไม่รู้ว่าต้องตรวจอะไร Mellu.mate จึงทำสองอย่างแทนเขา คือถามสิ่งที่เขาไม่รู้ว่าต้องบอก และตรวจสิ่งที่เขาไม่รู้ว่าต้องตรวจ ลองมาสองแบบ แบบที่ถามก่อนชนะขาด 13 ต่อ 1 ดูของจริงกันครับ"</div>
+</section>
+
+<!-- 5 -->
+<section class="slide s5" data-t="1:00">
+  <video id="clip" src="clip.mp4" preload="auto" playsinline></video>
+  <div class="chat st pop"><div class="in">อยากได้เว็บจองคิวร้านอาบน้ำตัดขนน้องหมาน้องแมว "ปุยฝ้าย"<span class="caret"></span></div></div>
+  <div class="hint notes-only">กด Enter เพื่อเล่นคลิป</div>
+  <div class="notes">1:00–2:18 · ไม่ต้องพูด กด Enter เล่นคลิป (clip.mp4 ในโฟลเดอร์เดียวกัน) ถ้าคลิปค้าง ให้พูดตามตารางช็อตใน video.md · ไฟล์ MP4 สำรองบนเดสก์ท็อป</div>
+</section>
+
+<!-- 6 -->
+<section class="slide s6" data-t="2:18">
+  <div class="left">
+    <div class="pair st pop"><div class="in"><div class="lbl">คำขอบรรทัดเดียว<small>ทดลองนำร่อง</small></div><span class="bef">1–4/13</span><span class="arr">→</span><span class="aft">13/13</span></div></div>
+    <div class="pair st pop d2"><div class="in"><div class="lbl">แก้บั๊กพร้อมเทสต์</div><span class="bef">0–2/3</span><span class="arr">→</span><span class="aft">3/3</span></div></div>
+    <div class="pair st pop d3"><div class="in"><div class="lbl">งานทดสอบ 7 แบบ</div><span class="bef">15/21</span><span class="arr">→</span><span class="aft">19/21</span></div></div>
+  </div>
+  <div class="shield st pop d4"><div class="in"><h2>สิ่งที่ต้องระวัง</h2><ul>
+    <li>กันอุบัติเหตุ ไม่ได้กันคนตั้งใจร้าย</li>
+    <li>ไม่เก็บข้อมูล ไม่มีเซิร์ฟเวอร์</li>
+    <li>แพงขึ้นในงานที่มันช่วย เช่นแก้บั๊ก 15 เป็น 28 เซนต์</li></ul></div></div>
+  <div class="src">research/build-gap/RESULTS.md · evals/README.md · README หัวข้อ What leaves your computer</div>
+  <div class="notes">2:18–2:50 · "ผลคือ คำขอบรรทัดเดียวจาก 1 ถึง 4 ข้อเป็นครบ 13 แก้บั๊กแล้วมีเทสต์ทุกรอบ และงานทดสอบ 7 แบบดีขึ้นจาก 15 เป็น 19 จาก 21 สิ่งที่ต้องระวังคือมันกันอุบัติเหตุ ไม่ได้กันคนตั้งใจร้าย และงานที่มันช่วยจะแพงขึ้น เพราะมันทำงานละเอียดกว่าครับ"</div>
+</section>
+
+<!-- 7 -->
+<section class="slide s7" data-t="2:50">
+  <div class="left">
+    <div class="way st pop"><div class="in"><h2>ใช้ในองค์กร</h2>
+      <p>ใครใช้: <span class="ph">[ต้องเติม]</span></p>
+      <p>ประหยัดอะไร: <span class="ph">[ต้องเติม]</span></p>
+      <p>ขั้นแรก: วางข้อความเดียวใน Claude Code</p></div></div>
+    <div class="way ask st pop d2"><div class="in"><h2>สิ่งเดียวที่ขอ</h2><p><span class="ph">[ต้องเติม]</span></p></div></div>
+  </div>
+  <div class="qr st pop d3"><div class="in">
+    <div class="qrbox" id="qr" role="img" aria-label="QR ไปที่ github.com/kotaraa09/mellu-mate"></div>
+    <div class="url">github.com/kotaraa09/mellu-mate</div>
+    <div class="free">ติดตั้งฟรี · MIT</div></div></div>
+  <div class="src">แผนต่อไปและข้อจำกัด: research/build-gap/RESULTS.md</div>
+  <div class="notes">2:50–3:30 · "ต่อจากนี้ ผมจะใช้ Mellu.mate กับ <span class="ph">[ต้องเติม: ใคร]</span> ติดตั้งฟรี แค่วางข้อความเดียวใน Claude Code ขั้นต่อไปที่วางแผนไว้แล้วคือ ทดลองซ้ำงานละ 5 รอบ เพิ่มงานแบบที่สอง เช่นร้านค้าหรือสมัครชมรม เพื่อยืนยันผลนำร่องให้แน่นขึ้นครับ"<br>3:30–4:00 · "สิ่งเดียวที่ผมขอคือ <span class="ph">[ต้องเติม]</span> เพราะข้อจำกัดใหญ่ที่สุดของผลนำร่อง คือเจ้าของร้านในการทดลองเป็น AI ไม่ใช่คนจริง สแกน QR ได้เลยครับ ขอบคุณครับ"</div>
+</section>
+
+</div>
+<div class="count" id="count"></div>
+<script src="qr.js"></script>
+<script>
+const slides=[...document.querySelectorAll('.slide')], stage=document.getElementById('stage');
+let i=Math.max(0,Math.min(slides.length-1,(+location.hash.slice(1)||1)-1));
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`translate(${-960*s}px,${-540*s}px) scale(${s})`;stage.style.left='50%';stage.style.top='50%'}
+function show(n){
+  slides[i].classList.remove('on');i=Math.max(0,Math.min(slides.length-1,n));
+  const s=slides[i];void s.offsetWidth;s.classList.add('on');history.replaceState(null,'','#'+(i+1));
+  document.getElementById('count').textContent=`${i+1} / ${slides.length} · ${s.dataset.t}`;
+  const v=document.getElementById('clip');if(!s.classList.contains('s5')&&v){v.pause()}
+}
+function play(){const v=document.getElementById('clip'),s5=document.querySelector('.s5');
+  v.play().then(()=>s5.classList.add('has-clip')).catch(()=>alert('ยังไม่มี clip.mp4 ในโฟลเดอร์นี้'))}
+document.getElementById('clip').addEventListener('ended',()=>show(i+1));
+addEventListener('keydown',e=>{
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();show(i+1)}
+  else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();show(i-1)}
+  else if(e.key==='Enter'&&slides[i].classList.contains('s5'))play()
+  else if(e.key==='n'||e.key==='N')document.body.classList.toggle('show-notes')
+  else if(e.key==='f'||e.key==='F')document.documentElement.requestFullscreen?.()
+  else if(e.key==='Home')show(0); else if(e.key==='End')show(slides.length-1)
+});
+addEventListener('click',e=>{if(!e.target.closest('.notes'))show(i+1)});
+addEventListener('resize',fit);fit();show(i);
+if(window.drawQR)drawQR(document.getElementById('qr'),'https://github.com/kotaraa09/mellu-mate');
+if(new URLSearchParams(location.search).has('all'))slides.forEach(s=>s.classList.add('on'));
+</script>
+</body>
+</html>

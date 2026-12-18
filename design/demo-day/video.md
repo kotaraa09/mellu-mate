@@ -40,7 +40,7 @@
 | 6 | รัน eureka, blueprint, montage กับโปรเจกต์ร้าน | Claude | ราว $0.20 ถึง $0.50 |
 | 7 | ติดตั้ง HyperFrames และลอง render ทดสอบบน Windows | Claude | น้อย แต่ต้องดาวน์โหลด Chrome สำหรับ render |
 | 8 | เขียนฉากทั้ง 8 ช่วงเป็น HTML ตาม style.md, ใส่เพลงและซับ แล้ว render | Claude | ใช้ลิมิตของการคุยมากที่สุด |
-| 9 | ทำสไลด์ 7 แผ่นจาก HTML ชุดเดียวกัน และ PDF สำรอง | Claude | ปานกลาง |
+| 9 | ทำสไลด์ 7 แผ่นจาก HTML ชุดเดียวกัน และ PDF สำรอง **ทำแล้ว 19 ธ.ค.: [slides/index.html](slides/index.html) และ `slides/slides.pdf` ยังรอคลิป `slides/clip.mp4`** | Claude | ปานกลาง |
 
 ถ้าลิมิตจำกัด ให้ทำขั้น 1 ถึง 4 กับขั้น 7 และ 8 ก่อน แล้วตัดช่วง 5a phenomenal ออกถ้าไม่ทัน (ดูหัวข้อ "ถ้าเวลาไม่พอ")
 
