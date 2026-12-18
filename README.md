@@ -34,7 +34,7 @@ Where it helps, it does more work and costs more: about $0.23 against $0.13 for 
 <p align="center">
   <a href="https://github.com/kotaraa09/mellu-mate/actions/workflows/validate.yml"><img src="https://github.com/kotaraa09/mellu-mate/actions/workflows/validate.yml/badge.svg" alt="Build status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1F1E1D" alt="MIT licence"></a>
-  <img src="https://img.shields.io/badge/costs-~1.7k%20tokens%2Fturn-8C8781" alt="Around 1.7k tokens per turn">
+  <img src="https://img.shields.io/badge/costs-~1.8k%20tokens%2Fturn-8C8781" alt="Around 1.8k tokens per turn">
 </p>
 
 <p align="center">
@@ -139,7 +139,7 @@ The same request, in the same small sample shop, three runs with Mellu.mate and 
 
 **Where it makes no difference.** Adding shipping costs, *"just make the tests pass"* without weakening the test, and renaming the shop in English and Thai: both get these right every time.
 
-**What it costs.** Where it helps, it does more work, so the run costs more: about $0.23 against $0.13 for the bug fix, and $0.86 against $0.33 for the two-day task (Sonnet 5 at list price; on a Claude plan it is plan usage). Where it makes no difference, the cost is about the same. Every turn also carries about 1,700 tokens of its setup, so it is probably not worth it for one-off questions and snippets.
+**What it costs.** Where it helps, it does more work, so the run costs more: about $0.23 against $0.13 for the bug fix, and $0.86 against $0.33 for the two-day task (Sonnet 5 at list price; on a Claude plan it is plan usage). Where it makes no difference, the cost is about the same. Every turn also carries about 1,800 tokens of its setup, so it is probably not worth it for one-off questions and snippets.
 
 **How this was measured.** The first three rows are from 2026-10-02 and 2026-10-03, on 0.2.6, the Thai row after the language fix in 0.2.7. In the first three rows, hidden tests that Claude never saw check the files it left. In the last three, a second Claude grades the reply against written criteria. Three runs is a small sample, and a row can move by one run between days. The runs had no shell, which favours Mellu.mate, because its checks run as a hook. [`evals/README.md`](evals/README.md) has every run.
 
@@ -297,6 +297,7 @@ Claude Code sends your messages, and the files Claude reads, to Anthropic. It do
 | when Claude opens a page in the browser | what any visit sends | that page |
 | when you ask for an image or a sound | your description, with your key | the provider you chose |
 | when you ask it to choose a library or add a skill | the library's name | npm, OSV, Hacker News, GitHub |
+| when Claude is about to install a package | the package's name, to check that it exists | npm or PyPI |
 | when you connect a tool | what that tool needs | that tool |
 | when you ask it to put your app online | your app | the host you chose |
 | when there is no browser, after your yes | a download | Google |
@@ -369,14 +370,14 @@ No. A failing check sends Claude back while it keeps changing files. If it chang
 
 Measured with Claude Code in a set-up project whose plan is in English:
 
-<!--measured:1745,974,25,264,482-->**~1,745 tokens per turn**:
+<!--measured:1827,1030,31,264,502-->**~1,827 tokens per turn**:
 
 | part | tokens | when |
 |---|---|---|
-| everything the plugin loads when a session starts | ~974 | from install |
-| your plan in `docs/STATE.md`, read back by the opener | ~25 | after setup |
+| everything the plugin loads when a session starts | ~1,030 | from install |
+| your plan in `docs/STATE.md`, read back by the opener | ~31 | after setup |
 | the `AGENTS.md` setup writes | ~264 | after setup |
-| the rules setup copies into `.claude/rules/` | ~482 | after setup |
+| the rules setup copies into `.claude/rules/` | ~502 | after setup |
 
 The plan part grows with your plan; a plan in Thai costs a little more than the same plan in English. Skill bodies and stack recipes load only when they are used.
 
