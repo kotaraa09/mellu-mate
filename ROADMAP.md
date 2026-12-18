@@ -105,7 +105,7 @@ English and Thai together.
 the evidence, then the install. The evidence is the fair run with a shell on 1.3.0 (19 of 21
 with Mellu.mate, 15 of 21 without), not the earlier run without one, which favoured
 Mellu.mate. The panels, the commands, the settings and the details moved to `docs/guide.md`
-and `docs/guide.th.md`. Each README went from 425 lines to about 230.
+and `docs/guide.th.md`. Each README went from 425 lines to 261.
 
 ### 4. Clean up merged branches, then release 2.0
 
