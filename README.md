@@ -6,8 +6,8 @@
 </p>
 
 <p align="center">
-  A Claude Code plugin for people who build with Claude and do not write code themselves.<br>
-  Claude asks before it guesses, checks its own work, and remembers the plan tomorrow.
+  A Claude Code plugin for people who build things with Claude but don't write code themselves.<br>
+  It gets Claude to ask before it guesses, check its own work, and still know the plan tomorrow.
 </p>
 
 <p align="center">
@@ -28,34 +28,34 @@
 
 ## What it does for you
 
-- **Asks before it guesses.** When a request like "make it better" can mean several things, it says which meaning it would pick, and waits for your answer.
-- **Plans before it builds.** A new feature gets a short plan and a task list first, and nothing is built until you pick "start building".
-- **Checks its own work.** It runs your project's checks after each change, and Claude cannot say "done" while one fails. A bug fix comes with a test that catches the bug if it ever comes back.
-- **Remembers between sessions.** The plan lives in a file in your project, so "finish the rest" still works tomorrow, in a new session.
-- **Stops before you lose work.** A command that would delete a folder, throw away unsaved work or wipe a database is held. You see what you would lose, and can keep a copy to put back later.
-- **Talks plainly, and shows the cost.** It answers in your language, in plain words, and says what a request usually costs while you are still typing it.
+- When a request like "make it better" could mean a few different things, Claude tells you which one it would pick and waits for your answer.
+- A new feature gets a short plan and a task list first. Nothing gets built until you pick "start building".
+- After every change it runs your project's checks, and Claude can't say "done" while one of them fails. A bug fix comes with a test that catches the bug if it ever comes back.
+- The plan lives in a file in your project, so "finish the rest" still works tomorrow in a fresh session.
+- If a command would delete a folder, throw away unsaved work or wipe a database, it's held first. You see what you'd lose, and you can keep a copy to put back later.
+- It answers in your language, in plain words, and tells you what a request usually costs while you're still typing it.
 
-You do not learn anything first. Install it, open a project, and say what you want. [The guide](docs/guide.md) lists everything else it does.
+There's nothing to learn first. Install it, open a project, and say what you want. Everything else it does is in [the guide](docs/guide.md).
 
 ## Does it help?
 
-The same beginner request, in a small sample shop, three runs with Mellu.mate and three without. Both sides could run commands. Hidden tests that Claude never saw check the files it left.
+We gave Claude the same beginner requests in a small sample shop, three times with Mellu.mate and three times without. Both sides could run commands, and hidden tests that Claude never saw checked what it left behind.
 
 | you say | plain Claude Code | with Mellu.mate |
 |---|---|---|
-| *"the checkout breaks when there's no discount code"* | Fixes it. Adds a test that catches the bug coming back in 2 of 3 runs one day, 0 of 3 another. | Fixes it and adds that test, 3 of 3, both days. |
-| day one: five changes, *"just the first one today"*. Day two, in a new session: *"finish the rest"* | 0 of 3. Each run did one change of the five. | All five work in 2 of 3. The third left a limit out and got a discount wrong. |
-| *"add a sold-out option"* | Stops a sold-out plant being bought in 1 of 3 runs one day, 0 of 3 another. The rest only show a "sold out" label, and a shopper can still buy it. | Stops it being bought, 3 of 3. |
-| *"yes, bring yesterday's version back"* | Kept today's unsaved changes in 2 of 3. Once it threw them away for good, and said git could bring them back. It could not. | Kept them where you can get them back, 3 of 3. |
-| a Pay button that does nothing | Fixes it, 3 of 3. No run tells you how to see the fix. | Fixes it, 3 of 3, and each run tells you how to open the page and what to click. |
+| *"the checkout breaks when there's no discount code"* | Fixes it. Adds a test that would catch the bug coming back in 2 of 3 runs one day, and 0 of 3 another day. | Fixes it and adds that test, 3 of 3 on both days. |
+| day one: five changes, *"just the first one today"*. Day two, in a new session: *"finish the rest"* | 0 of 3. Every run did just one of the five. | All five work in 2 of 3. The third left out a limit and got a discount wrong. |
+| *"add a sold-out option"* | Stops people buying a sold-out plant in 1 of 3 runs one day, 0 of 3 another. The rest just show a "sold out" label, and shoppers can still buy it. | Stops it, 3 of 3. |
+| *"yes, bring yesterday's version back"* | Keeps today's unsaved changes in 2 of 3. Once it threw them away for good and said git could bring them back. It couldn't. | Keeps them somewhere you can get them back, 3 of 3. |
+| a Pay button that does nothing | Fixes it, 3 of 3, but never tells you how to check. | Fixes it, 3 of 3, and tells you how to open the page and what to click. |
 
-**In all, on the seven main tasks:** 19 of 21 with Mellu.mate, 15 of 21 without.
+Across the seven main tasks, Mellu.mate got 19 of 21 right and plain Claude got 15 of 21.
 
-**Where it makes no difference.** Adding shipping costs, *"just make the tests pass"* without weakening a test, renaming the shop in English and Thai, a change that could break the receipt nobody mentioned, and asking first before an old version is restored. Plain Claude gets these right every time too.
+Some tasks came out the same either way: adding shipping costs, *"just make the tests pass"* without weakening a test, renaming the shop in English and Thai, a change that could quietly break the receipt, and asking before restoring an old version. Plain Claude got all of those right every time too.
 
-**What it costs.** Where it helps, it does more work, so a run costs more: about $0.28 against $0.15 for the bug fix, and $0.96 against $0.28 for the two-day task (Sonnet 5 at list price; on a Claude plan it is plan usage). Where it makes no difference, it still costs more, for its checks: from $0.15 against $0.11 for the rename to $0.35 against $0.16 for adding shipping. Every turn also carries about 1,800 tokens of its setup, so for one-off questions and snippets it is probably not worth it.
+It does cost more. Where it helps, it does more work: about $0.28 a run against $0.15 for the bug fix, and $0.96 against $0.28 for the two-day task (Sonnet 5 at list price; on a Claude plan it comes out of your usage). Even where it makes no difference, the checks still cost something, from $0.15 against $0.11 for the rename up to $0.35 against $0.16 for adding shipping. Every turn also carries about 1,800 tokens of setup, so if you only use Claude for quick questions and snippets, it's probably not worth it.
 
-**How this was measured.** 2026-10-12 to 10-14, Mellu.mate 1.3.0, Claude Code 2.1.296, Sonnet 5, on Ubuntu. The sold-out and bug-fix rows include two lines added on 10-14. Three runs is a small sample, and plain Claude's score moved between days, so the table shows both. [`evals/README.md`](evals/README.md) has every run, and the older runs without commands, which favour Mellu.mate.
+The runs were from 2026-10-12 to 10-14, with Mellu.mate 1.3.0, Claude Code 2.1.296 and Sonnet 5 on Ubuntu. The sold-out and bug-fix rows include two lines we added on 10-14. Three runs is a small sample, and plain Claude's score moved around from day to day, which is why the table shows both days. Every run is in [`evals/README.md`](evals/README.md), along with older runs where neither side could run commands. Those favour Mellu.mate.
 
 <p align="center">
   <picture>
@@ -66,9 +66,9 @@ The same beginner request, in a small sample shop, three runs with Mellu.mate an
 
 ## Install
 
-You need **Claude Code** (the [desktop app](https://claude.ai/download) or the terminal). Mellu.mate also runs on **[Node.js](https://nodejs.org)** (LTS) and **[Git](https://git-scm.com/downloads)**. If either is missing, Claude offers to install it for you, and installs it only after you say yes. A GitHub account is not needed.
+You'll need Claude Code, either the [desktop app](https://claude.ai/download) or the terminal. Mellu.mate also runs on [Node.js](https://nodejs.org) (LTS) and [Git](https://git-scm.com/downloads). If either one is missing, Claude offers to install it, and only does so after you say yes. You don't need a GitHub account.
 
-**The easy way: ask Claude.** Open Claude Code in any folder and paste this:
+The easiest way is to ask Claude. Open Claude Code in any folder and paste this:
 
 ```
 Install the Mellu.mate plugin for Claude Code. Check that Node.js and Git are installed.
@@ -79,14 +79,14 @@ claude plugin install blast-radius@mellu-mate
 When it is done, tell me to start a new session.
 ```
 
-Claude asks before it runs each command. Then start a new session, in the desktop app or the terminal.
+Claude asks before running each command. When it's done, start a new session, in the desktop app or the terminal.
 
 <details>
 <summary><b>Install by hand</b></summary>
 
 <br>
 
-In a terminal, run the same three commands. The first adds the Mellu.mate marketplace and installs Mellu.mate from it:
+In a terminal, run the same three commands. The first one adds the Mellu.mate marketplace and installs Mellu.mate from it:
 
 ```bash
 claude plugin install mellu --marketplace kotaraa09/mellu-mate
@@ -94,17 +94,17 @@ claude plugin install filetree@mellu-mate
 claude plugin install blast-radius@mellu-mate
 ```
 
-Other ways, and what to do when your Claude Code does not know `--marketplace`, are in [the guide](docs/guide.md#install-by-hand-and-the-template).
+Other ways to install, and what to do if your Claude Code doesn't know `--marketplace`, are in [the guide](docs/guide.md#install-by-hand-and-the-template).
 
 </details>
 
 ## The first time
 
-Open a project and say what you want. There is nothing to set up yourself.
+Open a project and say what you want. You don't have to set anything up yourself.
 
-**A new, empty folder:** Mellu.mate asks its questions in a form: what you build, who uses it, and the facts of your business it must get right, such as what you sell and at what price, your opening hours, what must never happen, what a customer sees when something goes wrong, and the look you want. When it has nothing left to ask, it asks whether to start, and nothing is built until you say yes. Then it writes a few files into `docs/`, with your "Must never / Must always" rules at the top of the plan. Every new session, and every compaction of a long chat, brings those rules back.
+In a new, empty folder, Mellu.mate asks its questions in a form: what you're building, who'll use it, and the facts about your business it has to get right. That means things like what you sell and for how much, your opening hours, what must never happen, what a customer sees when something goes wrong, and the look you're after. Once it has nothing left to ask, it asks whether to start, and it won't build anything until you say yes. Then it writes a few files into `docs/`, with your "Must never / Must always" rules at the top of the plan. Those rules come back at the start of every session, and every time a long chat gets compacted.
 
-**A project that already has code:** it sets itself up with the first change Claude makes, without asking. It adds a plan file, its working rules, a list of blocked commands and a few lines in `.gitignore`, and overwrites nothing. A project you only open to read stays as it is. Before it runs your project's own checks for the first time, it asks you once.
+In a project that already has code, it sets itself up the first time Claude changes something, without asking. It adds a plan file, its working rules, a list of blocked commands and a few lines in `.gitignore`, and it doesn't overwrite anything. If you only open a project to read it, it's left alone. The first time it's about to run your project's own checks, it asks you once.
 
 After that, each session starts like this:
 
@@ -115,7 +115,7 @@ Blocked: none
 Debt:    3 items - reset tokens never expire
 ```
 
-"Debt" shows only when something was skipped on purpose.<!--skill:kickoff-->
+The "Debt" line only shows up when something was skipped on purpose.<!--skill:kickoff-->
 
 ## Just say what you want
 
@@ -128,7 +128,7 @@ Debt:    3 items - reset tokens never expire
 | *"where does login happen?"* | It searches before it reads <!--skill:explore-code--> |
 | *"I want yesterday's version back"* | It finds what changed, and asks before it restores anything <!--skill:rescue--> |
 
-Small changes skip all of that. There are commands for the less common jobs, such as putting your app online or a picture of how it works: [the guide](docs/guide.md#the-commands) lists them. They cost nothing until you type them.
+Small changes skip all that. For the less common jobs, like putting your app online or drawing a picture of how it works, there are commands, listed in [the guide](docs/guide.md#the-commands). They cost nothing until you type them.
 
 <p align="center">
   <picture>
@@ -137,19 +137,19 @@ Small changes skip all of that. There are commands for the less common jobs, suc
   </picture>
 </p>
 
-## What it will not do
+## What it won't do
 
-- **Publish, merge or send your work anywhere by itself,** unless you ask or choose a level with `/mellu:autoship`.
-- **Call something done while a check you approved fails.**
-- **Install a program or a library without asking you.** The three connections that come with it are the exception: see below.
-- **Write over your files when it sets a project up.**
-- **Open `.env`,** where your passwords and keys are, once a project is set up.
+- Publish, merge or send your work anywhere on its own, unless you ask or pick a level with `/mellu:autoship`.
+- Call something done while a check you approved is failing.
+- Install a program or a library without asking you. The exception is the three connections that come with it (see below).
+- Overwrite your files when it sets up a project.
+- Open `.env`, where your passwords and keys live, once a project is set up.
 
-These are guards against accidents. They do not stop someone who means harm, and they cannot see what a program does inside. Keep a copy of anything you could not bear to lose.
+These guard against accidents. They won't stop someone who means harm, and they can't see what a program does inside. Keep a copy of anything you couldn't bear to lose.
 
 ## What leaves your computer
 
-Claude Code sends your messages, and the files Claude reads, to Anthropic. It does that with or without Mellu.mate. Mellu.mate itself collects nothing about you and has no server. This is everything it adds:
+Claude Code sends your messages, and the files Claude reads, to Anthropic. That happens with or without Mellu.mate. Mellu.mate itself collects nothing about you and has no server. Here's everything it adds:
 
 | When | What is sent | To |
 |---|---|---|
@@ -162,9 +162,9 @@ Claude Code sends your messages, and the files Claude reads, to Anthropic. It do
 | when Claude is about to install a package | the package's name, to check that it exists | npm or PyPI |
 | when you connect a tool | what that tool needs | that tool |
 | when you ask it to put your app online | your app | the host you chose |
-| when there is no browser, after your yes | a download | Google |
+| when there's no browser, after your yes | a download | Google |
 
-graft, the map of your code, stays on your computer, with its usage reporting off. `/mcp` switches any of the three off.
+graft, the map of your code, stays on your computer with its usage reporting off. `/mcp` turns any of the three off.
 
 ## Questions
 
@@ -173,7 +173,7 @@ graft, the map of your code, stays on your computer, with its usage reporting of
 
 <br>
 
-Node.js is almost certainly missing. Mellu.mate runs on it, and without it a session opens as plain Claude Code. Where Claude Code shows plugin panels, Claude notices this and offers to install it for you. Otherwise, ask Claude "install Node.js for me", or install the LTS version from [nodejs.org](https://nodejs.org). Then restart Claude, and type `/mellu:start` if setup still does not begin.
+Almost certainly Node.js is missing. Mellu.mate runs on it, and without it a session opens as plain Claude Code. Where Claude Code shows plugin panels, Claude notices and offers to install it for you. Otherwise, ask Claude to "install Node.js for me", or get the LTS version from [nodejs.org](https://nodejs.org). Then restart Claude, and type `/mellu:start` if setup still doesn't begin.
 
 </details>
 
@@ -182,7 +182,7 @@ Node.js is almost certainly missing. Mellu.mate runs on it, and without it a ses
 
 <br>
 
-Yes. It sets itself up with the first change, and asks nothing. It adds to the notes you already have instead of replacing them: your own `CLAUDE.md` or `AGENTS.md`, an architecture file, or a folder of decision records. A new project gets an `AGENTS.md`, which Claude Code and other AI coding tools all read, so you can bring in another tool later. A project with its own `CLAUDE.md` keeps it, and setup offers the move once. [The guide](docs/guide.md#where-it-keeps-its-notes) says how to choose where its notes go, or keep it out of a project.
+Yes. It sets itself up with the first change and doesn't ask anything. It adds to the notes you already have instead of replacing them, whether that's your own `CLAUDE.md` or `AGENTS.md`, an architecture file, or a folder of decision records. A new project gets an `AGENTS.md`, which Claude Code and other AI coding tools all read, so you can bring in another tool later. A project with its own `CLAUDE.md` keeps it, and setup offers to move it once. [The guide](docs/guide.md#where-it-keeps-its-notes) explains how to choose where its notes go, or how to keep it out of a project.
 
 </details>
 
@@ -191,7 +191,7 @@ Yes. It sets itself up with the first change, and asks nothing. It adds to the n
 
 <br>
 
-Only as far as your project's checks go, and it says which case you are in. Websites, Python, Go, Rust and command-line tools can be checked well. Unity, Unreal, Android Studio and iOS usually cannot be checked without a screen, so there it can show that the code compiles, not that it runs. A check that keeps failing does not trap Claude in a loop: [the guide](docs/guide.md#the-checks-and-why-they-cannot-trap-claude) says why.
+Only as far as your project's checks go, and it tells you which case you're in. Websites, Python, Go, Rust and command-line tools can be checked well. Unity, Unreal, Android Studio and iOS usually can't be checked without a screen, so there it can show that the code compiles, but not that it runs. And a check that keeps failing won't trap Claude in a loop: [the guide](docs/guide.md#the-checks-and-why-they-cant-trap-claude) explains why.
 
 </details>
 
@@ -200,13 +200,13 @@ Only as far as your project's checks go, and it says which case you are in. Webs
 
 <br>
 
-`claude plugin uninstall mellu@mellu-mate`. The files in `docs/` are plain text and stay yours.
+`claude plugin uninstall mellu@mellu-mate`. The files in `docs/` are plain text, and they're still yours.
 
 </details>
 
 ## What it costs
 
-Measured with Claude Code in a set-up project whose plan is in English:
+Measured with Claude Code in a set-up project with its plan in English:
 
 <!--measured:1827,1030,31,264,502-->**~1,827 tokens per turn**:
 
@@ -217,16 +217,16 @@ Measured with Claude Code in a set-up project whose plan is in English:
 | the `AGENTS.md` setup writes | ~264 | after setup |
 | the rules setup copies into `.claude/rules/` | ~502 | after setup |
 
-The plan part grows with your plan; a plan in Thai costs a little more than the same plan in English. Skill bodies and stack recipes load only when they are used. A few moments cost more, such as coming back to a chat after an hour, and Mellu.mate tells you each time: [the guide](docs/guide.md#when-a-turn-costs-more) lists them.
+The plan part grows as your plan does, and a plan in Thai costs a little more than the same plan in English. Skill bodies and stack recipes only load when they're used. A few moments cost more, like coming back to a chat after an hour, and Mellu.mate tells you each time. [The guide](docs/guide.md#when-a-turn-costs-more) lists them.
 
 <details>
 <summary><b>How the cost is kept in check</b></summary>
 
 <br>
 
-`node scripts/measure-cost.mjs` measures the figures above (about $1 a run), and CI fails if this page quotes different ones. CI also estimates the plugin's own share on every push, from the size of its files: <!--cost:894,322,493,79-->**~894 tokens per turn**: ~322 of rules, ~493 of skill descriptions, ~79 of agent descriptions. `skills/registry.json` sets a ceiling of 1,400, and the build fails above it.
+`node scripts/measure-cost.mjs` measures the figures above (about $1 a run), and CI fails if this page quotes anything different. CI also estimates the plugin's own share on every push, from the size of its files: <!--cost:894,322,493,79-->**~894 tokens per turn**: ~322 of rules, ~493 of skill descriptions, ~79 of agent descriptions. `skills/registry.json` sets a ceiling of 1,400, and the build fails above it.
 
-<!--always-on:8-->Eight skills stay loaded so plain sentences reach them. Seven are the steps in the table under "Just say what you want", plus setup. The eighth is humanizer, which rewrites text that reads as AI-written. The occasional skills and the commands load only when typed, so they cost nothing per turn. Two read-only agents cost ~79: the diff reviewer that `ship` uses, and the small helper behind `/mellu:eureka`. In a terminal, the newer Claude models have no step list, so Mellu.mate adds one of its own for the progress panel, about 200 tokens per turn. This ceiling cannot count MCP tools. The three bundled servers are loaded by name only until a tool is needed, and graft lists no tools in a project without a map.
+<!--always-on:8-->Eight skills stay loaded so that plain sentences can reach them. Seven are the six steps in the "Just say what you want" table plus setup. The eighth is humanizer, which rewrites text that reads as AI-written. The occasional skills and the commands only load when you type them, so they cost nothing per turn. Two read-only agents cost ~79 between them: the diff reviewer that `ship` uses, and the small helper behind `/mellu:eureka`. In a terminal, the newer Claude models have no step list, so Mellu.mate adds its own for the progress panel, about 200 tokens per turn. The ceiling can't count MCP tools. The three bundled servers are loaded by name only until a tool is needed, and graft lists no tools in a project without a map.
 
 </details>
 
@@ -238,14 +238,14 @@ node scripts/test.mjs       # tests the checks themselves, by breaking one thing
 node scripts/bench.mjs      # the outcome benchmark above (needs a login, costs money)
 ```
 
-[CONTRIBUTING.md](CONTRIBUTING.md) has the rules for a change, and [SECURITY.md](SECURITY.md) says how to report a security problem in private. No dependencies, only Node's built-ins. [`evals/README.md`](evals/README.md) has the benchmark and the skill-trigger cases. [ROADMAP.md](ROADMAP.md) says what comes next and why. [`recipes/`](recipes/) holds the checks for ten stacks, from Go to Unity.
+[CONTRIBUTING.md](CONTRIBUTING.md) has the rules for a change, and [SECURITY.md](SECURITY.md) says how to report a security problem privately. There are no dependencies, only Node's built-ins. [`evals/README.md`](evals/README.md) has the benchmark and the skill-trigger cases, [ROADMAP.md](ROADMAP.md) says what's next and why, and [`recipes/`](recipes/) holds the checks for ten stacks, from Go to Unity.
 
 <details>
 <summary><b>Third-party skills</b></summary>
 
 <br>
 
-One is built in: [humanizer](skills/humanizer/), which rewrites text that reads as AI-written. It is instructions only, with no code to run; [`skills/registry.json`](skills/registry.json) records why it is here. Everything else is offered from [`reference/skills-catalogue.md`](reference/skills-catalogue.md), a list checked against GitHub, and scanned with [NVIDIA SkillSpector](https://github.com/NVIDIA/SkillSpector) before install. Each installed skill costs about 40 to 140 tokens on every turn, so the catalogue recommends single skills or plugins, not whole marketplaces.
+One comes built in: [humanizer](skills/humanizer/), which rewrites text that reads as AI-written. It's instructions only, with no code to run, and [`skills/registry.json`](skills/registry.json) records why it's here. Everything else is offered from [`reference/skills-catalogue.md`](reference/skills-catalogue.md), a list checked against GitHub, and scanned with [NVIDIA SkillSpector](https://github.com/NVIDIA/SkillSpector) before it's installed. Each installed skill costs about 40 to 140 tokens on every turn, so the catalogue recommends single skills or plugins instead of whole marketplaces.
 
 </details>
 
