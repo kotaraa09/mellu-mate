@@ -112,6 +112,12 @@ and `docs/guide.th.md`. Each README went from 425 lines to 261.
 Delete branches already merged, locally and online. Then the 2.0 release: version bump,
 release notes in Added / Changed / Fixed, each linked to its pull request.
 
+**Done on 2026-12-18.** The 29 branches already merged into main are gone, locally and on
+GitHub; `behavior-lab` stays, with 7 commits main does not have. 2.0.0 went out through #167:
+the [v2.0.0 release](https://github.com/kotaraa09/mellu-mate/releases/tag/v2.0.0) has the notes,
+each entry linked to its pull request. Before it, a fresh install and an update from 1.7.0 both
+loaded, and CI passed on Ubuntu and Windows.
+
 ### 5. Storyboards: a 60-second video and a 3-minute slide talk
 
 Plan both before making either: what each shot or slide shows, the words said over it, and
