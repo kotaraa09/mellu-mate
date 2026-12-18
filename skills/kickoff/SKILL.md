@@ -47,8 +47,25 @@ anything else. Ask only what you cannot detect:
 
 1. What are you building, in a sentence? *(skip it when their first message says)*
 2. Who uses it?
-3. Is there anything it absolutely must do to count as working? *(this becomes the first milestone)*
-4. Only if greenfield and undetectable: what are you building it with? Recommend one.
+3. The facts of their world that the app must get right. An expert's request spells these
+   out and a beginner's does not, so ask until you could write the expert's request yourself.
+   Ask about each that fits, with a likely answer as the recommended option:
+   - **What it offers:** the things, services or items, with their prices, sizes or durations.
+   - **When and where:** opening hours, closed days, deadlines, places, limits on amounts.
+   - **What must never happen:** two people taking the same slot or item, a booking in the
+     past, an order over the stock, a wrong phone number or email getting through.
+   - **Who sees and changes what:** an owner or admin view, what customers must not see,
+     how the owner gets in (a code or password), what the owner can edit or cancel.
+   - **What must be kept:** what has to still be there tomorrow.
+4. Is there anything else it absolutely must do to count as working? *(this and 3 become the
+   first milestone)*
+5. Only if greenfield and undetectable: what are you building it with? Recommend one.
+
+Never offer a small plan for them to approve in place of question 3. A test on 2026-12-18:
+for a nail salon's booking site, kickoff asked who uses it and what it must do, offered "pick
+a service, pick a time, leave your name", the owner said yes, and the site got 1 of her 13
+wishes, with made-up services and prices. When Claude asked her about services, prices and
+opening hours instead, one answer gave about 10 of the 13.
 
 Do not ask about architecture, testing philosophy, or deployment. Decide those and record them in `docs/DECISIONS.md`.
 
@@ -190,7 +207,7 @@ that do not belong in history. Say it in one plain line at the close.
 (nothing in progress)
 
 ## Next
-- [ ] <first milestone from question 3, split into 3-5 tasks>
+- [ ] <first milestone from questions 3 and 4, split into 3-5 tasks>
 
 ## Blocked
 none

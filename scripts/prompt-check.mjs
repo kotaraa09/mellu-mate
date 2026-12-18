@@ -27,6 +27,7 @@ import { cheapArmed } from './personal.mjs';
 import { locations } from './locations.mjs';
 import { isGo, isOpen as planningOpen, isSetup, close as closePlanning, open as openPlanning, typesPlanningSkill, SETUP_GO, PLAN_MODE } from './plan-gate.mjs';
 import { markBug } from './bug-test.mjs';
+import { markTurn } from './turn-check.mjs';
 
 // History, in tokens, beyond what the session's first request carried. That first request
 // is Claude Code's own prompt, tools and project files - a floor no /clear removes - so it
@@ -258,6 +259,8 @@ function main() {
   // What was broken, as it was: bug-test.mjs tries the new test on it when the turn ends.
   const isBug = !cheap && looksLikeBug(prompt);
   if (isBug) markBug(root, payload.session_id);
+  // Where this turn starts, for the done check's test and changed-file checks; see turn-check.mjs.
+  markTurn(root, payload.session_id);
   const nudges = [
     go,
     // Typed, the skill never passes through the Skill tool, where plan-gate.mjs says this.

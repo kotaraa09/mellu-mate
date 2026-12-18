@@ -145,7 +145,20 @@ export function readyAnswer(payload) {
 // A short typed message that is plainly a go to build. Only from the user, through
 // prompt-check.mjs. Not a bare "go" or "start": either can answer some other question.
 const GO = /^\s*((ok(ay)?|yes|sure)[,!.]?\s+)*(please\s+)?(start building|start now|go ahead|build it|let['’]?s (start )?(build|building|go|start)|just build( it)?|เริ่มสร้าง|เริ่มได้|เริ่มเลย|ลุยเลย|สร้างเลย|ทำเลย)(\s*(now|please|it|เลย|ครับ|ครับผม|ค่ะ|คะ|นะ))*[.!]*\s*$/i;
-export const isGo = (text) => GO.test(String(text ?? '')) && String(text).trim().split(/\s+/).length <= 6;
+// A bare "start" can answer another question, but not after a yes: "Yes, start please!" is the
+// answer a simulated owner typed to the Ready? question asked in chat (2026-12-18).
+const YES_START = /^\s*((ok(ay)?|yes|sure)[,!.]?\s+)+(please\s+)?start(\s+(now|please))*[.!]*\s*$/i;
+const shortGo = (text) => (GO.test(text) || YES_START.test(text)) && text.trim().split(/\s+/).length <= 6;
+// Or a go as the first sentence, with more after it: "Yes, please start building! I'd like to
+// pick my own code." A simulated beginner wrote that on 2026-12-18, and the gate stayed shut
+// while Claude asked them to type "start building" alone. The first sentence must end in . or
+// !, so "start now? or do you need more" is still a question.
+const FIRST = /^\s*([^.!?\n]*[.!]+)(\s|$)/;
+export const isGo = (text) => {
+  const s = String(text ?? '');
+  const first = FIRST.exec(s)?.[1];
+  return shortGo(s) || (first !== undefined && first.trim() !== s.trim() && shortGo(first));
+};
 
 // Paths a plan may write while the gate is open: Mellu.mate's notes and settings.
 export function isPlanningPath(root, file) {

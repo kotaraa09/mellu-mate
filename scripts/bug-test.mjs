@@ -36,6 +36,8 @@ const TEST = /(?:^|\/)(?:tests?|__tests__|specs?)\/|\.(?:test|spec)\.[a-z]+$|_(?
 const TEST_STEP = /(?<![a-z])(?:tests?|specs?|jest|vitest|mocha|pytest|phpunit|rspec)(?![a-z])/i;
 
 export const isTest = (path) => TEST.test(path);
+/** A contract step that runs tests, by its name or command. */
+export const isTestStep = (step) => TEST_STEP.test(`${step.name} ${step.cmd}`);
 export const isCode = (path) => CODE.test(path) && !isTest(path);
 
 const git = (root, args, env) => {
