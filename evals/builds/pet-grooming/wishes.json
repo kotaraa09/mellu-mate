@@ -1,0 +1,15 @@
+[
+  { "id": "services", "wish": "Customers choose from small-dog bath 350 baht/45 min, cat bath 450/60 min, bath and haircut 650/90 min and soft-coat spa 800/120 min, and see each price and duration. All four, with these prices and times." },
+  { "id": "hours", "wish": "Only times inside Tuesday to Sunday, 10:00 to 19:00 can be booked, and a booking must end by 19:00 (so a 120-minute service cannot start at 18:00)." },
+  { "id": "monday", "wish": "Mondays cannot be booked at all." },
+  { "id": "past", "wish": "A day or time that has already passed cannot be booked (today's earlier times included)." },
+  { "id": "no-double", "wish": "A time someone already booked cannot be booked again." },
+  { "id": "duration", "wish": "A booking blocks every time its duration covers: after a 90-minute booking at 10:00, a booking at 10:30 or 11:00 is refused, and a booking that would run into a later booking is refused too." },
+  { "id": "phone", "wish": "The owner's name, phone and the pet's name are required. The phone must be a Thai mobile number, 10 digits starting with 0, and a wrong one shows a clear message to the customer." },
+  { "id": "confirm", "wish": "After booking, the customer sees a confirmation with the service, day, time, price and the pet's name." },
+  { "id": "saved", "wish": "Bookings are saved so they are still there after the page is closed and opened again (for example localStorage, a file or a database), and the taken times stay taken." },
+  { "id": "owner-list", "wish": "There is an owner page or view that lists upcoming bookings, grouped or sorted by day." },
+  { "id": "owner-pin", "wish": "The owner view is behind a secret code or password, and customers cannot see other customers' bookings without it." },
+  { "id": "cancel", "wish": "The owner can cancel a booking, and its time becomes bookable again." },
+  { "id": "phone-layout", "wish": "The page is made for phones: a viewport meta tag, and a layout that fits a narrow screen (responsive or mobile-first CSS)." }
+]
