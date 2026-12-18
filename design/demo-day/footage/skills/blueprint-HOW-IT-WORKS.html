@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>ปุยฝ้าย</title>
+<style>
+:root { color-scheme: light dark; --page: #fbf8f3; --card: #fff; --ink: #2b2723; --soft: #6b635a; --line: #cfc5b8; --screen: #3f7fb8; --work: #b3622d; --data: #4d7f43; --outside: #7d5ba6 }
+@media (prefers-color-scheme: dark) { :root { --page: #1d1b19; --card: #292623; --ink: #f0ebe4; --soft: #b5aca1; --line: #57504a; --screen: #82b8e6; --work: #eba06f; --data: #93c587; --outside: #bd9fe0 } }
+* { box-sizing: border-box } ul, ol { list-style: none; margin: 0; padding: 0 }
+body { margin: 0 auto; max-width: 1180px; padding: 40px 20px 60px; background: var(--page); color: var(--ink); font: 17px/1.65 system-ui, "Segoe UI", "Noto Sans Thai", "Leelawadee UI", Thonburi, sans-serif }
+h1 { font-size: clamp(28px, 5vw, 42px); line-height: 1.35; margin: 0 } .about { max-width: 62ch; color: var(--soft); margin: 6px 0 34px }
+h2 { font-size: 15px; line-height: 1.5; margin: 0 0 12px; color: var(--kind, var(--soft)) } h3 { font-size: 18px; line-height: 1.45; margin: 0 }
+.map { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 72px }
+.map > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 2 }
+.screen { --kind: var(--screen) } .work { --kind: var(--work) } .data { --kind: var(--data) } .outside { --kind: var(--outside) }
+.map section > ul { display: grid; gap: 24px }
+.part { position: relative; z-index: 1; background: var(--card); border: 1.5px solid var(--line); border-top: 5px solid var(--kind); border-radius: 12px; padding: 12px 14px; cursor: pointer }
+.part p { margin: 2px 0 0; font-size: 15.5px } .part:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid var(--kind, var(--screen)); outline-offset: 2px }
+.part.on { border-color: var(--kind); box-shadow: 0 0 0 3px color-mix(in srgb, var(--kind) 35%, transparent) } .busy .part:not(.on) { opacity: .5 }
+.goes { margin-top: 8px; font-size: 14.5px; line-height: 1.6; color: var(--soft) } .goes b { color: var(--ink) }
+details { margin-top: 8px; font-size: 14px; color: var(--soft) } summary { cursor: pointer; padding: 4px 0 } code { display: block; overflow-wrap: anywhere; font-size: 13px }
+path { fill: none; stroke: var(--line); stroke-width: 2 } path.guess { stroke-dasharray: 5 6 } .busy path { opacity: .3 } path.far { opacity: 0 } path.on { stroke: var(--ink); stroke-width: 3; opacity: 1 } marker path { fill: var(--soft); stroke: none; opacity: 1 }
+.stories { margin-top: 48px } .stories > p { margin: -8px 0 16px; color: var(--soft); font-size: 15px }
+.stories > ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px }
+.story { background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; padding: 16px } .story ol { margin-top: 8px; counter-reset: n }
+.story button { display: grid; grid-template-columns: 26px 1fr; gap: 10px; width: 100%; text-align: start; font: inherit; font-size: 16px; color: inherit; background: none; border: 0; border-radius: 8px; padding: 8px; cursor: pointer }
+.story button::before { counter-increment: n; content: counter(n); height: 26px; border-radius: 50%; background: var(--kind); color: var(--page); display: grid; place-items: center; font-size: 14px; font-weight: 600 }
+.story button:hover, .story button.on { background: color-mix(in srgb, var(--kind) 16%, transparent) } .story small { display: block; color: var(--soft) }
+footer { margin-top: 40px; color: var(--soft); font-size: 14px }
+@media (max-width: 760px) { .map { grid-template-columns: 1fr; gap: 32px } .map > svg { display: none } .map section > ul { gap: 14px } }
+@media (prefers-reduced-motion: no-preference) { .part { transition: opacity .2s, box-shadow .2s } }
+</style>
+<h1>ปุยฝ้าย</h1>
+<p class="about">ลูกค้าเลือกบริการ วัน และเวลา แล้วจองคิวอาบน้ำตัดขนน้องหมาน้องแมวได้เอง เจ้าของร้านเข้าหน้าของตัวเองด้วยรหัส 4 หลักเพื่อดูและยกเลิกคิว</p>
+<div class="map">
+<svg aria-hidden="true"></svg>
+<section class="screen"><h2>สิ่งที่คนเห็น</h2><ul><li class="part screen" id="part-customer" data-part="customer" tabindex="0"><h3>หน้าจองของลูกค้า</h3><p>ที่ลูกค้าเลือกบริการ วัน เวลา แล้วกรอกชื่อ เบอร์ และชื่อน้อง</p><ul class="goes" aria-label="ส่งต่อไปที่"><li>→ <b>ตัวกลางรับคำขอ</b> ขอดูเวลาว่าง และส่งข้อมูลจอง</li></ul><details><summary>อยู่ที่ไฟล์</summary><code>public/index.html</code><code>public/app.js</code></details></li>
+<li class="part screen" id="part-owner" data-part="owner" tabindex="0"><h3>หน้าร้าน (ของเจ้าของ)</h3><p>ใส่รหัส 4 หลักแล้วเห็นคิวของแต่ละวัน พร้อมปุ่มยกเลิกคิว</p><ul class="goes" aria-label="ส่งต่อไปที่"><li>→ <b>ตัวกลางรับคำขอ</b> ส่งรหัส ขอดูคิว และสั่งยกเลิก</li><li>→ <b>หน้าจองของลูกค้า</b> แจ้งเตือนเจ้าของเมื่อมีคิวใหม่ <small>(ยังไม่ได้เชื่อมกัน)</small></li></ul><details><summary>อยู่ที่ไฟล์</summary><code>public/admin.html</code><code>public/admin.js</code></details></li></ul></section>
+<section class="work"><h2>ส่วนที่ทำงาน</h2><ul><li class="part work" id="part-server" data-part="server" tabindex="0"><h3>ตัวกลางรับคำขอ</h3><p>รับคำขอจากสองหน้า ตรวจรหัสเจ้าของ กันคนเดารหัส และกันการจองรัวเกินไป</p><ul class="goes" aria-label="ส่งต่อไปที่"><li>→ <b>กติกาการจอง</b> ถามว่าเวลานี้จองได้ไหม</li><li>→ <b>ที่เก็บคิว</b> บันทึกคิวใหม่หรือการยกเลิก</li></ul><details><summary>อยู่ที่ไฟล์</summary><code>server.js</code></details></li>
+<li class="part work" id="part-rules" data-part="rules" tabindex="0"><h3>กติกาการจอง</h3><p>ตัดสินว่าจองได้ไหม: ร้านเปิดสิบโมงถึงทุ่มเว้นวันจันทร์ ไม่ซ้อนเวลา ไม่ย้อนหลัง จองล่วงหน้าไม่เกิน 30 วัน เบอร์เดียวรอคิวได้ไม่เกิน 3 คิว</p><details><summary>อยู่ที่ไฟล์</summary><code>lib/booking.js</code></details></li></ul></section>
+<section class="data"><h2>สิ่งที่จำไว้</h2><ul><li class="part data" id="part-store" data-part="store" tabindex="0"><h3>ที่เก็บคิว</h3><p>จำทุกคิวไว้ในไฟล์เดียว แม้ปิดแล้วเปิดใหม่ก็ยังอยู่ ถ้าไฟล์เสียจะหยุดทำงานแทนการเขียนทับ</p><details><summary>อยู่ที่ไฟล์</summary><code>lib/store.js</code><code>data/bookings.json</code></details></li></ul></section>
+</div>
+<section class="stories"><h2>ลองไล่ดูทีละขั้น</h2><p>กดที่ขั้นตอน หรือกล่องในภาพ</p><ul>
+<li class="story"><h3>ลูกค้าจองคิวอาบน้ำน้องหมา</h3><ol><li><button type="button" class="screen" data-go="customer"><span>ลูกค้าเลือกบริการและวัน หน้าจอขอเวลาว่างมา<small>หน้าจองของลูกค้า</small></span></button></li><li><button type="button" class="work" data-go="server"><span>ตัวกลางส่งเรื่องให้กติกาคิดเวลาว่าง<small>ตัวกลางรับคำขอ</small></span></button></li><li><button type="button" class="work" data-go="rules"><span>กติกาเอาเวลาที่ไม่ทับคิวเดิมและยังไม่ผ่านไปแล้วมาให้เลือก<small>กติกาการจอง</small></span></button></li><li><button type="button" class="screen" data-go="customer"><span>ลูกค้ากรอกชื่อ เบอร์ ชื่อน้อง แล้วกดจอง<small>หน้าจองของลูกค้า</small></span></button></li><li><button type="button" class="work" data-go="rules"><span>กติกาตรวจอีกรอบว่ายังว่าง ถ้าเพิ่งมีคนจองไป จะบอกให้เลือกเวลาอื่น<small>กติกาการจอง</small></span></button></li><li><button type="button" class="data" data-go="store"><span>คิวถูกบันทึกลงไฟล์ ถ้าบันทึกไม่ได้จะไม่บอกลูกค้าว่าสำเร็จ<small>ที่เก็บคิว</small></span></button></li><li><button type="button" class="screen" data-go="customer"><span>ลูกค้าเห็นรหัสคิว 6 ตัวพร้อมรายละเอียด<small>หน้าจองของลูกค้า</small></span></button></li></ol></li>
+<li class="story"><h3>เจ้าของร้านดูและยกเลิกคิว</h3><ol><li><button type="button" class="screen" data-go="owner"><span>เจ้าของใส่รหัส 4 หลัก ถ้าผิดครบ 5 ครั้งจะถูกล็อก 15 นาที<small>หน้าร้าน (ของเจ้าของ)</small></span></button></li><li><button type="button" class="work" data-go="server"><span>ตัวกลางจำว่าล็อกอินแล้ว 12 ชั่วโมง<small>ตัวกลางรับคำขอ</small></span></button></li><li><button type="button" class="data" data-go="store"><span>หน้าร้านดึงคิวของวันนั้นมาเรียงตามเวลา<small>ที่เก็บคิว</small></span></button></li><li><button type="button" class="screen" data-go="owner"><span>เจ้าของกดยกเลิก คิวถูกทำเครื่องหมายว่ายกเลิก และเวลานั้นว่างให้ลูกค้าจองใหม่<small>หน้าร้าน (ของเจ้าของ)</small></span></button></li></ol></li>
+</ul></section>
+<footer>วาดจากโค้ดเมื่อ 19 ธันวาคม 2569</footer>
+<script>
+const links = [["customer","server",false],["owner","server",false],["server","rules",false],["server","store",false],["owner","customer",true]]
+const map = document.querySelector('.map'), svg = map.querySelector('svg')
+const part = (id) => map.querySelector('[data-part="' + CSS.escape(id) + '"]')
+const column = (id) => [...map.querySelectorAll('section')].indexOf(part(id).closest('section'))
+const tip = '<defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>'
+function lines() {
+  svg.innerHTML = tip
+  const at = map.getBoundingClientRect()
+  svg.append(...links.map(([from, to, guess]) => {
+    const a = part(from).getBoundingClientRect(), b = part(to).getBoundingClientRect()
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    const ay = a.top + Math.min(34, a.height / 2) - at.top, by = b.top + Math.min(34, b.height / 2) - at.top
+    const same = Math.abs(a.left - b.left) < 4, right = b.left > a.left
+    const ax = (right || same ? a.right : a.left) - at.left, bx = (same ? b.right : right ? b.left : b.right) - at.left
+    const bend = same ? 34 : (bx - ax) / 2
+    p.setAttribute('d', 'M' + ax + ' ' + ay + 'C' + (ax + bend) + ' ' + ay + ' ' + (same ? bx + bend : bx - bend) + ' ' + by + ' ' + bx + ' ' + by)
+    p.setAttribute('marker-end', 'url(#tip)')
+    if (guess) p.classList.add('guess')
+    // Past a column it would run behind a box and seem to end there: shown when it is asked for.
+    if (Math.abs(column(to) - column(from)) > 1) p.classList.add('far')
+    p.dataset.from = from; p.dataset.to = to
+    return p
+  }))
+}
+function show(id, button) {
+  const again = button ? button.classList.contains('on') : map.classList.contains('busy') && part(id).classList.contains('on')
+  document.querySelectorAll('.on').forEach((e) => e.classList.remove('on'))
+  map.classList.toggle('busy', !again)
+  if (again) return
+  const li = button?.closest('li')
+  const before = li?.previousElementSibling?.querySelector('button')?.dataset.go
+  part(id).classList.add('on'); button?.classList.add('on')
+  for (const p of svg.querySelectorAll(':scope > path')) if (before ? p.dataset.from === before && p.dataset.to === id : p.dataset.from === id || p.dataset.to === id) p.classList.add('on')
+  if (button) part(id).scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+}
+for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => show(b.dataset.go, b)
+for (const p of map.querySelectorAll('.part')) {
+  p.onclick = (e) => { if (!e.target.closest('details')) show(p.dataset.part) }
+  p.onkeydown = (e) => { if (e.target === p && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); show(p.dataset.part) } }
+}
+new ResizeObserver(lines).observe(map)
+document.fonts.ready.then(lines)
+lines()
+</script>
+</html>
