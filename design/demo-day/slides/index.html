@@ -84,6 +84,7 @@ h1,h2,.big,.mitr{font-family:Mitr,"Segoe UI",sans-serif;font-weight:500;line-hei
 /* 5: the clip's first frame */
 .s5 video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
 .s5.has-clip video{display:block}
+.s5.has-clip .chat{display:none}
 .s5 .chat{position:absolute;left:210px;top:380px;width:1500px}
 .s5 .chat .in{background:#fff;border:4px solid #cdbfe0;font-size:64px;padding:54px 60px;display:flex;align-items:center;gap:6px}
 .s5 .chat .caret{display:inline-block;width:7px;height:78px;background:#7b5cb0;animation:blink 1.1s steps(1) infinite}
@@ -144,7 +145,7 @@ body.show-notes .count,body.show-notes .s5 .hint{display:block}
     <h1 class="rise d2">Mellu.mate</h1>
     <p class="rise d3">ให้คนไม่เขียนโค้ด สร้างงานกับ AI ได้อย่างปลอดภัยและครบอย่างที่ตั้งใจ</p>
   </div>
-  <div class="notes">0:00–0:08 · "สวัสดีครับ ผม <span class="ph">[ต้องเติม: ชื่อ]</span> ทำ Mellu.mate ปลั๊กอินที่ช่วยให้คนไม่เขียนโค้ด สร้างงานกับ AI ได้ครบ และไม่พังทีหลังครับ"</div>
+  <div class="notes">0:00–0:08 · "สวัสดีครับ วันนี้ผมมานำเสนอ Mellu.mate ปลั๊กอินที่ช่วยให้คนไม่เขียนโค้ด สร้างงานกับ AI ได้ครบ และไม่พังทีหลังครับ"</div>
 </section>
 
 <!-- 2 -->
@@ -178,13 +179,13 @@ body.show-notes .count,body.show-notes .s5 .hint{display:block}
 <!-- 4 -->
 <section class="slide s4" data-t="0:42">
   <div class="row">
-    <div class="card e st pop"><div class="in"><div class="step">Empathize</div><div class="n">117</div><div class="t">งานวิจัย</div><div class="n">162</div><div class="t">คนในงานสำรวจ</div><div class="n">447</div><div class="t">เซสชันจริง + <span class="ph">[ต้องเติม]</span></div></div></div>
+    <div class="card e st pop"><div class="in"><div class="step">Empathize</div><div class="n">117</div><div class="t">งานวิจัย</div><div class="n">162</div><div class="t">คนในงานสำรวจ</div><div class="n">447</div><div class="t">เซสชันจริงบนเครื่องที่ใช้ทำงาน</div></div></div>
     <div class="card def st pop d2"><div class="in"><div class="step">Define</div><q>คนไม่เขียนโค้ดขาดความรู้สองอย่าง: ไม่รู้ว่าต้องสั่ง AI อะไร และไม่รู้ว่าต้องตรวจอะไร</q><div class="t">สั่ง: คำขอแบบผู้เชี่ยวชาญ 40/40 · แบบมือใหม่ 31/40</div></div></div>
     <div class="card i st pop d3"><div class="in"><div class="step">Ideate → Prototype</div><div class="n">41</div><div class="t">repo ชั้นนำ</div><div class="n">2</div><div class="t">แบบที่ลอง: กดอนุมัติแผน 1/13 · ถามเรื่องร้าน 13/13</div></div></div>
     <div class="card x st pop d4"><div class="in"><div class="step">Test</div><div class="n">19/21</div><div class="t">เทียบ 15/21 ไม่มี Mellu.mate</div><div class="t" style="color:var(--soft)">งาน 7 แบบ ฝั่งละ 3 รอบ ผลที่ไม่ช่วยก็ตัดทิ้ง</div></div></div>
   </div>
   <div class="src">ROADMAP.md · arXiv 2605.24521 · Virk &amp; Liu 2508.06484 · research/build-gap/RESULTS.md · evals/README.md</div>
-  <div class="notes">0:42–1:00 · "ผมอ่านงานวิจัย 117 ฉบับ และไล่ดูการใช้งานจริง 447 เซสชัน <span class="ph">[ต้องเติม: และคุยกับใคร]</span> ข้อสรุปคือ คนไม่เขียนโค้ดขาดความรู้สองอย่าง ไม่รู้ว่าต้องสั่ง AI อะไร และไม่รู้ว่าต้องตรวจอะไร Mellu.mate จึงทำสองอย่างแทนเขา คือถามสิ่งที่เขาไม่รู้ว่าต้องบอก และตรวจสิ่งที่เขาไม่รู้ว่าต้องตรวจ ลองมาสองแบบ แบบที่ถามก่อนชนะขาด 13 ต่อ 1 ดูของจริงกันครับ"</div>
+  <div class="notes">0:42–1:00 · "ผมอ่านงานวิจัย 117 ฉบับ และไล่ดูการใช้งานจริง 447 เซสชัน ข้อสรุปคือ คนไม่เขียนโค้ดขาดความรู้สองอย่าง ไม่รู้ว่าต้องสั่ง AI อะไร และไม่รู้ว่าต้องตรวจอะไร Mellu.mate จึงทำสองอย่างแทนเขา คือถามสิ่งที่เขาไม่รู้ว่าต้องบอก และตรวจสิ่งที่เขาไม่รู้ว่าต้องตรวจ ลองมาสองแบบ แบบที่ถามก่อนชนะขาด 13 ต่อ 1 ดูของจริงกันครับ"</div>
 </section>
 
 <!-- 5 -->
@@ -214,17 +215,17 @@ body.show-notes .count,body.show-notes .s5 .hint{display:block}
 <section class="slide s7" data-t="2:50">
   <div class="left">
     <div class="way st pop"><div class="in"><h2>ใช้ในองค์กร</h2>
-      <p>ใครใช้: <span class="ph">[ต้องเติม]</span></p>
-      <p>ประหยัดอะไร: <span class="ph">[ต้องเติม]</span></p>
+      <p>ใครใช้: ผู้เรียน RAISE รุ่นถัดไปที่ไม่เขียนโค้ด</p>
+      <p>ได้อะไร: ขอบรรทัดเดียว ได้ครบ 13 ข้อ แทน 1–4 ข้อ (ทดลองนำร่อง)</p>
       <p>ขั้นแรก: วางข้อความเดียวใน Claude Code</p></div></div>
-    <div class="way ask st pop d2"><div class="in"><h2>สิ่งเดียวที่ขอ</h2><p><span class="ph">[ต้องเติม]</span></p></div></div>
+    <div class="way ask st pop d2"><div class="in"><h2>สิ่งเดียวที่ขอ</h2><p>เจ้าของกิจการจริง 5 ราย มาลองสร้างเว็บของตัวเองกับ Mellu.mate</p></div></div>
   </div>
   <div class="qr st pop d3"><div class="in">
     <div class="qrbox" id="qr" role="img" aria-label="QR ไปที่ github.com/kotaraa09/mellu-mate"></div>
     <div class="url">github.com/kotaraa09/mellu-mate</div>
     <div class="free">ติดตั้งฟรี · MIT</div></div></div>
   <div class="src">แผนต่อไปและข้อจำกัด: research/build-gap/RESULTS.md</div>
-  <div class="notes">2:50–3:30 · "ต่อจากนี้ ผมจะใช้ Mellu.mate กับ <span class="ph">[ต้องเติม: ใคร]</span> ติดตั้งฟรี แค่วางข้อความเดียวใน Claude Code ขั้นต่อไปที่วางแผนไว้แล้วคือ ทดลองซ้ำงานละ 5 รอบ เพิ่มงานแบบที่สอง เช่นร้านค้าหรือสมัครชมรม เพื่อยืนยันผลนำร่องให้แน่นขึ้นครับ"<br>3:30–4:00 · "สิ่งเดียวที่ผมขอคือ <span class="ph">[ต้องเติม]</span> เพราะข้อจำกัดใหญ่ที่สุดของผลนำร่อง คือเจ้าของร้านในการทดลองเป็น AI ไม่ใช่คนจริง สแกน QR ได้เลยครับ ขอบคุณครับ"</div>
+  <div class="notes">2:50–3:30 · "ต่อจากนี้ ผมจะให้ผู้เรียน RAISE รุ่นถัดไปที่ไม่เขียนโค้ดได้ใช้ Mellu.mate ติดตั้งฟรี แค่วางข้อความเดียวใน Claude Code ขั้นต่อไปที่วางแผนไว้แล้วคือ ทดลองซ้ำงานละ 5 รอบ เพิ่มงานแบบที่สอง เช่นร้านค้าหรือสมัครชมรม เพื่อยืนยันผลนำร่องให้แน่นขึ้นครับ"<br>3:30–4:00 · "สิ่งเดียวที่ผมขอคือ เจ้าของกิจการจริง 5 ราย มาลองสร้างเว็บของตัวเองกับ Mellu.mate เพราะข้อจำกัดใหญ่ที่สุดของผลนำร่อง คือเจ้าของร้านในการทดลองเป็น AI ไม่ใช่คนจริง สแกน QR ได้เลยครับ ขอบคุณครับ"</div>
 </section>
 
 </div>
