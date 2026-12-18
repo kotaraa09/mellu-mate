@@ -5,7 +5,7 @@
 //
 // The model gets hero-light.png as a style reference and draws one sticker per icon, on a
 // flat grey background that icons.py removes. The icons carry no text: earlier AI art in
-// this repo spelled the name wrong, so anything with letters is drawn in draw.py instead.
+// this repo spelled the name wrong. The hero, which has the name on it, is hero.mjs.
 //
 // Needs OPENROUTER_API_KEY, from the environment or the project's .env. The key is only
 // sent to OpenRouter, and never printed.
@@ -40,7 +40,7 @@ export const ICONS = {
   cost: 'a peach price tag on a lilac string, with a small happy face on the tag.',
 };
 
-function apiKey() {
+export function apiKey() {
   if (process.env.OPENROUTER_API_KEY) return process.env.OPENROUTER_API_KEY.trim();
   const env = join(root, '.env');
   if (!existsSync(env)) return '';
@@ -48,29 +48,37 @@ function apiKey() {
   return line ? line.split('=').slice(1).join('=').trim().replace(/^["']|["']$/g, '') : '';
 }
 
-async function draw(name, key, ref, out) {
+export const asDataUrl = (file) => 'data:image/png;base64,' + readFileSync(file).toString('base64');
+
+// One picture from an OpenRouter image model: the prompt, reference pictures as data URLs,
+// and image_config (aspect_ratio, image_size). Returns the picture and what it cost.
+export async function ask({ key, model = MODEL, prompt, refs = [], config = {} }) {
   const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model: MODEL,
+      model,
       modalities: ['image', 'text'],
-      image_config: { aspect_ratio: '1:1' },
+      image_config: config,
       usage: { include: true },
       messages: [{ role: 'user', content: [
-        { type: 'text', text: STYLE + ICONS[name] + GROUND },
-        { type: 'image_url', image_url: { url: ref } },
+        { type: 'text', text: prompt },
+        ...refs.map((url) => ({ type: 'image_url', image_url: { url } })),
       ] }],
     }),
   });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(`${name}: HTTP ${res.status} ${body?.error?.message ?? ''}`);
+  if (!res.ok) throw new Error(`${model}: HTTP ${res.status} ${body?.error?.message ?? ''}`);
   const url = body.choices?.[0]?.message?.images?.[0]?.image_url?.url ?? '';
   const m = url.match(/^data:image\/\w+;base64,(.+)$/);
-  if (!m) throw new Error(`${name}: no image in the reply`);
-  const file = join(out, `${name}.png`);
-  writeFileSync(file, Buffer.from(m[1], 'base64'));
-  return body.usage?.cost ?? 0;
+  if (!m) throw new Error(`${model}: no image in the reply`);
+  return { image: Buffer.from(m[1], 'base64'), cost: body.usage?.cost ?? 0 };
+}
+
+async function draw(name, key, ref, out) {
+  const { image, cost } = await ask({ key, prompt: STYLE + ICONS[name] + GROUND, refs: [ref], config: { aspect_ratio: '1:1' } });
+  writeFileSync(join(out, `${name}.png`), image);
+  return cost;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
@@ -79,7 +87,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const key = apiKey();
   if (!key) { console.error('OPENROUTER_API_KEY is not set, in the environment or in .env'); process.exit(2); }
   mkdirSync(out, { recursive: true });
-  const ref = 'data:image/png;base64,' + readFileSync(join(root, 'docs/assets/hero-light.png')).toString('base64');
+  const ref = asDataUrl(join(root, 'docs/assets/hero-light.png'));
   const names = only.length ? only : Object.keys(ICONS);
   let spent = 0;
   for (const r of await Promise.allSettled(names.map((n) => draw(n, key, ref, out)))) {

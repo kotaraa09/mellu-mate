@@ -1,9 +1,11 @@
 # Mellu.mate hero
 
-The README uses concept 9 (`concept-9.webp`, `concept-9-logo.webp`): twelve pastel stationery stickers in a ring around "Mellu.mate", five with small faces, on notebook grid paper.
+Since 2026-12-18 the README hero and the six feature icons are AI-drawn, in one sticker style: chunky pastel shapes with deeper-coloured inner rims, small smiling faces, and a white die-cut border, on notebook grid paper.
 
-`docs/art/draw.py` draws it as SVG, and `docs/art/render.sh` renders it into `docs/assets/`: the hero in light and dark (`hero-light.png`, `hero-dark.png`, 1640x820, shown at 820 wide), the divider (`divider-light.png`, `divider-dark.png`), and the square logo (`logo.png`, 512x512) for the GitHub avatar and social preview. Every object and letter is a drawn shape, so the objects have their real form and the name is spelled exactly.
+The icons came first. `docs/art/icons.mjs` asks Nano Banana 3 on OpenRouter for each one, and `docs/art/icons.py` cuts them off their grey background and adds the sticker shadow. The first pass had dark outlines and gloss, so the prompt asks for flat fills, and the magnifying glass was redrawn once to keep its face on the handle.
+
+Then the hero, so it matches them. `docs/art/hero.mjs` gives the models the icons as the style and the old code-drawn hero (`docs/art/hero-old.png`) as the layout. Nano Banana 3, Nano Banana Pro and GPT Image 2 each drew two drafts. All of them spelled the name right; Nano Banana Pro's first draft matched the icons best. `docs/art/hero.py` cuts it out once and lays it on light and dark grid paper, so both heroes are the same picture, and writes `social-preview.png` (1280x640) for GitHub's social preview setting.
+
+The icons and the hero cost $1.21 of OpenRouter credit together. `draw.py` and `render.sh` still draw the divider and the logo (`logo.png`, 512x512) in code, and the old hero as the layout reference.
 
 Earlier rounds, removed on 2026-10-15 and still in the git history: four AI scenes with a round mascot (concepts 1 to 4), four AI versions with the name in balloon letters (5 to 8), and concept 9 without faces (10). The AI versions drew some objects wrong and split the name over two lines.
-
-The six feature icons in the README (`docs/assets/icon-*.png`) are AI-drawn, because they carry no text. `docs/art/icons.mjs` asks Nano Banana 3 on OpenRouter for each one, with `hero-light.png` as the style reference, and `docs/art/icons.py` cuts them off their grey background and adds the hero's sticker shadow. It also writes `social-preview.png` (1280x640) from the code-drawn hero, for GitHub's social preview setting. The first pass came back with dark outlines and gloss, so the prompt now asks for flat fills, and the magnifying glass was redrawn once to keep its face on the handle. Three passes cost $0.51 in all.

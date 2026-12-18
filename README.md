@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.png">
-    <img src="docs/assets/hero-light.png" width="820" alt="Mellu.mate in pastel rounded letters, ringed by stationery stickers such as a pencil, a sticky note, washi tape and scissors, on notebook grid paper.">
+    <img src="docs/assets/hero-light.png" width="820" alt="Mellu.mate in chunky pastel bubble letters inside a white sticker border, ringed by cute stationery stickers with small smiling faces, such as a pencil, a sticky note, washi tape, a notebook, a ruler and scissors, on notebook grid paper.">
   </picture>
 </p>
 

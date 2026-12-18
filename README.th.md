@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.png">
-    <img src="docs/assets/hero-light.png" width="820" alt="Mellu.mate เป็นตัวอักษรกลมมนสีพาสเทล ล้อมด้วยสติกเกอร์เครื่องเขียน เช่น ดินสอ กระดาษโน้ต เทปวาชิ และกรรไกร บนกระดาษสมุดตาราง">
+    <img src="docs/assets/hero-light.png" width="820" alt="Mellu.mate เป็นตัวอักษรกลมอ้วนสีพาสเทลในขอบสติกเกอร์สีขาว ล้อมด้วยสติกเกอร์เครื่องเขียนน่ารักที่มีหน้ายิ้ม เช่น ดินสอ กระดาษโน้ต เทปวาชิ สมุด ไม้บรรทัด และกรรไกร บนกระดาษสมุดตาราง">
   </picture>
 </p>
 

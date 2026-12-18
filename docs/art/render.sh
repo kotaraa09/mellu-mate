@@ -1,5 +1,7 @@
 #!/bin/sh
-# Draws the README pictures with draw.py, then renders them into docs/assets/.
+# Draws the divider and the logo with draw.py, then renders them into docs/assets/.
+# The code-drawn hero goes to docs/art/hero-old.png, the layout reference for hero.mjs:
+# the README's hero is AI-drawn now, by hero.mjs and hero.py.
 # Uses Microsoft Edge in headless mode, Git Bash's cygpath for Windows paths, and
 # Python with Pillow to shrink and compress the result.
 # Set EDGE to the browser's path if it is somewhere else; Chrome takes the same flags.
@@ -20,7 +22,6 @@ render() {
   rm -rf "$profile" 2>/dev/null || true  # Edge may still hold its files for a moment
 }
 render hero-light 1280 640
-render hero-dark 1280 640
 render divider 1640 72
 render logo 512 512
 
@@ -39,8 +40,7 @@ def save(name, out, size, radius=0):
         im.putalpha(mask)
     im.save(f'{dst}/{out}.png', optimize=True)
     print(f'docs/assets/{out}.png', size)
-save('hero-light', 'hero-light', (1640, 820))
-save('hero-dark', 'hero-dark', (1640, 820))
+save('hero-light', '../art/hero-old', (1640, 820))
 save('divider', 'divider-light', (1640, 72))
 save('divider', 'divider-dark', (1640, 72))
 save('logo', 'logo', (512, 512), radius=112)
