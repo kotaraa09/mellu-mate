@@ -1,0 +1,9 @@
+# Rendered video is too big for the plugin: every install would download it.
+# Keep it on disk, and hand it over as a file (or a release asset).
+*.mp4
+*.mp3
+clip/assets/audio/*.txt
+clip/assets/audio/*.json
+*.pdf
+# build.py copies these from footage/, storefront/ and docs/ each time
+clip/assets/img/*.png

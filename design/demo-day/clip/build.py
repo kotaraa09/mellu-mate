@@ -1,7 +1,15 @@
 # Writes index.html, the Demo Day clip, from the shot list in ../video.md and the look in ../style.md.
 # Every element is written into the HTML (HyperFrames reads a static page); GSAP only moves them.
 #   python build.py   then   npx hyperframes check   and   npx hyperframes render
-import html, json
+import html, json, shutil, os
+
+# The pictures are copies, made here so git holds each one once.
+COPY = {'hero-light.png': '../../../docs/assets/hero-light.png', 'logo.png': '../../../docs/assets/logo.png',
+        'blueprint.png': '../footage/skills/blueprint.png', 'store-plain.png': '../storefront/review/plain/desktop-1.png',
+        'store-phen.png': '../storefront/review/phenomenal/desktop-1.png', 'store-phen-bath.png': '../storefront/review/phenomenal/desktop-3.png',
+        **{f'{n}.png': f'../footage/puifai-app/{n}.png' for n in ['m01-first', 'm02-day', 'm03-time', 'm04-phone-error', 'm05-confirm', 'm07-owner', 'd01-desktop']}}
+os.makedirs('assets/img', exist_ok=True)
+for to, frm in COPY.items(): shutil.copyfile(frm, f'assets/img/{to}')
 
 P = json.load(open('assets/papers.json', encoding='utf-8'))
 E = lambda s: html.escape(s, quote=True)
@@ -115,14 +123,14 @@ T('tl.from("#opener",{y:40,scale:1.04,opacity:0,duration:0.6,ease:"expo.out"},33
 # ---- s4: phenomenal, before and after ----
 body.append(seg_open(4) + '''
   <div class="split">
-    <div class="half left" id="left"><img src="assets/img/store-plain.png" alt=""></div><div class="lbl l">Claude ธรรมดา</div>
+    <div class="half left" id="left"><img src="assets/img/store-plain.png" alt=""></div><div class="lbl l" id="lbll">Claude ธรรมดา</div>
     <div class="half right" id="right"><img src="assets/img/store-phen.png" alt=""></div><div class="lbl r" id="lblr">phenomenal</div>
   </div>
   <div class="score st" id="score"><div class="in"><div class="sh">กรรมการ AI ให้คะแนน</div>
     <div class="nums"><span class="b">5.8</span><span class="arr">→</span><span class="g">7.2</span></div>
     <div class="sm">จาก 10 · รอบลดสเกล ยังไม่ถึงเกณฑ์ 8</div></div></div>
 </div>''')
-T('tl.from("#left",{x:-60,opacity:0,duration:0.6,ease:"expo.out"},36.2);')
+T('tl.from(["#left","#lbll"],{x:-60,opacity:0,duration:0.6,ease:"expo.out"},37.0);')
 T('tl.fromTo("#right",{clipPath:"inset(0 100% 0 0)"},{clipPath:"inset(0 0% 0 0)",duration:1.6,ease:"power3.inOut"},37.4);')
 T('tl.from("#lblr",{y:-20,opacity:0,duration:0.4,ease:"expo.out"},38.6);')
 T('tl.from("#score",{rotateY:-90,opacity:0,duration:0.7,ease:"expo.out"},40.6);')
@@ -186,18 +194,43 @@ W = ['บริการครบ', 'เวลาเปิด', 'ปิดวั
 cols8 = ['pink', 'mint', 'butter', 'sky', 'lilac', 'peach']
 wsp = ''.join(f'<div class="wish st {cols8[i % 6]}" id="w{i}" style="left:{90 + (i % 7)*250}px;top:{90 + (i // 7)*150}px"><div class="in">✓ {E(w)}</div></div>' for i, w in enumerate(W))
 body.append(seg_open(8) + f'''
-  {wsp}
+  <div id="s8shake" class="cam">{wsp}
   <div class="big13" id="b13">13/13<small>ทดลองนำร่อง · ร้านทำเล็บ</small></div>
-  <div class="more st" id="more"><div class="in">ยังมีอีก: สกิล 14 · ตัวคุม 20 · เทสต์ 460 · ติดตั้งฟรี</div></div>
+  <div class="more st" id="more"><div class="in">ยังมีอีก: สกิล 14 · ตัวคุม 20 · เทสต์ 460 · ติดตั้งฟรี</div></div></div>
   <div class="endcard" id="end"><img class="logo" src="assets/img/logo.png" alt=""><div class="et">Mellu.mate</div>
     <div class="qrw"><img src="assets/img/qr.svg" alt=""></div><div class="eu">github.com/kotaraa09/mellu-mate</div></div>
 </div>''')
 for i in range(13):
-    T(f'tl.from("#w{i}",{{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"}},{66.1 + i*0.09:.2f});')
-T('tl.from("#b13",{scale:0.6,opacity:0,duration:0.9,ease:"back.out(2.2)"},67.4);')
-T('tl.from("#more",{x:-300,opacity:0,duration:0.5,ease:"expo.out"},68.6);')
+    T(f'tl.from("#w{i}",{{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"}},{67.5 + i*0.08:.2f});')
+T('tl.fromTo("#b13",{scale:2.4,opacity:0},{scale:1,opacity:1,duration:0.7,ease:"expo.out"},67.0);')
+T('tl.fromTo("#s8shake",{x:0},{x:14,duration:0.05,yoyo:true,repeat:5,ease:"none"},67.0);')
+T('tl.from("#more",{x:-300,opacity:0,duration:0.5,ease:"expo.out"},68.7);')
 T('tl.to([".wish","#b13","#more"],{opacity:0,y:-30,duration:0.4,ease:"power2.in"},69.6);')
 T('tl.from("#end",{y:40,opacity:0,duration:0.6,ease:"expo.out"},70.0);')
+
+
+CHAP = [(0.2,'บทที่ 1 · คำขอ'),(4.2,'บทที่ 2 · ถามก่อนสร้าง'),(16.2,'บทที่ 3 · สร้างและตรวจ'),(30.2,'บทที่ 4 · จดไว้เสมอ'),
+        (36.6,'บทที่ 5 · ออกแบบ'),(44.2,'บทที่ 6 · สกิลของเรา'),(50.2,'บทที่ 7 · ยืนบนไหล่ยักษ์'),(56.2,'บทที่ 8 · งานวิจัย'),(67.2,'ผลลัพธ์')]
+ends = [c[0] for c in CHAP[1:]] + [69.5]
+chaps = ''.join(f'<div class="clip chap" id="ch{i}" data-start="{st}" data-duration="{ends[i]-st-0.3:.2f}" data-track-index="2">{E(t)}</div>' for i,(st,t) in enumerate(CHAP))
+for i,(st,_) in enumerate(CHAP):
+    T(f'tl.from("#ch{i}",{{x:-30,opacity:0,duration:0.5,ease:"expo.out"}},{st+0.05:.2f});')
+# dips to black on the cuts, flashes on the hits
+DIPS = [(15.75,0.5),(29.75,0.5),(43.75,0.5),(49.75,0.5),(55.7,0.6)]
+dips = ''.join(f'<div class="clip dip" id="dip{i}" data-start="{a}" data-duration="{d}" data-track-index="3"></div>' for i,(a,d) in enumerate(DIPS))
+for i,(a,d) in enumerate(DIPS):
+    T(f'tl.fromTo("#dip{i}",{{opacity:0}},{{opacity:1,duration:{d/2},ease:"power2.in",yoyo:true,repeat:1}},{a});')
+FL = [(36.9,0.5),(67.0,0.6)]
+flashes = ''.join(f'<div class="clip flash" id="fl{i}" data-start="{a}" data-duration="{d}" data-track-index="4"></div>' for i,(a,d) in enumerate(FL))
+for i,(a,d) in enumerate(FL):
+    T(f'tl.fromTo("#fl{i}",{{opacity:0.9}},{{opacity:0,duration:{d-0.05},ease:"power2.out"}},{a});')
+hush = '<div class="clip hush" id="hush" data-start="35.0" data-duration="1.9" data-track-index="3"><div id="hushT">แล้วถ้าให้มันออกแบบเองล่ะ?</div></div>'
+T('tl.fromTo("#hushT",{opacity:0,y:20},{opacity:1,y:0,duration:0.6,ease:"expo.out"},35.15);')
+T('tl.to("#hushT",{scale:1.06,duration:1.2,ease:"none"},35.7);')
+pre = '<div class="clip hush" id="pre" data-start="66.0" data-duration="1.0" data-track-index="3"><div id="preT">ผลทดลองนำร่อง</div></div>'
+T('tl.fromTo("#preT",{opacity:0,scale:0.9},{opacity:1,scale:1,duration:0.5,ease:"expo.out"},66.1);')
+nightfull = '<div class="clip nightfull" id="nightfull" data-start="56" data-duration="10" data-track-index="7"></div>'
+cinema = f'<div class="vignette"></div><div class="lb top"></div><div class="lb bottom"></div>{chaps}{dips}{flashes}{hush}{pre}'
 
 # ---- subtitles, one group per segment ----
 subs = ''.join(f'<div id="sub{i}" class="clip sub" data-start="{st + 0.3}" data-duration="{du - 0.5}" data-track-index="1"><span>{E(t)}</span></div>' for i, (_, st, du, t) in enumerate(SEG))
@@ -214,7 +247,9 @@ page = f'''<!doctype html>
 </head>
 <body>
 <div id="root" data-composition-id="main" data-start="0" data-duration="{TOTAL}" data-width="1920" data-height="1080">
-{''.join(body)}
+{nightfull}<div id="stage">{''.join(body)}</div>
+{cinema}
+<audio id="score" class="clip" src="assets/audio/score.mp3" data-start="0" data-duration="{TOTAL}" data-track-index="6" data-volume="0.9"></audio>
 <div id="subs" data-track-kind="captions">{subs}</div>
 <div class="src-note">ภาพหน้าจอจริงจากเซสชันร้านปุยฝ้าย 19 ธ.ค. 2026 · ข้อมูลลูกค้าเป็นข้อมูลสมมติ</div>
 </div>

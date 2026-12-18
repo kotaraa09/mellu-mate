@@ -149,11 +149,29 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--
 .sub span { display: inline-block; max-width: 1500px; background: rgba(44,42,51,.86); color: #fff; font-size: 38px; line-height: 1.5; padding: 10px 28px; border-radius: 16px; }
 .src-note { position: absolute; left: 0; right: 0; bottom: 22px; text-align: center; font-size: 18px; color: #776f89; z-index: 20; }
 
+/* cinema layer */
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform: scale(0.84); transform-origin: 50% 50%; z-index: 1; }
+.nightfull { position: absolute; inset: 0; z-index: 0; background: var(--night);
+  background-image: linear-gradient(#34304a 2px, transparent 2px), linear-gradient(90deg, #34304a 2px, transparent 2px); background-size: 48px 48px; }
+.lb { position: absolute; left: 0; right: 0; height: 92px; background: #0e0c14; z-index: 30; }
+.lb.top { top: 0; } .lb.bottom { bottom: 0; }
+.vignette { position: absolute; inset: 0; z-index: 25; pointer-events: none;
+  background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 55%, rgba(24,18,36,.42) 100%); }
+.chap { position: absolute; left: 96px; top: 30px; z-index: 31; font-family: Mitr; font-weight: 500; font-size: 26px; color: #F9D2B8; letter-spacing: .02em; }
+.dip { position: absolute; inset: 0; background: #0e0c14; z-index: 29; }
+.flash { position: absolute; inset: 0; background: #fff; z-index: 29; }
+.hush { position: absolute; inset: 0; background: #0e0c14; z-index: 28; display: grid; place-items: center; }
+.hush div { font-family: Mitr; font-weight: 500; font-size: 84px; color: #fff; }
+#preT { color: #BFE8D6; }
+.sub { bottom: 18px; z-index: 32; }
+.sub span { background: none; color: #fff; font-size: 34px; padding: 0; }
+.src-note { left: auto; right: 96px; top: 36px; bottom: auto; text-align: right; z-index: 31; color: #b8acd0; font-size: 20px; }
+
 </style>
 </head>
 <body>
 <div id="root" data-composition-id="main" data-start="0" data-duration="72" data-width="1920" data-height="1080">
-<div id="s0" class="clip seg" data-start="0" data-duration="4" data-track-index="0">
+<div class="clip nightfull" id="nightfull" data-start="56" data-duration="10" data-track-index="7"></div><div id="stage"><div id="s0" class="clip seg" data-start="0" data-duration="4" data-track-index="0">
   <div class="cam" id="s0cam"><div class="chatbox st"><div class="in"><span class="who">คุณ</span>
     <span class="typed"><span id="s0text">อยากได้เว็บจองคิวร้านอาบน้ำตัดขนน้องหมาน้องแมว &quot;ปุยฝ้าย&quot;</span><span class="caret" id="s0caret"></span></span></div></div></div>
 </div><div id="s1" class="clip seg" data-start="4" data-duration="12" data-track-index="0">
@@ -189,7 +207,7 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--
     <div class="orow"><b>ค้างไว้</b> ยังไม่มีแจ้งเตือนเจ้าของร้านเมื่อมีคิวใหม่</div></div></div>
 </div><div id="s4" class="clip seg" data-start="36" data-duration="8" data-track-index="0">
   <div class="split">
-    <div class="half left" id="left"><img src="assets/img/store-plain.png" alt=""></div><div class="lbl l">Claude ธรรมดา</div>
+    <div class="half left" id="left"><img src="assets/img/store-plain.png" alt=""></div><div class="lbl l" id="lbll">Claude ธรรมดา</div>
     <div class="half right" id="right"><img src="assets/img/store-phen.png" alt=""></div><div class="lbl r" id="lblr">phenomenal</div>
   </div>
   <div class="score st" id="score"><div class="in"><div class="sh">กรรมการ AI ให้คะแนน</div>
@@ -216,12 +234,14 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--
   <div class="count" id="cnt" data-layout-allow-overlap><span id="cntn">117</span><small>งานวิจัย</small></div>
   <div class="ctrl" id="r0" style="left:70px">เทสต์อ่อนลง</div><div class="ctrl" id="r1" style="left:270px">บอกว่าเสร็จทั้งที่ไม่เสร็จ</div><div class="ctrl" id="r2" style="left:470px">วนไม่จบ</div><div class="ctrl" id="r3" style="left:670px">ถามก่อน</div><div class="ctrl" id="r4" style="left:870px">ลืมกฎ</div><div class="ctrl" id="r5" style="left:1070px">แพ็กเกจปลอม</div><div class="ctrl" id="r6" style="left:1270px">คำสั่งดาวน์โหลด</div><div class="ctrl" id="r7" style="left:1470px">ลองสามอย่าง</div><div class="ctrl" id="r8" style="left:1670px">“ผู้ใช้บอกว่า”</div>
 </div><div id="s8" class="clip seg" data-start="66" data-duration="6" data-track-index="0">
-  <div class="wish st pink" id="w0" style="left:90px;top:90px"><div class="in">✓ บริการครบ</div></div><div class="wish st mint" id="w1" style="left:340px;top:90px"><div class="in">✓ เวลาเปิด</div></div><div class="wish st butter" id="w2" style="left:590px;top:90px"><div class="in">✓ ปิดวันจันทร์</div></div><div class="wish st sky" id="w3" style="left:840px;top:90px"><div class="in">✓ ไม่ย้อนหลัง</div></div><div class="wish st lilac" id="w4" style="left:1090px;top:90px"><div class="in">✓ ไม่ซ้อน</div></div><div class="wish st peach" id="w5" style="left:1340px;top:90px"><div class="in">✓ ตามระยะเวลา</div></div><div class="wish st pink" id="w6" style="left:1590px;top:90px"><div class="in">✓ เบอร์โทร</div></div><div class="wish st mint" id="w7" style="left:90px;top:240px"><div class="in">✓ ใบยืนยัน</div></div><div class="wish st butter" id="w8" style="left:340px;top:240px"><div class="in">✓ จำไว้ได้</div></div><div class="wish st sky" id="w9" style="left:590px;top:240px"><div class="in">✓ คิวรายวัน</div></div><div class="wish st lilac" id="w10" style="left:840px;top:240px"><div class="in">✓ รหัสเจ้าของ</div></div><div class="wish st peach" id="w11" style="left:1090px;top:240px"><div class="in">✓ ยกเลิกได้</div></div><div class="wish st pink" id="w12" style="left:1340px;top:240px"><div class="in">✓ มือถือ</div></div>
+  <div id="s8shake" class="cam"><div class="wish st pink" id="w0" style="left:90px;top:90px"><div class="in">✓ บริการครบ</div></div><div class="wish st mint" id="w1" style="left:340px;top:90px"><div class="in">✓ เวลาเปิด</div></div><div class="wish st butter" id="w2" style="left:590px;top:90px"><div class="in">✓ ปิดวันจันทร์</div></div><div class="wish st sky" id="w3" style="left:840px;top:90px"><div class="in">✓ ไม่ย้อนหลัง</div></div><div class="wish st lilac" id="w4" style="left:1090px;top:90px"><div class="in">✓ ไม่ซ้อน</div></div><div class="wish st peach" id="w5" style="left:1340px;top:90px"><div class="in">✓ ตามระยะเวลา</div></div><div class="wish st pink" id="w6" style="left:1590px;top:90px"><div class="in">✓ เบอร์โทร</div></div><div class="wish st mint" id="w7" style="left:90px;top:240px"><div class="in">✓ ใบยืนยัน</div></div><div class="wish st butter" id="w8" style="left:340px;top:240px"><div class="in">✓ จำไว้ได้</div></div><div class="wish st sky" id="w9" style="left:590px;top:240px"><div class="in">✓ คิวรายวัน</div></div><div class="wish st lilac" id="w10" style="left:840px;top:240px"><div class="in">✓ รหัสเจ้าของ</div></div><div class="wish st peach" id="w11" style="left:1090px;top:240px"><div class="in">✓ ยกเลิกได้</div></div><div class="wish st pink" id="w12" style="left:1340px;top:240px"><div class="in">✓ มือถือ</div></div>
   <div class="big13" id="b13">13/13<small>ทดลองนำร่อง · ร้านทำเล็บ</small></div>
-  <div class="more st" id="more"><div class="in">ยังมีอีก: สกิล 14 · ตัวคุม 20 · เทสต์ 460 · ติดตั้งฟรี</div></div>
+  <div class="more st" id="more"><div class="in">ยังมีอีก: สกิล 14 · ตัวคุม 20 · เทสต์ 460 · ติดตั้งฟรี</div></div></div>
   <div class="endcard" id="end"><img class="logo" src="assets/img/logo.png" alt=""><div class="et">Mellu.mate</div>
     <div class="qrw"><img src="assets/img/qr.svg" alt=""></div><div class="eu">github.com/kotaraa09/mellu-mate</div></div>
-</div>
+</div></div>
+<div class="vignette"></div><div class="lb top"></div><div class="lb bottom"></div><div class="clip chap" id="ch0" data-start="0.2" data-duration="3.70" data-track-index="2">บทที่ 1 · คำขอ</div><div class="clip chap" id="ch1" data-start="4.2" data-duration="11.70" data-track-index="2">บทที่ 2 · ถามก่อนสร้าง</div><div class="clip chap" id="ch2" data-start="16.2" data-duration="13.70" data-track-index="2">บทที่ 3 · สร้างและตรวจ</div><div class="clip chap" id="ch3" data-start="30.2" data-duration="6.10" data-track-index="2">บทที่ 4 · จดไว้เสมอ</div><div class="clip chap" id="ch4" data-start="36.6" data-duration="7.30" data-track-index="2">บทที่ 5 · ออกแบบ</div><div class="clip chap" id="ch5" data-start="44.2" data-duration="5.70" data-track-index="2">บทที่ 6 · สกิลของเรา</div><div class="clip chap" id="ch6" data-start="50.2" data-duration="5.70" data-track-index="2">บทที่ 7 · ยืนบนไหล่ยักษ์</div><div class="clip chap" id="ch7" data-start="56.2" data-duration="10.70" data-track-index="2">บทที่ 8 · งานวิจัย</div><div class="clip chap" id="ch8" data-start="67.2" data-duration="2.00" data-track-index="2">ผลลัพธ์</div><div class="clip dip" id="dip0" data-start="15.75" data-duration="0.5" data-track-index="3"></div><div class="clip dip" id="dip1" data-start="29.75" data-duration="0.5" data-track-index="3"></div><div class="clip dip" id="dip2" data-start="43.75" data-duration="0.5" data-track-index="3"></div><div class="clip dip" id="dip3" data-start="49.75" data-duration="0.5" data-track-index="3"></div><div class="clip dip" id="dip4" data-start="55.7" data-duration="0.6" data-track-index="3"></div><div class="clip flash" id="fl0" data-start="36.9" data-duration="0.5" data-track-index="4"></div><div class="clip flash" id="fl1" data-start="67.0" data-duration="0.6" data-track-index="4"></div><div class="clip hush" id="hush" data-start="35.0" data-duration="1.9" data-track-index="3"><div id="hushT">แล้วถ้าให้มันออกแบบเองล่ะ?</div></div><div class="clip hush" id="pre" data-start="66.0" data-duration="1.0" data-track-index="3"><div id="preT">ผลทดลองนำร่อง</div></div>
+<audio id="score" class="clip" src="assets/audio/score.mp3" data-start="0" data-duration="72" data-track-index="6" data-volume="0.9"></audio>
 <div id="subs" data-track-kind="captions"><div id="sub0" class="clip sub" data-start="0.3" data-duration="3.5" data-track-index="1"><span>เจ้าของร้านพิมพ์ขอแค่บรรทัดเดียว</span></div><div id="sub1" class="clip sub" data-start="4.3" data-duration="11.5" data-track-index="1"><span>ก่อนสร้าง Claude ถามเรื่องร้าน ทั้งราคา เวลาเปิด และสิ่งที่ห้ามเกิด</span></div><div id="sub2" class="clip sub" data-start="16.3" data-duration="13.5" data-track-index="1"><span>จดสิ่งที่ห้ามพลาด สร้าง ตรวจด้วยเทสต์ แล้วดูหน้าจอจริงก่อนบอกว่าเสร็จ</span></div><div id="sub3" class="clip sub" data-start="30.3" data-duration="5.5" data-track-index="1"><span>ทุกอย่างถูกจดไว้ เปิดวันรุ่งขึ้นก็ทำต่อได้ทันที</span></div><div id="sub4" class="clip sub" data-start="36.3" data-duration="7.5" data-track-index="1"><span>โจทย์เดียวกัน สกิล phenomenal ออกแบบหน้าร้าน แล้วให้กรรมการให้คะแนน</span></div><div id="sub5" class="clip sub" data-start="44.3" data-duration="5.5" data-track-index="1"><span>สกิลที่เราสร้างเอง: ระดมไอเดีย วาดแผนผังแอป และตัดต่อวิดีโอ</span></div><div id="sub6" class="clip sub" data-start="50.3" data-duration="5.5" data-track-index="1"><span>เราศึกษา repo ชั้นนำ 41 ตัว แต่ภาระต่อเทิร์นเบากว่า ECC ราว 13 เท่า</span></div><div id="sub7" class="clip sub" data-start="56.3" data-duration="9.5" data-track-index="1"><span>ตัวคุมทุกตัวมาจากงานวิจัย 117 ฉบับ ว่า AI เขียนโค้ดพลาดตรงไหน</span></div><div id="sub8" class="clip sub" data-start="66.3" data-duration="5.5" data-track-index="1"><span>ทดลองนำร่อง ได้ครบ 13 ข้อ และยังมีอีกเยอะ ติดตั้งฟรี</span></div></div>
 <div class="src-note">ภาพหน้าจอจริงจากเซสชันร้านปุยฝ้าย 19 ธ.ค. 2026 · ข้อมูลลูกค้าเป็นข้อมูลสมมติ</div>
 </div>
@@ -265,7 +285,7 @@ tl.fromTo("#moon",{opacity:0,y:-60},{opacity:1,y:0,duration:0.5,ease:"expo.out"}
 tl.to("#moon",{opacity:0,y:60,duration:0.4,ease:"power2.in"},33.0);
 tl.to("#sun",{opacity:1,y:0,duration:0.5,ease:"expo.out"},33.3);
 tl.from("#opener",{y:40,scale:1.04,opacity:0,duration:0.6,ease:"expo.out"},33.5);
-tl.from("#left",{x:-60,opacity:0,duration:0.6,ease:"expo.out"},36.2);
+tl.from(["#left","#lbll"],{x:-60,opacity:0,duration:0.6,ease:"expo.out"},37.0);
 tl.fromTo("#right",{clipPath:"inset(0 100% 0 0)"},{clipPath:"inset(0 0% 0 0)",duration:1.6,ease:"power3.inOut"},37.4);
 tl.from("#lblr",{y:-20,opacity:0,duration:0.4,ease:"expo.out"},38.6);
 tl.from("#score",{rotateY:-90,opacity:0,duration:0.7,ease:"expo.out"},40.6);
@@ -314,23 +334,43 @@ tl.from("#r7",{y:120,opacity:0,duration:0.6,ease:"expo.out"},62.84);
 tl.to("#p112",{opacity:1,backgroundColor:"#F9D2B8",color:"#2c2a33",scale:1.15,duration:0.4,ease:"expo.out"},61.20);
 tl.from("#r8",{y:120,opacity:0,duration:0.6,ease:"expo.out"},62.96);
 tl.to(["#cnt"],{opacity:0,duration:0.4,ease:"power2.in"},61.6);
-tl.from("#w0",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},66.10);
-tl.from("#w1",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},66.19);
-tl.from("#w2",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},66.28);
-tl.from("#w3",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},66.37);
-tl.from("#w4",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},66.46);
-tl.from("#w5",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},66.55);
-tl.from("#w6",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},66.64);
-tl.from("#w7",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},66.73);
-tl.from("#w8",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},66.82);
-tl.from("#w9",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},66.91);
-tl.from("#w10",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},67.00);
-tl.from("#w11",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},67.09);
-tl.from("#w12",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},67.18);
-tl.from("#b13",{scale:0.6,opacity:0,duration:0.9,ease:"back.out(2.2)"},67.4);
-tl.from("#more",{x:-300,opacity:0,duration:0.5,ease:"expo.out"},68.6);
+tl.from("#w0",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},67.50);
+tl.from("#w1",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},67.58);
+tl.from("#w2",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},67.66);
+tl.from("#w3",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},67.74);
+tl.from("#w4",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},67.82);
+tl.from("#w5",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},67.90);
+tl.from("#w6",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},67.98);
+tl.from("#w7",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},68.06);
+tl.from("#w8",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},68.14);
+tl.from("#w9",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},68.22);
+tl.from("#w10",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},68.30);
+tl.from("#w11",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},68.38);
+tl.from("#w12",{y:-24,scale:1.04,opacity:0,duration:0.3,ease:"expo.out"},68.46);
+tl.fromTo("#b13",{scale:2.4,opacity:0},{scale:1,opacity:1,duration:0.7,ease:"expo.out"},67.0);
+tl.fromTo("#s8shake",{x:0},{x:14,duration:0.05,yoyo:true,repeat:5,ease:"none"},67.0);
+tl.from("#more",{x:-300,opacity:0,duration:0.5,ease:"expo.out"},68.7);
 tl.to([".wish","#b13","#more"],{opacity:0,y:-30,duration:0.4,ease:"power2.in"},69.6);
 tl.from("#end",{y:40,opacity:0,duration:0.6,ease:"expo.out"},70.0);
+tl.from("#ch0",{x:-30,opacity:0,duration:0.5,ease:"expo.out"},0.25);
+tl.from("#ch1",{x:-30,opacity:0,duration:0.5,ease:"expo.out"},4.25);
+tl.from("#ch2",{x:-30,opacity:0,duration:0.5,ease:"expo.out"},16.25);
+tl.from("#ch3",{x:-30,opacity:0,duration:0.5,ease:"expo.out"},30.25);
+tl.from("#ch4",{x:-30,opacity:0,duration:0.5,ease:"expo.out"},36.65);
+tl.from("#ch5",{x:-30,opacity:0,duration:0.5,ease:"expo.out"},44.25);
+tl.from("#ch6",{x:-30,opacity:0,duration:0.5,ease:"expo.out"},50.25);
+tl.from("#ch7",{x:-30,opacity:0,duration:0.5,ease:"expo.out"},56.25);
+tl.from("#ch8",{x:-30,opacity:0,duration:0.5,ease:"expo.out"},67.25);
+tl.fromTo("#dip0",{opacity:0},{opacity:1,duration:0.25,ease:"power2.in",yoyo:true,repeat:1},15.75);
+tl.fromTo("#dip1",{opacity:0},{opacity:1,duration:0.25,ease:"power2.in",yoyo:true,repeat:1},29.75);
+tl.fromTo("#dip2",{opacity:0},{opacity:1,duration:0.25,ease:"power2.in",yoyo:true,repeat:1},43.75);
+tl.fromTo("#dip3",{opacity:0},{opacity:1,duration:0.25,ease:"power2.in",yoyo:true,repeat:1},49.75);
+tl.fromTo("#dip4",{opacity:0},{opacity:1,duration:0.3,ease:"power2.in",yoyo:true,repeat:1},55.7);
+tl.fromTo("#fl0",{opacity:0.9},{opacity:0,duration:0.45,ease:"power2.out"},36.9);
+tl.fromTo("#fl1",{opacity:0.9},{opacity:0,duration:0.5499999999999999,ease:"power2.out"},67.0);
+tl.fromTo("#hushT",{opacity:0,y:20},{opacity:1,y:0,duration:0.6,ease:"expo.out"},35.15);
+tl.to("#hushT",{scale:1.06,duration:1.2,ease:"none"},35.7);
+tl.fromTo("#preT",{opacity:0,scale:0.9},{opacity:1,scale:1,duration:0.5,ease:"expo.out"},66.1);
 window.__timelines["main"] = tl;
 tl.seek(0);
 </script>

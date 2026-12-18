@@ -5,6 +5,7 @@
 //   node scripts/build-gap.mjs                       the pilot: 3 arms x 3 runs of salon-booking
 //   node scripts/build-gap.mjs --runs 1 --arms mellu-beginner   one run, to try the harness
 //   node scripts/build-gap.mjs --grade <saved run folder>       grade a saved run again
+//   add --via openrouter to bill the runs to OPENROUTER_API_KEY (from the environment or .env)
 //
 // The October 2026 measurement sent one message per run, so a run that asked a question
 // failed, and none asked. This one answers. A simulated user (evals/builds/<case>/user.md)
@@ -50,7 +51,23 @@ const o = {
   runUsd: Number(arg('--max-run-usd', '4')),
   concurrency: Number(arg('--concurrency', '3')),
   grade: arg('--grade', null),
+  // --via openrouter bills the runs to the OPENROUTER_API_KEY in the environment or the repo's .env,
+  // through OpenRouter's Anthropic-compatible endpoint, instead of the signed-in Claude plan.
+  via: arg('--via', 'plan'),
 };
+if (!['plan', 'openrouter'].includes(o.via)) throw new Error('--via is plan or openrouter');
+const routerKey = o.via === 'openrouter' ? (process.env.OPENROUTER_API_KEY
+  || (existsSync(join(dirname(fileURLToPath(import.meta.url)), '..', '.env'))
+    && readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '.env'), 'utf8').match(/^OPENROUTER_API_KEY=(.+)$/m)?.[1].trim())) : null;
+if (o.via === 'openrouter' && !routerKey) throw new Error('--via openrouter needs OPENROUTER_API_KEY, in the environment or in .env');
+// The key goes to the child's environment only: never into an argument, a log or a saved run.
+// An empty config folder too: with the user's own sign-in present, Claude Code sent that token to
+// OpenRouter instead of the key (401 "not an OpenRouter API key", 2026-12-19).
+const childEnv = routerKey
+  ? { ...process.env, CLAUDE_CONFIG_DIR: mkdtempSync(join(realpathSync.native(tmpdir()), 'mellu-or-')),
+    ANTHROPIC_BASE_URL: 'https://openrouter.ai/api', ANTHROPIC_AUTH_TOKEN: routerKey, ANTHROPIC_API_KEY: '' }
+  : process.env;
+const modelArg = (m) => (routerKey ? `anthropic/${m.replace(/^claude-/, 'claude-').replace(/-(\d+)-(\d+)$/, '-$1.$2')}` : m);
 for (const a of o.arms) if (!ARMS.includes(a)) throw new Error(`unknown arm ${a}: ${ARMS.join(', ')}`);
 const caseDir = join(root, 'evals', 'builds', o.case);
 const read = (f) => readFileSync(join(caseDir, f), 'utf8');
@@ -61,7 +78,7 @@ const read = (f) => readFileSync(join(caseDir, f), 'utf8');
 function claude(args, input, cwd) {
   return new Promise((done) => {
     const child = spawn('claude', ['-p', '--output-format', 'stream-json', '--verbose', '--restricted',
-      '--strict-mcp-config', '--model', o.model, ...args], { cwd, windowsHide: true });
+      '--strict-mcp-config', '--model', modelArg(o.model), ...args], { cwd, windowsHide: true, env: childEnv });
     let out = '';
     let err = '';
     child.stdout.on('data', (d) => { out += d; });
@@ -143,7 +160,7 @@ async function oneRun(arm, n, saveRoot) {
   writeFileSync(join(save, 'trace.jsonl'), trace.join('\n'));
   cpSync(work, join(save, 'app'), { recursive: true, filter: (s) => !/[\\/](node_modules|\.git)([\\/]|$)/.test(s) });
   rmSync(dirname(work), { recursive: true, force: true, maxRetries: 5 });
-  const run = {
+  const run = { via: o.via,
     arm, n, stop, minutes: +minutes.toFixed(1), turns, plugins,
     userReplies: conversation.filter((m) => m.who === 'user').length - 1,
     cost: { builder: +spent.builder.toFixed(3), user: +spent.user.toFixed(3) },
