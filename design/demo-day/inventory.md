@@ -215,7 +215,7 @@
 |---|---|---|---|---|
 | O1 | 18 รุ่นบน GitHub | ตั้งแต่ 0.2.0 ถึง 2.0.0 (และ 0.1.x ก่อนหน้า) ทุกรุ่นมีบันทึกว่าวัดอะไร | R S | `gh release list` |
 | O2 | เปลี่ยนชื่อ | เดิมชื่อ easyClaude เปลี่ยนเป็น Mellu.mate ในรุ่น 1.4.0 | S | release v1.4.0 |
-| O3 | Pull request ที่รวมแล้ว 167 ตัว | ทุกตัวผ่าน CI บน Linux และ Windows ล่าสุด #168 | S | `gh pr list --state merged` |
+| O3 | Pull request ที่รวมแล้ว 167 ตัว | ล่าสุด #168 | S | `gh pr list --state merged` |
 
 ## P. งานอาร์ตและสื่อ
 
