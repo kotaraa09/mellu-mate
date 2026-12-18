@@ -992,6 +992,19 @@ test('turn: a passing turn names the files it changed', async () => {
   assertMatch(r.out, /this turn changed 2 files: cart\.js, shop\.js/, 'it must say which files it changed.');
 });
 
+// A "done" that says what ran and what did not cut false reports from 14.1% to 0.87%
+// (arXiv 2609.14758). The study of 117 papers ranked it second (2026-12-18).
+test('turn: a passing turn says what it checked, and what it did not run', async () => {
+  const p = turnProject({ steps: [{ name: 'test', cmd: PASSES }, { name: 'browser', cmd: PASSES, tier: 'full' }] },
+    { 'cart.js': 'export const a = 1;\n' });
+  await p.message();
+  writeFileSync(join(p.dir, 'cart.js'), 'export const a = 2;\n');
+  const r = await p.stop();
+  assert(r.code === ALLOW, `a passing turn must end:\n${r.out}`);
+  assertMatch(r.out, /Mellu\.mate checked this turn: test\./, 'it must say what ran.');
+  assertMatch(r.out, /Not run this turn: browser \(runs when a task is finished\)/, 'it must say what did not run, and when it will.');
+});
+
 test('gate: a test step that ran no tests fails; another step that prints the same does not', async () => {
   const none = 'node -e "console.log(\'# tests 0\')"';
   const r = await hook({ steps: [{ name: 'test', cmd: none }] });

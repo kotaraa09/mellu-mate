@@ -89,6 +89,8 @@ test('the note is handed over once, and only outside the conversation it came fr
   expect(takeNote('old')).toBeNull()
   expect(takeNote('new')).toBeNull()
   expect(carryOver(' the note ')).toMatch(/<note>\nthe note\n<\/note>/)
+  // A summary can drop a "never"; the rules the user agreed to in the plan file win (2026-12-18).
+  expect(carryOver('x')).toMatch(/Must never \/ Must always rules in the project's plan file disagree, the rules win/)
   expect(notePrompt('USER: hi')).toMatch(/<log>\nUSER: hi\n<\/log>/)
 })
 

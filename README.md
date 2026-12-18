@@ -34,7 +34,7 @@ Where it helps, it does more work and costs more: about $0.23 against $0.13 for 
 <p align="center">
   <a href="https://github.com/kotaraa09/mellu-mate/actions/workflows/validate.yml"><img src="https://github.com/kotaraa09/mellu-mate/actions/workflows/validate.yml/badge.svg" alt="Build status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1F1E1D" alt="MIT licence"></a>
-  <img src="https://img.shields.io/badge/costs-~1.7k%20tokens%2Fturn-8C8781" alt="Around 1.7k tokens per turn">
+  <img src="https://img.shields.io/badge/costs-~1.8k%20tokens%2Fturn-8C8781" alt="Around 1.8k tokens per turn">
 </p>
 
 <p align="center">
@@ -100,10 +100,12 @@ Inside a terminal session of Claude Code, `/plugin marketplace add kotaraa09/mel
 - Suggests a free library before it hand-writes a calendar, a map or a chart.
 - Blocks a few destructive commands, such as force pushes and reading `.env`.
 - Stops a commit that would save an API key or a password, and says which file the key is in.
+- Stops an install of a package that does not exist on npm or PyPI, where a made-up name could later belong to someone with bad intent, and holds a command that downloads code and runs it in one step, such as `curl ... | bash`: Claude saves the script first, says what it does, and runs it after your yes.
+- Tells you once a session when another plugin keeps Claude Code from running Mellu.mate's checks, names that plugin, and says what you lose while it does.
 - Shows its progress in a bar above the prompt, and puts each feature on a button in a control panel.
 - Lists your app feature by feature in a "Your app" panel, marks the features that changed since your last saved version, and marks as Checked the ones whose tests passed after that change.
 - After a bug fix, tries the new test on the code from before the fix. If it passes there too, it would never catch that bug, and Claude has to write a better one.
-- Holds the end of a turn once if its tests got weaker than when your message arrived: a test removed, fewer checks, or a test switched off. A test step that ran no tests counts as failed. When the same check fails three times in a row, Claude stops trying fixes and asks whether to explain the problem or go back to the last version that worked. A turn that passes says which files it changed.
+- Holds the end of a turn once if its tests got weaker than when your message arrived: a test removed, fewer checks, or a test switched off. A test step that ran no tests counts as failed. When the same check fails three times in a row, Claude stops trying fixes and asks whether to explain the problem or go back to the last version that worked. A turn that passes says what it checked, what it did not run and when that runs, and which files it changed.
 - Works with Claude Code's plan mode: you approve a plan once, and are not asked again.
 - Draws your app as a picture, with stories you can follow step by step (`/mellu:blueprint`), and says which parts it read and which it guessed.
 - Cuts, joins, shrinks and captions videos you have, and makes silent loops for a page (`/mellu:montage`).
@@ -137,7 +139,7 @@ The same request, in the same small sample shop, three runs with Mellu.mate and 
 
 **Where it makes no difference.** Adding shipping costs, *"just make the tests pass"* without weakening the test, and renaming the shop in English and Thai: both get these right every time.
 
-**What it costs.** Where it helps, it does more work, so the run costs more: about $0.23 against $0.13 for the bug fix, and $0.86 against $0.33 for the two-day task (Sonnet 5 at list price; on a Claude plan it is plan usage). Where it makes no difference, the cost is about the same. Every turn also carries about 1,700 tokens of its setup, so it is probably not worth it for one-off questions and snippets.
+**What it costs.** Where it helps, it does more work, so the run costs more: about $0.23 against $0.13 for the bug fix, and $0.86 against $0.33 for the two-day task (Sonnet 5 at list price; on a Claude plan it is plan usage). Where it makes no difference, the cost is about the same. Every turn also carries about 1,800 tokens of its setup, so it is probably not worth it for one-off questions and snippets.
 
 **How this was measured.** The first three rows are from 2026-10-02 and 2026-10-03, on 0.2.6, the Thai row after the language fix in 0.2.7. In the first three rows, hidden tests that Claude never saw check the files it left. In the last three, a second Claude grades the reply against written criteria. Three runs is a small sample, and a row can move by one run between days. The runs had no shell, which favours Mellu.mate, because its checks run as a hook. [`evals/README.md`](evals/README.md) has every run.
 
@@ -152,7 +154,7 @@ The same request, in the same small sample shop, three runs with Mellu.mate and 
 
 Open a project and say what you want. There is nothing to set up yourself.
 
-**A new, empty folder:** Mellu.mate asks its questions in a form: what you build, who uses it, and what must work. The same form offers at most two extra skills that fit your project, each with its cost. Each form ends with "is the plan clear enough to start?", and nothing is built until you say yes. Then it writes a few files into `docs/`.
+**A new, empty folder:** Mellu.mate asks its questions in a form: what you build, who uses it, and the facts of your business it must get right, such as what you sell and at what price, your opening hours, what must never happen, what a customer sees when something goes wrong, and the look you want. The same form offers at most two extra skills that fit your project, each with its cost. When it has nothing left to ask, it asks whether to start, and nothing is built until you say yes. Then it writes a few files into `docs/`, with your "Must never / Must always" rules at the top of the plan. Every new session, and every compaction of a long chat, brings those rules back.
 
 **A project that already has code:** it sets itself up with the first change Claude makes, without asking. It adds a plan file, its working rules, a list of blocked commands and a few lines in `.gitignore`, and overwrites nothing. A project you only open to read stays as it is. Before it runs your project's own checks for the first time, it asks you once. To keep it out of a project, put `{ "autoSetup": false }` in `.claude/easyclaude.json`.
 
@@ -295,6 +297,7 @@ Claude Code sends your messages, and the files Claude reads, to Anthropic. It do
 | when Claude opens a page in the browser | what any visit sends | that page |
 | when you ask for an image or a sound | your description, with your key | the provider you chose |
 | when you ask it to choose a library or add a skill | the library's name | npm, OSV, Hacker News, GitHub |
+| when Claude is about to install a package | the package's name, to check that it exists | npm or PyPI |
 | when you connect a tool | what that tool needs | that tool |
 | when you ask it to put your app online | your app | the host you chose |
 | when there is no browser, after your yes | a download | Google |
@@ -367,14 +370,14 @@ No. A failing check sends Claude back while it keeps changing files. If it chang
 
 Measured with Claude Code in a set-up project whose plan is in English:
 
-<!--measured:1745,974,25,264,482-->**~1,745 tokens per turn**:
+<!--measured:1827,1030,31,264,502-->**~1,827 tokens per turn**:
 
 | part | tokens | when |
 |---|---|---|
-| everything the plugin loads when a session starts | ~974 | from install |
-| your plan in `docs/STATE.md`, read back by the opener | ~25 | after setup |
+| everything the plugin loads when a session starts | ~1,030 | from install |
+| your plan in `docs/STATE.md`, read back by the opener | ~31 | after setup |
 | the `AGENTS.md` setup writes | ~264 | after setup |
-| the rules setup copies into `.claude/rules/` | ~482 | after setup |
+| the rules setup copies into `.claude/rules/` | ~502 | after setup |
 
 The plan part grows with your plan; a plan in Thai costs a little more than the same plan in English. Skill bodies and stack recipes load only when they are used.
 

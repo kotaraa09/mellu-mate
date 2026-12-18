@@ -57,6 +57,10 @@ anything else. Ask only what you cannot detect:
    - **Who sees and changes what:** an owner or admin view, what customers must not see,
      how the owner gets in (a code or password), what the owner can edit or cancel.
    - **What must be kept:** what has to still be there tomorrow.
+   - **When something goes wrong:** what a customer should see when a payment fails, the slot
+     was just taken, or the internet drops, and who hears about it.
+   - **How it looks and feels:** calm or lively, plain or playful, and a site or shop they like
+     the look of. Skip it when there is no screen.
 4. Is there anything else it absolutely must do to count as working? *(this and 3 become the
    first milestone)*
 5. Only if greenfield and undetectable: what are you building it with? Recommend one.
@@ -68,6 +72,11 @@ wishes, with made-up services and prices. When Claude asked her about services, 
 opening hours instead, one answer gave about 10 of the 13.
 
 Do not ask about architecture, testing philosophy, or deployment. Decide those and record them in `docs/DECISIONS.md`.
+
+**Write what they told you as what they told you.** In every file setup writes, a claim from
+the user that you have not checked, such as "the old page gets no visitors" or "the server is
+already set up", reads "The user says ...". Write as fact only what you checked yourself, in
+the code or by running something. A later session cannot tell a guess from a fact otherwise.
 
 **The first form also asks about plain answers:** should your answers be short and in plain
 words, without file names or code terms? Options "Yes" (recommended) and "No", with "Yes"
@@ -184,7 +193,12 @@ Copy `${CLAUDE_PLUGIN_ROOT}/rules/*.md` into `.claude/rules/`, then create:
 - `docs/PRD.md` — the interview answers. One page.
 - `docs/ARCHITECTURE.md` — stack and where things live.
 - `docs/DECISIONS.md` — seed with the choices you made for them, each with a one-line reason.
-- `docs/STATE.md` — from the template below.
+- `docs/STATE.md` — from the template below. Fill its **Must never / Must always** block from
+  question 3: at most three lines each, in the user's words, only what they said or picked. Keep
+  the heading exactly as written, in English, whatever language the rest is in: every session
+  finds the block by that name. In adopt mode the code cannot tell you these, so ask what must
+  never happen and what must always hold; add the block to an existing plan file rather than
+  replacing anything, and leave it out if they have nothing to add.
 - `design/tokens.md` — colors, type scale, spacing, radii. Only if the project has a UI.
 - `.claude/settings.local.json` with `{ "outputStyle": "mellu:plain" }` — unless they said
   no to plain answers, and right after the first form rather than here. Keep any other key the
@@ -202,6 +216,11 @@ that do not belong in history. Say it in one plain line at the close.
 <!-- Every session opens by reading Now, Next, Blocked and Debt back to the user. Write
      entries in the language the user writes in, and in their words: what they will see
      or be able to do. File names and technical terms go after a dash, if at all. -->
+
+## Must never / Must always
+<!-- The rules of the user's world, from setup. Every change keeps them. -->
+- Must never: <such as two bookings for one time slot>
+- Must always: <such as a confirmation the customer can keep>
 
 ## Now
 (nothing in progress)
@@ -221,7 +240,8 @@ none
      never deleted, just moved. This file is read at the start of every session. -->
 ```
 
-Keep those three comments. The first is what keeps the opener readable to the person it is read to. The other two are the only thing stopping the file that every session reads first from growing without bound. The next session has no other way to know these rules.
+Keep those comments. The one under **Must never / Must always** tells every later session the
+block is binding. The one under the title is what keeps the opener readable to the person it is read to. The ones under Debt and Done are the only thing stopping the file that every session reads first from growing without bound. The next session has no other way to know these rules.
 
 ## 7. Close
 

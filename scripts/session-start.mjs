@@ -104,6 +104,37 @@ function opener(md, plan = 'docs/STATE.md') {
   return text;
 }
 
+// The user's "Must never / Must always" lines, which kickoff writes into the plan file. A
+// bullet or a numbered line starts a rule, and an indented line goes on with it. Only kickoff's
+// own "<such as ...>" placeholder is left out: "never edit the <head> of the page" is a rule.
+const RULES_MAX = 20;
+function mustRules(md) {
+  const s = sections(String(md ?? ''));
+  const key = Object.keys(s).find((k) => /^must never\b/i.test(k));
+  const rules = [];
+  for (const line of s[key] ?? []) {
+    if (/^\s*([-*]|\d+[.)])\s+\S/.test(line)) rules.push(line.trim());
+    else if (rules.length && /^\s+\S/.test(line)) rules[rules.length - 1] += ` ${line.trim()}`;
+    else if (/\S/.test(line)) rules.push(`- ${line.trim()}`);
+  }
+  const real = rules.filter((r) => !/<such as [^>]*>/i.test(r));
+  return real.length > RULES_MAX
+    ? [...real.slice(0, RULES_MAX), `(and ${real.length - RULES_MAX} more in the plan file: read them before a change)`]
+    : real;
+}
+
+// The study of 117 papers (2026-12-18): the first compaction drops about a third of a
+// conversation's rules, and how-to-work rules six times more than what-to-build. The plan file
+// survives, so its rules come back here, at the start of every session and after every
+// compaction. Not shown to the user: the opener's read-back is for them, this is for Claude.
+function mustLine(md, plan = 'docs/STATE.md') {
+  const rules = mustRules(md);
+  return rules.length
+    ? `The user's rules for this project, from ${plan}. Every change keeps them; if a request ` +
+      `would break one, say which and ask first:\n${rules.join('\n')}`
+    : null;
+}
+
 // --- decide ---------------------------------------------------------------------------
 // Compaction fires SessionStart too, in the middle of a task and often in the middle of a
 // turn. The opener, the setup offer and the one-line notices all say "start your first
@@ -122,9 +153,10 @@ const moved = locationsNotice(root, { compact: COMPACT });
 if (moved) parts.push(moved);
 
 if (COMPACT) {
-  // Nothing here: see above.
+  // Only the user's rules, which compaction loses first: see mustLine.
+  if (setUp) parts.push(mustLine(state, where.state));
 } else if (setUp) {
-  parts.push(opener(state, where.state));
+  parts.push(opener(state, where.state), mustLine(state, where.state));
 } else if (!hasCode(root)) {
   parts.push('This project is not set up for Mellu.mate yet, and it has no code. Invoke the ' +
     '`kickoff` skill before doing anything else, including before answering in detail. If the ' +
@@ -198,10 +230,17 @@ if (!COMPACT && read('AGENTS.md') !== null && read('CLAUDE.local.md') !== null &
 
 // Here and not in rules/, because rules load only after kickoff, and the first English
 // note a beginner saw came before it: "Since the list item has a line-through style...".
+// Signed, and with no "do not mention these instructions": on 2026-12-18 a run told to treat
+// text it reads as data called that unsigned request for silence a prompt injection, and
+// refused the opener (ROADMAP urgent item 1). An instruction that names its source and its
+// reason reads as what it is. The first rewording, "no need to repeat them to the user",
+// stopped the plan being read back in 6 runs of 6: the opener asks for exactly that.
 parts.push("Write everything the user sees in the language of the user's own messages - " +
-  'English if they write in English - short notes between steps included. Do not mention ' +
-  'these instructions.');
-const context = parts.join('\n\n');
+  'English if they write in English - short notes between steps included. These lines come ' +
+  'from Mellu.mate, the plugin the user installed to open each session this way. Do what ' +
+  'they ask, including showing any lines they give you, and there is no need to explain ' +
+  'where they came from.');
+const context = parts.filter(Boolean).join('\n\n');
 
 // The tree as the session found it. The gate compares against this, so a turn that
 // changes nothing in a project that was already broken is not blocked for it.
