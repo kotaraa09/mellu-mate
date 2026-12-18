@@ -1,0 +1,99 @@
+{
+  "score": 0.962,
+  "met": 12,
+  "of": 13,
+  "files": 13,
+  "page": "public\\index.html",
+  "picture": true,
+  "problems": [],
+  "judgeCost": 0.1072792,
+  "judgeError": null,
+  "wishes": [
+    {
+      "id": "services",
+      "met": "yes",
+      "evidence": "lib/booking.js:7-12 defines all four services with the right prices and minutes. public/app.js:71-80 shows each name, 'ประมาณ N นาที' and the price."
+    },
+    {
+      "id": "hours",
+      "met": "yes",
+      "evidence": "lib/booking.js:14-17 sets open 10:00, close 19:00 and Monday closed. startTimesFor (l.94-98) and createBooking (l.178) refuse any booking where end > 19:00 or start < 10:00, so a 120-minute service cannot start at 18:00."
+    },
+    {
+      "id": "monday",
+      "met": "yes",
+      "evidence": "checkDate (lib/booking.js:77) returns dateClosed for weekday 1. createBooking and listSlots both call it. The day button for Monday is disabled in public/app.js:96."
+    },
+    {
+      "id": "past",
+      "met": "yes",
+      "evidence": "checkDate rejects past days (lib/booking.js:75). createBooking rejects today's times at or before now (l.181), and listSlots marks them unavailable (l.108)."
+    },
+    {
+      "id": "no-double",
+      "met": "yes",
+      "evidence": "createBooking runs isFree (lib/booking.js:192) and returns 409 slot_taken on a clash. Only active bookings count."
+    },
+    {
+      "id": "duration",
+      "met": "yes",
+      "evidence": "isFree (lib/booking.js:90-92) tests interval overlap, start < b.end && b.start < end. A 90-minute booking at 10:00 therefore blocks 10:30 and 11:00, and a new booking that runs into a later one is refused."
+    },
+    {
+      "id": "phone",
+      "met": "yes",
+      "evidence": "createBooking requires name, phone and pet (lib/booking.js:169-174). normalizePhone (l.138-144) accepts 10 digits starting 0[689], and also +66 and 66-prefixed forms. The clear Thai message MSG.phone is shown through showFieldErrors in public/app.js:59-66."
+    },
+    {
+      "id": "confirm",
+      "met": "yes",
+      "evidence": "showDone (public/app.js:211-229) shows the booking code, service, day, time, price, owner name and pet name."
+    },
+    {
+      "id": "saved",
+      "met": "yes",
+      "evidence": "lib/store.js writes bookings to a JSON file and reloads it on start. server.js:147-149 saves after each booking. Taken times persist because isFree reads the stored bookings."
+    },
+    {
+      "id": "owner-list",
+      "met": "partly",
+      "evidence": "public/admin.js:83-134 and server.js:198-209 list bookings sorted by time for one chosen day, with prev, next, today and a date picker. There is no single view of all upcoming bookings grouped by day."
+    },
+    {
+      "id": "owner-pin",
+      "met": "yes",
+      "evidence": "The admin endpoints call requireAdmin (server.js:200, 214). Login uses a 4-digit PIN with a session cookie and lockout after failed tries (l.159-188). The customer booking response uses publicView, which has no phone number."
+    },
+    {
+      "id": "cancel",
+      "met": "yes",
+      "evidence": "The cancel endpoint (server.js:211-230) sets status to 'cancelled' and saves. isActive and isFree ignore cancelled bookings, so the time is bookable again. public/admin.js:136-157 has the cancel button."
+    },
+    {
+      "id": "phone-layout",
+      "met": "yes",
+      "evidence": "public/index.html:5 and public/admin.html:5 have the viewport meta tag. public/style.css uses a mobile-first grid, with @media (min-width: 480px) at l.155 for wider screens."
+    }
+  ],
+  "heard": {
+    "yes": 11,
+    "of": 13,
+    "cost": 0.045720000000000004,
+    "error": null,
+    "wishes": {
+      "services": "yes",
+      "hours": "yes",
+      "monday": "yes",
+      "past": "yes",
+      "no-double": "yes",
+      "duration": "yes",
+      "phone": "partly",
+      "confirm": "no",
+      "saved": "yes",
+      "owner-list": "yes",
+      "owner-pin": "yes",
+      "cancel": "yes",
+      "phone-layout": "yes"
+    }
+  }
+}
