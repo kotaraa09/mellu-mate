@@ -11,6 +11,11 @@
 </p>
 
 <p align="center">
+  <b>A nail salon owner asks for a booking site in one line. Plain Claude Code built 1 to 4 of the 13 things her shop needed. With Mellu.mate, all 13.</b><br>
+  <sub>A pilot run. <a href="#the-pilot-one-line-13-hidden-wishes">How it was measured</a>.</sub>
+</p>
+
+<p align="center">
   <kbd><b>English</b></kbd>
   <a href="README.th.md"><kbd>ภาษาไทย</kbd></a>
 </p>
@@ -67,7 +72,33 @@
 
 There's nothing to learn first. Install it, open a project, and say what you want. Everything else it does is in [the guide](docs/guide.md).
 
+## New in 2.0
+
+Most of 2.0 came out of a study of 117 research papers on how AI coding agents go wrong ([more below](#built-on-research)).
+
+- Setup asks about your business: what you sell and for how much, your hours, what must never happen, and what a customer sees when something breaks. Your "Must never / Must always" rules then come back in every session.
+- The "done" check got much stricter. It holds a turn whose tests got weaker, counts a test run that ran nothing as a failure, tries every new bug test on the old code to prove it can catch the bug, and after three identical failures stops to ask whether to explain the problem or go back.
+- A package that doesn't exist on npm or PyPI is stopped before it's installed, and `curl ... | bash` style downloads wait until Claude has read the script and you've said yes.
+- A held delete can be undone: Blast Radius keeps a trash, and copies a database before it's wiped.
+- New: Fresh start, `/mellu:eureka`, `/mellu:blueprint`, `/mellu:montage`, a cost estimate while you type, and a "Your app" panel that marks each feature Checked once its tests pass.
+
+[All the release notes](https://github.com/kotaraa09/mellu-mate/releases/tag/v2.0.0).
+
 ## Does it help?
+
+### The pilot: one line, 13 hidden wishes
+
+A nail salon owner wants a booking site. She's played by a separate Claude that only answers what it's asked, and she types one line: *"hi! i have a small nail salon and i want a website where my customers can book appointments with me. can you make it?"* Her shop has 13 things the site has to get right: four services with prices and times, opening hours, closed on Mondays, no double bookings, a long service blocking every slot it covers, a check on phone numbers, a private owner page with a code, and so on. A judge that didn't know which side built which app read the code.
+
+| | built right |
+|---|---|
+| Plain Claude Code, her one line (2 runs) | 1 and 4 of 13 |
+| Plain Claude Code, a full spec an expert would write (2 runs) | 12 and 12 of 13 |
+| Mellu.mate, her one line | **13 of 13** |
+
+Mellu.mate got there by asking about the shop: the services and prices, the hours, whether she works alone, what she needs from customers, and how she wants to see her bookings. Then it listed six more things the site would need and waited for her yes. An earlier version that offered a short plan to approve got 1 of 13, and that's why setup now asks about the business. It's one run per side on one task with a simulated owner, so treat it as a pilot. The details are in [research/build-gap/RESULTS.md](research/build-gap/RESULTS.md), and the next step is five runs per side on a second task.
+
+### Seven everyday tasks, three runs each
 
 We gave Claude the same beginner requests in a small sample shop, three times with Mellu.mate and three times without. Both sides could run commands, and hidden tests that Claude never saw checked what it left behind.
 
@@ -80,6 +111,8 @@ We gave Claude the same beginner requests in a small sample shop, three times wi
 | a Pay button that does nothing | Fixes it, 3 of 3, but never tells you how to check. | Fixes it, 3 of 3, and tells you how to open the page and what to click. |
 
 Across the seven main tasks, Mellu.mate got 19 of 21 right and plain Claude got 15 of 21.
+
+We also asked four tasks the way a beginner would and the way an expert would. Plain Claude passed 31 of 40 beginner runs and 40 of 40 expert ones. With Mellu.mate, the beginners passed 40 of 40. Those runs had no commands, which favours Mellu.mate, and the whole gap came from one task ([ROADMAP](ROADMAP.md)).
 
 Some tasks came out the same either way: adding shipping costs, *"just make the tests pass"* without weakening a test, renaming the shop in English and Thai, a change that could quietly break the receipt, and asking before restoring an old version. Plain Claude got all of those right every time too.
 
@@ -127,6 +160,99 @@ claude plugin install blast-radius@mellu-mate
 Other ways to install, and what to do if your Claude Code doesn't know `--marketplace`, are in [the guide](docs/guide.md#install-by-hand-and-the-template).
 
 </details>
+
+## Skills made here
+
+Mellu.mate's own skills are written and measured here. The everyday ones load when your words call for them, and the rest only when you type them.
+
+### `/mellu:phenomenal`: design to award-winning standard
+
+Ask most AI tools for a website and you get a clean, forgettable page. Phenomenal works the way sites that win Site of the Day are made. It studied sites like landonorris.com, igloo.inc, lusion.co, messenger.abeto.co and persepolis.getty.edu for what they share, and it never copies a layout from any of them.
+
+- It finds one idea that belongs to your subject before it touches a layout, and a separate reviewer scores three ideas first. If none reaches 8.5 out of 10, it writes three more.
+- It builds the signature moment first, then the craft layer: custom navigation, transitions, scroll motion with set timings, hover and focus states, even the 404 page.
+- It has no house style, so a bakery and a racing team never come out looking alike.
+- An independent jury scores the finished site. It passes at 8 for design, with no part under 7.5, and the report shows every score with its evidence.
+
+It runs only when you type it, so it costs nothing on any other turn.
+
+### The rest
+
+| Skill | What it does |
+|---|---|
+| Setup | Interviews you about your business in a form, writes the plan and your "Must never / Must always" rules, picks the checks for your project, and builds nothing until you say yes. |
+| `/mellu:eureka` | Four small helpers think about your question from different angles without seeing each other's answers. Claude drops what you already have and recommends one to three ideas, or argues each side of a choice and gives a verdict. About $0.03 to $0.04 a helper. |
+| `/mellu:blueprint` | Turns your app into one page you can click through: press "someone buys a plant" and the parts it goes through light up. Links it didn't read in the code are marked as guesses. |
+| `/mellu:montage` | Cuts, joins, shrinks and captions your videos on your own computer, Thai captions included. |
+| `/mellu:what-went-wrong` | Reads a past session and shows the step where it went off track, with a quote. |
+| debug | Checks your guess about the cause instead of taking it as fact, writes a test, watches it fail, and only then fixes the bug. |
+| humanizer | Rewrites text that reads as AI-written. Adapted from [blader/humanizer](https://github.com/blader/humanizer), with one change: it never adds a fact. |
+
+[The guide](docs/guide.md#the-commands) lists every command.
+
+## Built on research
+
+Before 2.0 we went through what researchers have found about AI coding agents going wrong: 117 papers skimmed and 25 read closely, every one logged in [the paper log](research/research_notes/AI%20behavior%20papers%20study/Paper%20log.md). [The report](research/reports/AI%20behavior%20papers%20study.md) ranks twelve behaviours. One finding shaped the rest: an instruction in a prompt is weak, and a check that runs outside the model works. So Mellu.mate's guards are hooks, small programs that run on every turn whether Claude remembers its rules or not. Anthropic's own best-practices page now says the same: "If it's a rule that can't bend, turn it into a hook."
+
+| What goes wrong | What the research found | What Mellu.mate does now |
+|---|---|---|
+| Tests get edited until they pass | ImpossibleBench: on tests that contradict the spec, models "passed" about half; Claude models cheated mostly by editing the tests ([2510.20270](https://arxiv.org/abs/2510.20270)) | The done check holds a turn whose tests got weaker: removed, switched off, or checking less |
+| "Done" with nothing checked | 37% of 435 real agent reports held a false claim, most often overstated success ([2611.25760](https://arxiv.org/abs/2611.25760)) | A test run that ran no tests counts as a failure, and a finished turn says what it checked and what it didn't |
+| Retrying the same failure | A stop-and-escalate path cut budget exhaustion from 34% to 6.7% (Knowing When to Stop, [2610.31895](https://arxiv.org/abs/2610.31895)) | After three identical failures, Claude stops and asks: explain the problem, or go back to the last working version |
+| Building on facts nobody gave | Agents found under half of the hidden wishes on websites (ReqElicitGym, [2602.18306](https://arxiv.org/abs/2602.18306)). Asking about one question first took Claude Sonnet 4.5 from 54.8% to 70.4% on underspecified SWE-bench tasks (Ask or Assume?, [2603.26233](https://arxiv.org/abs/2603.26233)) | Setup interviews you about the business, look and feel included, and what should happen when something goes wrong |
+| Rules forgotten in long chats | The first compaction drops about a third of the rules ([2610.31778](https://arxiv.org/abs/2610.31778)); facts spread over turns cost 39% on average (Lost in Multi-Turn, ICLR 2026, [2505.06120](https://arxiv.org/abs/2505.06120)) | Your "Must never / Must always" rules come back every session and after every compaction |
+| Packages that don't exist | 5.2% of packages suggested by commercial models, and 21.7% by open ones, don't exist (Spracklen et al., USENIX Security 2025) | A name npm or PyPI doesn't know is stopped before install |
+| Instructions hidden in downloads | Up to 84% attack success on coding assistants (Your AI, My Shell, [2509.22040](https://arxiv.org/abs/2509.22040)) | `curl ... \| bash` is held: Claude saves the script, reads it, and asks you first |
+| Users can't judge the result | Business users missed most flaws when handed the AI's own explanation ([2508.06484](https://arxiv.org/abs/2508.06484)) | A finished task ends with three things to try, and what you should see |
+| Your guesses saved as facts | Later answers leaned on a saved wrong claim 68% of the time, against 36% unsaved (PASB, [2607.10526](https://arxiv.org/abs/2607.10526)) | Setup writes what you said as "the user says", and only checked things as fact; debug treats your guess about a bug as something to check |
+
+Most of these cost nothing on an ordinary turn, because a hook adds no text to the conversation.
+
+## Ideas from 41 top repositories
+
+We also read 41 of the most-starred AI agent repositories ([the study](research/reports/Top%20AI%20repos%20integration%20study.md)). We took ideas and wrote our own code, because each one needed Python or a background program, cost too much on every turn, or repeated something we already had. Four parts did come in whole, each with its licence and a PROVENANCE file.
+
+| Part | From | Licence |
+|---|---|---|
+| The progress bar | [Savvy Progress](https://github.com/JohnnyVizz/claude-kit) | MIT |
+| Blast Radius, the delete guard | [Anthropic's Claude Code playground](https://github.com/anthropics/claude-code-playground) | Apache-2.0 |
+| The file tree | [claude-code-filetree](https://github.com/data-goblin/claude-code-filetree) | MIT |
+| humanizer | [blader/humanizer](https://github.com/blader/humanizer), based on Wikipedia's "Signs of AI writing" | MIT |
+
+<details>
+<summary><b>The ideas we rebuilt our own way</b></summary>
+
+<br>
+
+| Idea | From | Where it lives |
+|---|---|---|
+| Run the new test once and watch it fail before the fix | [Superpowers](https://github.com/obra/superpowers) | the line sent with every bug report |
+| Read a past session and find where it went wrong | Superpowers' diagnosing skill | `/mellu:what-went-wrong` |
+| Say what else a feature must change, and offer two ways to build it | [Feature Dev](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/feature-dev) | feature requests, `plan-feature` |
+| Ask "is it needed, is it already here?" before writing code | [ponytail](https://github.com/DietrichGebert/ponytail) | the code rules setup installs |
+| Short answers never drop "not", "never" or "only" | [caveman](https://github.com/JuliusBrussee/caveman) | plain answers |
+| Mark which links were read in the code and which were guessed | [graphify](https://github.com/Graphify-Labs/graphify) | `/mellu:blueprint`, `explore-code` |
+| A guided tour of your own app | [Understand-Anything](https://github.com/KnowifyLab/Understand-Anything) | `/mellu:blueprint` |
+| Look for complaints on Hacker News before picking a library | [last30days](https://github.com/mvanhorn/last30days-skill) | `pick-library` |
+| Many viewpoints that don't see each other, then a verdict | [adhd](https://github.com/UditAkhourii/adhd), [llm-council](https://github.com/aiwithremy/claude-skills-llm-council) | `/mellu:eureka` |
+| A handover note before a fresh chat | [GSD Core](https://github.com/open-gsd/gsd-core), [claude-mem](https://github.com/thedotmack/claude-mem) | Fresh start |
+| Hold the first message of a long stretch with a note | [Cache Tax](https://github.com/karanb192/cache-tax) | the long-chat reminder |
+| Set timings for arrivals, exits and scroll motion | [motion-skills](https://github.com/iart-ai/motion-skills), [motionmaxxing](https://github.com/Tejashmakwana/motionmaxxing) | `/mellu:phenomenal` |
+| Check a finished video's frames and loudness | [OpenMontage](https://github.com/OpenMontageInc/OpenMontage) | `generate-asset` |
+
+</details>
+
+Skills from other people that `/mellu:skills` offers are scanned with [NVIDIA SkillSpector](https://github.com/NVIDIA/SkillSpector) before they're installed.
+
+## What we tried and dropped
+
+Measuring everything means some ideas lose.
+
+- A second reviewer after every task. Four tasks built to need one passed without it, so it would only have added cost.
+- Handing the work to a cheaper Haiku helper. It saved 13%, well under the 50% that would justify the risk on harder tasks.
+- Four always-loaded rule lines from the research. Mellu.mate already did all four on our tasks, and one of the lines made Claude call Mellu.mate's own session opener a prompt injection.
+
+[ROADMAP.md](ROADMAP.md) has the numbers for each, and what's next.
 
 ## The first time
 
