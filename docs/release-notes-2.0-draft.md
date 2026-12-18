@@ -1,8 +1,7 @@
 # v2.0.0 - Setup that knows your business, safer installs, and checks that catch weak tests
 
-<!-- Notes for the v2.0.0 release, ROADMAP urgent item 4. #PR stands for the pull request
-     with the README rework; put its number in, then move the text into the GitHub release and
-     delete this file. -->
+<!-- Notes for the v2.0.0 release, ROADMAP urgent item 4. They move into the GitHub release
+     once #167 is merged, and this file is deleted then. -->
 
 ## Added
 
@@ -31,7 +30,7 @@
 - A shared bug is fixed once where the places that use it share it; short answers stay exact. ([#155](https://github.com/kotaraa09/mellu-mate/pull/155))
 - Playwright, inspo and graft ship with the plugin, and Connect adds only the keys you filled in. ([#148](https://github.com/kotaraa09/mellu-mate/pull/148))
 - Up to date with Claude Code 2.1.348, with the oldest supported version named. The file tree, Savvy Progress and humanizer are updated. ([#141](https://github.com/kotaraa09/mellu-mate/pull/141), [#140](https://github.com/kotaraa09/mellu-mate/pull/140), [#145](https://github.com/kotaraa09/mellu-mate/pull/145), [#144](https://github.com/kotaraa09/mellu-mate/pull/144), [#142](https://github.com/kotaraa09/mellu-mate/pull/142))
-- The README is rewritten for someone deciding whether to install: what it does, new sticker art, the install, and results from runs where both sides could run commands. Everything else moved to a guide, `docs/guide.md`. English and Thai. (#PR)
+- The README is rewritten for someone deciding whether to install: what it does, new sticker art, the install, and results from runs where both sides could run commands. Everything else moved to a guide, `docs/guide.md`. English and Thai. ([#167](https://github.com/kotaraa09/mellu-mate/pull/167))
 - Mellu.mate adds about 1,800 tokens to each turn in a set-up project, measured on Claude Code 2.1.352 (1,745 in 1.7.0). ([#166](https://github.com/kotaraa09/mellu-mate/pull/166))
 
 ## Fixed
