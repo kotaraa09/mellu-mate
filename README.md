@@ -103,6 +103,7 @@ Inside a terminal session of Claude Code, `/plugin marketplace add kotaraa09/mel
 - Shows its progress in a bar above the prompt, and puts each feature on a button in a control panel.
 - Lists your app feature by feature in a "Your app" panel, marks the features that changed since your last saved version, and marks as Checked the ones whose tests passed after that change.
 - After a bug fix, tries the new test on the code from before the fix. If it passes there too, it would never catch that bug, and Claude has to write a better one.
+- Holds the end of a turn once if its tests got weaker than when your message arrived: a test removed, fewer checks, or a test switched off. A test step that ran no tests counts as failed. When the same check fails three times in a row, Claude stops trying fixes and asks whether to explain the problem or go back to the last version that worked. A turn that passes says which files it changed.
 - Works with Claude Code's plan mode: you approve a plan once, and are not asked again.
 - Draws your app as a picture, with stories you can follow step by step (`/mellu:how-it-works`), and says which parts it read and which it guessed.
 - Cuts, joins, shrinks and captions videos you have, and makes silent loops for a page (`/mellu:edit-video`).

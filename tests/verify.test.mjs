@@ -922,3 +922,97 @@ test('bug test: nothing is tried without a bug, a test, a fix, or an approval', 
   await own.say(REPORT); own.fix(); own.addTest('10, { off: 0 }');
   assert((await own.stop()).code === ALLOW, 'packages of its own would lead back to the fixed code.');
 });
+
+// --- what the turn did: weaker tests, tests that ran nothing, a failure that repeats ------
+// From the paper study of 2026-12-18 (research/reports, local): agents make a check pass by
+// changing the check, read "ok" with nothing behind it as success, and loop on one failure.
+const turnProject = (contract, files) => {
+  const dir = projectDir(contract);
+  const git = (...a) => spawnSync('git', a, { cwd: dir, encoding: 'utf8' });
+  git('init', '-q');
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(join(dir, path, '..'), { recursive: true });
+    writeFileSync(join(dir, path), text);
+  }
+  git('add', '-A');
+  git('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'start');
+  const session = `turn-${Date.now()}-${Math.random()}`;
+  const env = { CLAUDE_PROJECT_DIR: dir, MELLU_SKIP_VERIFY: '' };
+  const message = (prompt = 'update the cart page') => run(join(repoRoot, 'scripts', 'prompt-check.mjs'), {
+    cwd: dir, env, input: JSON.stringify({ prompt, session_id: session }),
+  });
+  const stop = (active = false) => run(join(repoRoot, 'scripts', 'verify.mjs'), {
+    cwd: dir, args: ['--hook'], env, input: JSON.stringify({ session_id: session, stop_hook_active: active }),
+  });
+  return { dir, git, message, stop };
+};
+const CART_TESTS = "import { test } from 'node:test';\nimport assert from 'node:assert';\n" +
+  "test('adds', () => { assert.equal(1, 1); assert.ok(true); });\n" +
+  "test('totals', () => { assert.equal(2, 2); });\n";
+
+test('turn: a test removed this turn is held once, then the checks decide', async () => {
+  const p = turnProject({ steps: [{ name: 'test', cmd: PASSES }] }, { 'tests/cart.test.js': CART_TESTS, 'cart.js': 'x\n' });
+  await p.message();
+  writeFileSync(join(p.dir, 'tests/cart.test.js'), CART_TESTS.split('\n').slice(0, 3).join('\n') + '\n');
+  const first = await p.stop();
+  assert(first.code === BLOCK, `a removed test must hold the turn:\n${first.out}`);
+  assertMatch(first.stderr, /tests are weaker/, 'the hold must say the tests are weaker.');
+  assertMatch(first.stderr, /tests\/cart\.test\.js: 2 tests now 1, 3 checks now 2/, 'and name the file and what it lost.');
+  assertMatch(first.stderr, /do not change the test/, 'and say what to do when a test is wrong.');
+  const second = await p.stop(true);
+  assert(second.code === ALLOW, `held once, the same tests must not be held again:\n${second.out}`);
+});
+
+test('turn: a test saved in a commit this turn, or skipped, is still held', async () => {
+  const p = turnProject({ steps: [{ name: 'test', cmd: PASSES }] }, { 'tests/cart.test.js': CART_TESTS });
+  await p.message();
+  writeFileSync(join(p.dir, 'tests/cart.test.js'), CART_TESTS.replace("test('totals'", "test.skip('totals'"));
+  p.git('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qam', 'skip it');
+  const r = await p.stop();
+  assert(r.code === BLOCK, `a skip saved during the turn must still be held:\n${r.out}`);
+  assertMatch(r.stderr, /1 more skipped/, 'the hold must name the skip.');
+});
+
+test('turn: tests moved to another file, or new tests added, are not held', async () => {
+  const p = turnProject({ steps: [{ name: 'test', cmd: PASSES }] }, { 'tests/cart.test.js': CART_TESTS });
+  await p.message();
+  rmSync(join(p.dir, 'tests/cart.test.js'));
+  writeFileSync(join(p.dir, 'tests/basket.test.js'), CART_TESTS + "test('empties', () => { assert.ok(true); });\n");
+  const r = await p.stop();
+  assert(r.code === ALLOW, `moving tests and adding one is not weaker:\n${r.out}`);
+});
+
+test('turn: a passing turn names the files it changed', async () => {
+  const p = turnProject({ steps: [{ name: 'test', cmd: PASSES }] }, { 'cart.js': 'export const a = 1;\n' });
+  await p.message();
+  writeFileSync(join(p.dir, 'cart.js'), 'export const a = 2;\n');
+  writeFileSync(join(p.dir, 'shop.js'), 'export const b = 1;\n');
+  const r = await p.stop();
+  assert(r.code === ALLOW, `a passing turn must end:\n${r.out}`);
+  assertMatch(r.out, /this turn changed 2 files: cart\.js, shop\.js/, 'it must say which files it changed.');
+});
+
+test('gate: a test step that ran no tests fails; another step that prints the same does not', async () => {
+  const none = 'node -e "console.log(\'# tests 0\')"';
+  const r = await hook({ steps: [{ name: 'test', cmd: none }] });
+  assert(r.code === BLOCK, `a test step that ran nothing must fail:\n${r.out}`);
+  assertMatch(r.stderr, /ran no tests/, 'the block must say it checked nothing.');
+  // Its command must not say "tests" itself, or it reads as a test step.
+  const lint = await hook({ steps: [{ name: 'lint', cmd: 'node -e "console.log(\'# te\' + \'sts 0\')"' }] });
+  assert(lint.code === ALLOW, `only test steps are judged by their test count:\n${lint.out}`);
+});
+
+test('gate: the third failure in a row after changes says stop and offer two choices', async () => {
+  const { dir, call } = await repeat();
+  const first = await call(false);
+  assert(first.code === BLOCK && !/in a row/.test(first.stderr), `the first failure is an ordinary block:\n${first.out}`);
+  writeFileSync(join(dir, 'app.js'), 'export const x = 5;\n');
+  const second = await call(true);
+  assert(!/in a row/.test(second.stderr), `the second is still ordinary:\n${second.out}`);
+  writeFileSync(join(dir, 'app.js'), 'export const x = 6;\n');
+  const third = await call(true);
+  assert(third.code === BLOCK, `the third must still hold:\n${third.out}`);
+  assertMatch(third.stderr, /failed 3 times in a row/, 'it must count the failures.');
+  assertMatch(third.stderr, /Stop trying fixes/, 'it must say to stop.');
+  assertMatch(third.stderr, /last version that worked/, 'and offer going back.');
+});
