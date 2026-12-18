@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mellu.mate · Demo Day</title>
+<meta name="claude:search" content="A seven-slide Thai pitch deck for Mellu.mate, a Claude Code plugin for people who do not code, with a 72-second demo clip that plays on slide 5. Pastel grid-paper and sticker style; arrow keys or clicks move between slides and N shows the speaker notes. Also a Demo Day presentation or slide talk.">
 <!-- Slides for RAISE-2 Demo Day, from slides.md and style.md. Right/left or space to move, N for the
      speaker's words, F for full screen. Printing gives one page per slide: slides.pdf is the backup, made with headless Chrome --print-to-pdf. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -138,7 +139,7 @@ body.show-notes .count,body.show-notes .s5 .hint{display:block}
 
 <!-- 1 -->
 <section class="slide s1" data-t="0:00">
-  <div class="hero pop drift"><img src="../../../docs/assets/hero-light.png" alt="สติกเกอร์ Mellu.mate"></div>
+  <div class="hero pop drift"><img src="img/hero-light.png" alt="สติกเกอร์ Mellu.mate"></div>
   <div class="line">
     <h1 class="rise d2">Mellu.mate</h1>
     <p class="rise d3">ให้คนไม่เขียนโค้ด สร้างงานกับ AI ได้อย่างปลอดภัยและครบอย่างที่ตั้งใจ</p>
@@ -190,7 +191,7 @@ body.show-notes .count,body.show-notes .s5 .hint{display:block}
 <section class="slide s5" data-t="1:00">
   <video id="clip" src="clip.mp4" preload="auto" playsinline></video>
   <div class="chat st pop"><div class="in">อยากได้เว็บจองคิวร้านอาบน้ำตัดขนน้องหมาน้องแมว "ปุยฝ้าย"<span class="caret"></span></div></div>
-  <div class="hint notes-only">กด Enter เพื่อเล่นคลิป</div>
+  <div class="hint notes-only">คลิกหรือกด Enter เพื่อเล่นคลิป</div>
   <div class="notes">1:00–2:18 · ไม่ต้องพูด กด Enter เล่นคลิป (clip.mp4 ในโฟลเดอร์เดียวกัน) ถ้าคลิปค้าง ให้พูดตามตารางช็อตใน video.md · ไฟล์ MP4 สำรองบนเดสก์ท็อป</div>
 </section>
 
@@ -241,7 +242,7 @@ function show(n){
 }
 function play(){const v=document.getElementById('clip'),s5=document.querySelector('.s5');
   v.play().then(()=>s5.classList.add('has-clip')).catch(()=>alert('ยังไม่มี clip.mp4 ในโฟลเดอร์นี้'))}
-document.getElementById('clip').addEventListener('ended',()=>show(i+1));
+document.getElementById('clip').addEventListener('ended',e=>{e.target.dataset.done='1';show(i+1)});
 addEventListener('keydown',e=>{
   if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();show(i+1)}
   else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();show(i-1)}
@@ -250,7 +251,10 @@ addEventListener('keydown',e=>{
   else if(e.key==='f'||e.key==='F')document.documentElement.requestFullscreen?.()
   else if(e.key==='Home')show(0); else if(e.key==='End')show(slides.length-1)
 });
-addEventListener('click',e=>{if(!e.target.closest('.notes'))show(i+1)});
+addEventListener('click',e=>{if(e.target.closest('.notes'))return;
+  const v=document.getElementById('clip');
+  if(slides[i].classList.contains('s5')&&(v.paused||v.ended)&&!v.dataset.done){play();return}
+  show(i+1)});
 addEventListener('resize',fit);fit();show(i);
 if(window.drawQR)drawQR(document.getElementById('qr'),'https://github.com/kotaraa09/mellu-mate');
 if(new URLSearchParams(location.search).has('all'))slides.forEach(s=>s.classList.add('on'));

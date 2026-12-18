@@ -7,3 +7,5 @@ clip/assets/audio/*.json
 *.pdf
 # build.py copies these from footage/, storefront/ and docs/ each time
 clip/assets/img/*.png
+slides/img/
+slides/web/

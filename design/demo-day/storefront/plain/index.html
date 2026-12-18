@@ -9,6 +9,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&family=Noto+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<style>
+/* Photos in place of the drawn pets: CC0 from Wikimedia Commons (see img/CREDITS.md). */
+.photo-art{position:relative;min-height:440px;width:100%}
+.photo-art img{position:absolute;aspect-ratio:1;border-radius:50%;object-fit:cover;border:10px solid #fff;
+  box-shadow:0 14px 0 -4px #e6d9f5,0 26px 44px -18px rgba(91,63,143,.45)}
+.ph-dog{width:min(380px,68vw);right:16%;top:6px}
+.ph-cat{width:min(200px,36vw);right:2%;bottom:0}
+</style>
 </head>
 <body>
 
@@ -39,64 +47,7 @@
       <a class="link" href="#services">ดูบริการและราคา</a>
     </div>
 
-    <div class="hero-art" aria-hidden="true">
-      <svg viewBox="0 0 360 330" role="img">
-        <!-- ฟองสบู่ -->
-        <g class="bubbles" fill="#fff" stroke="#BFE3F5" stroke-width="2">
-          <circle class="b b1" cx="58" cy="70" r="16"/>
-          <circle class="b b2" cx="310" cy="52" r="11"/>
-          <circle class="b b3" cx="326" cy="150" r="18"/>
-          <circle class="b b4" cx="30" cy="170" r="9"/>
-          <circle class="b b5" cx="180" cy="26" r="8"/>
-        </g>
-        <!-- อ่างน้ำ -->
-        <ellipse cx="180" cy="300" rx="150" ry="20" fill="#E7DFFB"/>
-        <path d="M40 215 H320 Q320 296 250 296 H110 Q40 296 40 215Z" fill="#CFEAF7"/>
-        <path d="M40 215 H320" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
-        <!-- ฟองในอ่าง -->
-        <g fill="#fff">
-          <circle cx="70" cy="210" r="16"/><circle cx="96" cy="200" r="12"/><circle cx="52" cy="198" r="9"/>
-          <circle cx="292" cy="208" r="17"/><circle cx="266" cy="200" r="11"/><circle cx="314" cy="198" r="8"/>
-        </g>
-
-        <!-- น้องหมา -->
-        <g class="dog">
-          <ellipse cx="116" cy="130" rx="21" ry="40" fill="#E9C9A0" transform="rotate(14 116 130)"/>
-          <ellipse cx="204" cy="130" rx="21" ry="40" fill="#E9C9A0" transform="rotate(-14 204 130)"/>
-          <ellipse cx="160" cy="138" rx="58" ry="54" fill="#FFF3E2"/>
-          <ellipse cx="160" cy="166" rx="28" ry="20" fill="#fff"/>
-          <circle cx="138" cy="130" r="6.5" fill="#4A3B47"/><circle cx="182" cy="130" r="6.5" fill="#4A3B47"/>
-          <circle cx="140" cy="128" r="2" fill="#fff"/><circle cx="184" cy="128" r="2" fill="#fff"/>
-          <ellipse cx="160" cy="154" rx="9" ry="6.5" fill="#4A3B47"/>
-          <path d="M160 160 V168 M160 168 Q152 178 144 170 M160 168 Q168 178 176 170" fill="none" stroke="#4A3B47" stroke-width="3" stroke-linecap="round"/>
-          <ellipse cx="164" cy="180" rx="7" ry="5" fill="#FF9DB5"/>
-          <circle cx="120" cy="152" r="9" fill="#FFB8C8" opacity=".6"/><circle cx="200" cy="152" r="9" fill="#FFB8C8" opacity=".6"/>
-          <!-- หมวกฟอง -->
-          <circle cx="146" cy="88" r="13" fill="#fff" stroke="#EAF4FB" stroke-width="2"/><circle cx="166" cy="82" r="16" fill="#fff" stroke="#EAF4FB" stroke-width="2"/><circle cx="184" cy="92" r="11" fill="#fff" stroke="#EAF4FB" stroke-width="2"/>
-        </g>
-
-        <!-- น้องแมว -->
-        <g class="cat">
-          <path d="M236 150 L242 98 L268 128Z" fill="#CBBAF2"/><path d="M300 150 L294 98 L268 128Z" fill="#CBBAF2"/>
-          <path d="M243 136 L246 111 L260 127Z" fill="#FFC9D6"/><path d="M293 136 L290 111 L276 127Z" fill="#FFC9D6"/>
-          <ellipse cx="268" cy="168" rx="44" ry="40" fill="#DDD0FA"/>
-          <circle cx="252" cy="162" r="5.5" fill="#4A3B47"/><circle cx="284" cy="162" r="5.5" fill="#4A3B47"/>
-          <circle cx="254" cy="160" r="1.8" fill="#fff"/><circle cx="286" cy="160" r="1.8" fill="#fff"/>
-          <path d="M263 176 H273 L268 182Z" fill="#FF9DB5"/>
-          <path d="M268 182 Q262 190 256 185 M268 182 Q274 190 280 185" fill="none" stroke="#4A3B47" stroke-width="2.4" stroke-linecap="round"/>
-          <path d="M236 178 H220 M237 186 L222 192 M300 178 H316 M299 186 L314 192" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
-          <circle cx="242" cy="178" r="7" fill="#FFB8C8" opacity=".6"/><circle cx="294" cy="178" r="7" fill="#FFB8C8" opacity=".6"/>
-        </g>
-
-        <!-- เป็ดยาง -->
-        <g class="duck">
-          <ellipse cx="180" cy="236" rx="20" ry="14" fill="#FFE59A"/>
-          <circle cx="194" cy="220" r="10" fill="#FFE59A"/>
-          <path d="M203 220 l9 3 -9 3z" fill="#FFB27A"/>
-          <circle cx="196" cy="218" r="1.8" fill="#4A3B47"/>
-        </g>
-      </svg>
-    </div>
+    <div class="hero-art photo-art" aria-hidden="true"><img class="ph-dog" src="img/dog.jpg" alt=""><img class="ph-cat" src="img/cat.jpg" alt=""></div>
   </section>
 
   <!-- แถบข้อมูลสั้น ๆ -->
